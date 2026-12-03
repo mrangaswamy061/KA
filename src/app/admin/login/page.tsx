@@ -35,10 +35,19 @@ function AdminLoginForm() {
         const res = await fetch("/api/admin/local-login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "include",
           body: JSON.stringify({ email, password }),
         });
-        const data = await res.json();
-        if (!res.ok) {
+        let data;
+        if (res.ok) {
+          data = await res.json();
+        } else {
+          try {
+            data = await res.json();
+          } catch {
+            const txt = await res.text();
+            data = { error: txt };
+          }
           setError(data.error || "Invalid credentials.");
           return;
         }
