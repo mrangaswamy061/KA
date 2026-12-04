@@ -196,6 +196,13 @@ export async function PATCH(request: Request) {
   for (const key of PATCH_STRING_FIELDS) {
     if (key in body) updates[key] = String(body[key] ?? "");
   }
+  if ("title" in updates) {
+    const trimmedTitle = String(updates.title).trim();
+    if (!trimmedTitle) {
+      return NextResponse.json({ error: "Title is required." }, { status: 400 });
+    }
+    updates.title = trimmedTitle;
+  }
   for (const key of PATCH_NULLABLE_STRING_FIELDS) {
     if (key in body) updates[key] = body[key] === "" ? null : body[key];
   }
@@ -217,6 +224,15 @@ export async function PATCH(request: Request) {
     const db = readLocalDb();
     const idx = db.adventures.findIndex((a) => a.id === body.id);
     if (idx === -1) return NextResponse.json({ error: "Not found." }, { status: 404 });
+    if (
+      typeof updates.slug === "string" &&
+      db.adventures.some((a) => a.id !== body.id && a.slug === updates.slug)
+    ) {
+      return NextResponse.json(
+        { error: "Another activity already uses that URL slug." },
+        { status: 409 }
+      );
+    }
     db.adventures[idx] = {
       ...db.adventures[idx],
       ...updates,
@@ -225,6 +241,21 @@ export async function PATCH(request: Request) {
     writeLocalDb(db);
     revalidatePath("/", "layout");
     return NextResponse.json({ item: db.adventures[idx] });
+  }
+
+  if (typeof updates.slug === "string") {
+    const { data: slugOwner } = await supabase
+      .from("adventures")
+      .select("id")
+      .eq("slug", updates.slug)
+      .neq("id", body.id)
+      .maybeSingle();
+    if (slugOwner) {
+      return NextResponse.json(
+        { error: "Another activity already uses that URL slug." },
+        { status: 409 }
+      );
+    }
   }
 
   const { data, error } = await supabase

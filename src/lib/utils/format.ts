@@ -153,6 +153,35 @@ export function normalizeOptionalDeadline(val: unknown): string | null {
   return raw;
 }
 
+/**
+ * Converts a stored ISO/TIMESTAMPTZ deadline into YYYY-MM-DD in Asia/Kolkata (IST)
+ * for `<input type="date">` fields.
+ */
+export function toIstDateInputValue(val: string | null | undefined): string {
+  if (!val) return "";
+  const raw = val.trim();
+  if (!raw) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(dt);
+}
+
+/**
+ * Formats stored PostgreSQL TIME (`HH:MM:SS`) cleanly for text inputs (`HH:MM` when `:00` seconds).
+ */
+export function formatTimeInputValue(val: string | null | undefined): string {
+  if (!val) return "";
+  const raw = val.trim();
+  const match = raw.match(/^(\d{2}:\d{2}):00$/);
+  return match ? match[1] : raw;
+}
+
 export function escapeHtml(input: string): string {
   return input
     .replace(/&/g, "&amp;")

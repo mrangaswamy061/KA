@@ -21,9 +21,16 @@ import {
   CheckCircle2,
   AlertCircle,
   Upload,
+  Pencil,
+  X,
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { toCsv, formatINR } from "@/lib/utils/format";
+import {
+  toCsv,
+  formatINR,
+  toIstDateInputValue,
+  formatTimeInputValue,
+} from "@/lib/utils/format";
 import type {
   Adventure,
   AdventureCategory,
@@ -50,6 +57,1002 @@ type TabId =
   | "enquiries"
   | "media"
   | "settings";
+
+interface EventFormDraft {
+  category: EventCategory;
+  adventure_id: string;
+  title: string;
+  slug: string;
+  location: string;
+  map_url: string;
+  start_date: string;
+  end_date: string;
+  start_time: string;
+  end_time: string;
+  registration_deadline: string;
+  price: string;
+  max_participants: string;
+  short_description: string;
+  description: string;
+  registration_instructions: string;
+  cover_image_url: string;
+  cover_image_alt: string;
+  status: EventStatus;
+}
+
+function createEmptyEventDraft(): EventFormDraft {
+  return {
+    category: "trek",
+    adventure_id: "",
+    title: "",
+    slug: "",
+    location: "",
+    map_url: "",
+    start_date: "",
+    end_date: "",
+    start_time: "",
+    end_time: "",
+    registration_deadline: "",
+    price: "",
+    max_participants: "",
+    short_description: "",
+    description: "",
+    registration_instructions: "",
+    cover_image_url: "",
+    cover_image_alt: "",
+    status: "draft",
+  };
+}
+
+function eventRecordToDraft(ev: EventRecord): EventFormDraft {
+  return {
+    category: ev.category,
+    adventure_id: ev.adventure_id || "",
+    title: ev.title,
+    slug: ev.slug || "",
+    location: ev.location || "",
+    map_url: ev.map_url || "",
+    start_date: ev.start_date || "",
+    end_date: ev.end_date || "",
+    start_time: formatTimeInputValue(ev.start_time),
+    end_time: formatTimeInputValue(ev.end_time),
+    registration_deadline: toIstDateInputValue(ev.registration_deadline),
+    price: ev.price === null || ev.price === undefined ? "" : String(ev.price),
+    max_participants:
+      ev.max_participants === null || ev.max_participants === undefined
+        ? ""
+        : String(ev.max_participants),
+    short_description: ev.short_description || "",
+    description: ev.description || "",
+    registration_instructions: ev.registration_instructions || "",
+    cover_image_url: ev.cover_image_url || "",
+    cover_image_alt: ev.cover_image_alt || "",
+    status: ev.status,
+  };
+}
+
+function getEventUploadFolder(category: EventCategory): string {
+  if (category === "trek") return "treks";
+  if (category === "trip") return "trips";
+  if (category === "volunteer") return "volunteers";
+  if (category === "special") return "general";
+  return category;
+}
+
+function EventFormFields({
+  draft,
+  onChange,
+  adventures,
+  uploadKey,
+  uploadingField,
+  onUploadCover,
+  showExtendedFields = false,
+}: {
+  draft: EventFormDraft;
+  onChange: (updater: (prev: EventFormDraft) => EventFormDraft) => void;
+  adventures: Adventure[];
+  uploadKey: string;
+  uploadingField: string | null;
+  onUploadCover: (
+    file: File,
+    folder: string,
+    fieldKey: string,
+    onSuccess: (publicUrl: string) => void
+  ) => void;
+  showExtendedFields?: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <select
+        value={draft.category}
+        onChange={(e) =>
+          onChange((prev) => ({ ...prev, category: e.target.value as EventCategory }))
+        }
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      >
+        <option value="trek">Trek</option>
+        <option value="trip">Trip</option>
+        <option value="camping">Camping</option>
+        <option value="kids">Kids Program</option>
+        <option value="volunteer">Volunteer</option>
+        <option value="special">Special Event</option>
+      </select>
+      <input
+        type="text"
+        required
+        placeholder="Event Title"
+        value={draft.title}
+        onChange={(e) => onChange((prev) => ({ ...prev, title: e.target.value }))}
+        className="sm:col-span-2 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      {showExtendedFields && (
+        <input
+          type="text"
+          placeholder="URL Slug (e.g., kudremukh-winter-batch)"
+          value={draft.slug}
+          onChange={(e) => onChange((prev) => ({ ...prev, slug: e.target.value }))}
+          className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm font-mono"
+        />
+      )}
+      <input
+        type="date"
+        required
+        value={draft.start_date}
+        onChange={(e) => onChange((prev) => ({ ...prev, start_date: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="date"
+        value={draft.end_date}
+        onChange={(e) => onChange((prev) => ({ ...prev, end_date: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="text"
+        placeholder="Location"
+        value={draft.location}
+        onChange={(e) => onChange((prev) => ({ ...prev, location: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="number"
+        placeholder="Price (INR)"
+        value={draft.price}
+        onChange={(e) => onChange((prev) => ({ ...prev, price: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="number"
+        placeholder="Max Participants"
+        value={draft.max_participants}
+        onChange={(e) =>
+          onChange((prev) => ({ ...prev, max_participants: e.target.value }))
+        }
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="text"
+        placeholder="Google Maps Link (optional)"
+        value={draft.map_url}
+        onChange={(e) => onChange((prev) => ({ ...prev, map_url: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="text"
+        placeholder="Start Time (e.g., 6:00 AM)"
+        value={draft.start_time}
+        onChange={(e) => onChange((prev) => ({ ...prev, start_time: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="text"
+        placeholder="End Time (e.g., 6:00 PM)"
+        value={draft.end_time}
+        onChange={(e) => onChange((prev) => ({ ...prev, end_time: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <div>
+        <label className="block text-[11px] font-medium text-[#8C735A] mb-0.5">
+          Registration Deadline (optional)
+        </label>
+        <input
+          type="date"
+          value={draft.registration_deadline}
+          onChange={(e) =>
+            onChange((prev) => ({ ...prev, registration_deadline: e.target.value }))
+          }
+          className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-1.5 text-sm"
+        />
+      </div>
+      <select
+        value={draft.adventure_id}
+        onChange={(e) => onChange((prev) => ({ ...prev, adventure_id: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      >
+        <option value="">Link to Activity (optional)</option>
+        {adventures.map((adv) => (
+          <option key={adv.id} value={adv.id}>
+            {adv.title} ({adv.category})
+          </option>
+        ))}
+      </select>
+      <div className="sm:col-span-2 flex items-center gap-2">
+        <input
+          type="text"
+          placeholder="Cover Image URL (or upload)"
+          value={draft.cover_image_url}
+          onChange={(e) =>
+            onChange((prev) => ({ ...prev, cover_image_url: e.target.value }))
+          }
+          className="flex-1 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+        />
+        <label className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-[#244B3C] px-2.5 py-2 text-xs font-semibold text-[#244B3C] hover:bg-[#244B3C] hover:text-[#FFFDF8] shrink-0">
+          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+          {uploadingField === uploadKey ? "Uploading..." : "Upload"}
+          <input
+            type="file"
+            accept="image/*"
+            disabled={uploadingField !== null}
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                onUploadCover(
+                  file,
+                  getEventUploadFolder(draft.category),
+                  uploadKey,
+                  (url) => onChange((prev) => ({ ...prev, cover_image_url: url }))
+                );
+              }
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {draft.cover_image_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={draft.cover_image_url}
+            alt={draft.cover_image_alt || "Event cover preview"}
+            className="h-9 w-14 rounded object-cover border border-[#E9E9E2] shrink-0"
+          />
+        )}
+      </div>
+      {showExtendedFields && (
+        <input
+          type="text"
+          placeholder="Cover Image Alt Text (optional)"
+          value={draft.cover_image_alt}
+          onChange={(e) =>
+            onChange((prev) => ({ ...prev, cover_image_alt: e.target.value }))
+          }
+          className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+        />
+      )}
+      <input
+        type="text"
+        placeholder="Short description"
+        value={draft.short_description}
+        onChange={(e) =>
+          onChange((prev) => ({ ...prev, short_description: e.target.value }))
+        }
+        className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <textarea
+        rows={3}
+        placeholder="Full event details, reporting time, and instructions"
+        value={draft.description}
+        onChange={(e) => onChange((prev) => ({ ...prev, description: e.target.value }))}
+        className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      {showExtendedFields && (
+        <textarea
+          rows={2}
+          placeholder="Registration instructions (optional)"
+          value={draft.registration_instructions}
+          onChange={(e) =>
+            onChange((prev) => ({
+              ...prev,
+              registration_instructions: e.target.value,
+            }))
+          }
+          className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+        />
+      )}
+    </div>
+  );
+}
+
+function AdminEventCard({
+  ev,
+  isEditing,
+  editingEvent,
+  setEditingEvent,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onStatusChange,
+  onDelete,
+  adventures,
+  busyItemId,
+  submittingAction,
+  uploadingField,
+  onUploadCover,
+}: {
+  ev: EventRecord;
+  isEditing: boolean;
+  editingEvent: EventFormDraft | null;
+  setEditingEvent: React.Dispatch<React.SetStateAction<EventFormDraft | null>>;
+  onStartEdit: (ev: EventRecord) => void;
+  onCancelEdit: () => void;
+  onSaveEdit: (e: React.FormEvent) => void;
+  onStatusChange: (id: string, status: EventStatus) => void;
+  onDelete: (id: string) => void;
+  adventures: Adventure[];
+  busyItemId: string | null;
+  submittingAction: string | null;
+  uploadingField: string | null;
+  onUploadCover: (
+    file: File,
+    folder: string,
+    fieldKey: string,
+    onSuccess: (publicUrl: string) => void
+  ) => void;
+}) {
+  return (
+    <div className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span className="text-[11px] uppercase font-semibold text-[#8C735A]">
+            {ev.category} • {ev.start_date}
+          </span>
+          <h3 className="font-editorial text-lg font-semibold text-[#18372D]">
+            {ev.title}
+          </h3>
+          <p className="text-xs text-[#262B27]/75">
+            {ev.location} • {formatINR(ev.price)}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={busyItemId === ev.id}
+            onClick={() => onStartEdit(ev)}
+            aria-label={isEditing ? `Close editor for ${ev.title}` : `Edit ${ev.title}`}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+              isEditing
+                ? "border-[#244B3C] bg-[#244B3C] text-[#FFFDF8]"
+                : "border-[#E9E9E2] text-[#244B3C] hover:border-[#244B3C] hover:bg-[#F6F4ED]"
+            }`}
+          >
+            {isEditing ? (
+              <>
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                Close
+              </>
+            ) : (
+              <>
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                Edit
+              </>
+            )}
+          </button>
+          <select
+            value={ev.status}
+            disabled={busyItemId === ev.id}
+            onChange={(e) => onStatusChange(ev.id, e.target.value as EventStatus)}
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-2.5 py-1.5 text-xs font-medium disabled:opacity-50"
+          >
+            <option value="draft">Draft</option>
+            <option value="published">Published</option>
+            <option value="fully_booked">Fully Booked</option>
+            <option value="registration_closed">Registration Closed</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button
+            type="button"
+            disabled={busyItemId === ev.id}
+            onClick={() => onDelete(ev.id)}
+            aria-label={`Delete ${ev.title}`}
+            className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {isEditing && editingEvent && (
+        <form onSubmit={onSaveEdit} className="border-t border-[#E9E9E2] pt-4 space-y-4">
+          <EventFormFields
+            draft={editingEvent}
+            onChange={(updater) =>
+              setEditingEvent((prev) => (prev ? updater(prev) : prev))
+            }
+            adventures={adventures}
+            uploadKey={`event-edit-${ev.id}`}
+            uploadingField={uploadingField}
+            onUploadCover={onUploadCover}
+            showExtendedFields
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <select
+              value={editingEvent.status}
+              onChange={(e) =>
+                setEditingEvent((prev) =>
+                  prev ? { ...prev, status: e.target.value as EventStatus } : prev
+                )
+              }
+              className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+            >
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+              <option value="fully_booked">Fully Booked</option>
+              <option value="registration_closed">Registration Closed</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onCancelEdit}
+                className="rounded-md border border-[#E9E9E2] px-4 py-2 text-sm font-medium text-[#262B27] hover:bg-[#F6F4ED]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submittingAction === "event-edit"}
+                className="rounded-md bg-[#244B3C] px-5 py-2 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-50"
+              >
+                {submittingAction === "event-edit" ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+interface LeaderFormDraft {
+  full_name: string;
+  slug: string;
+  specialisation: string;
+  experience: string;
+  bio: string;
+  avatar_url: string;
+  avatar_alt: string;
+  sort_order: string;
+  is_published: boolean;
+}
+
+function createEmptyLeaderDraft(): LeaderFormDraft {
+  return {
+    full_name: "",
+    slug: "",
+    specialisation: "",
+    experience: "",
+    bio: "",
+    avatar_url: "",
+    avatar_alt: "",
+    sort_order: "0",
+    is_published: true,
+  };
+}
+
+function leaderToDraft(leader: TrekLeader): LeaderFormDraft {
+  return {
+    full_name: leader.full_name,
+    slug: leader.slug || "",
+    specialisation: leader.specialisation || "",
+    experience: leader.experience || "",
+    bio: leader.bio || "",
+    avatar_url: leader.avatar_url || "",
+    avatar_alt: leader.avatar_alt || "",
+    sort_order: String(leader.sort_order ?? 0),
+    is_published: leader.is_published,
+  };
+}
+
+function LeaderFormFields({
+  draft,
+  onChange,
+  uploadKey,
+  uploadingField,
+  onUploadAvatar,
+  showExtendedFields = false,
+}: {
+  draft: LeaderFormDraft;
+  onChange: (updater: (prev: LeaderFormDraft) => LeaderFormDraft) => void;
+  uploadKey: string;
+  uploadingField: string | null;
+  onUploadAvatar: (
+    file: File,
+    folder: string,
+    fieldKey: string,
+    onSuccess: (publicUrl: string) => void
+  ) => void;
+  showExtendedFields?: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <input
+        type="text"
+        required
+        placeholder="Full Name"
+        value={draft.full_name}
+        onChange={(e) => onChange((prev) => ({ ...prev, full_name: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="text"
+        placeholder="Specialisation (e.g., High-altitude & First Aid)"
+        value={draft.specialisation}
+        onChange={(e) =>
+          onChange((prev) => ({ ...prev, specialisation: e.target.value }))
+        }
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      {showExtendedFields && (
+        <>
+          <input
+            type="text"
+            placeholder="URL Slug (e.g., kaggadu-lead-guide)"
+            value={draft.slug}
+            onChange={(e) => onChange((prev) => ({ ...prev, slug: e.target.value }))}
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm font-mono"
+          />
+          <input
+            type="number"
+            placeholder="Display Order (0, 1, 2...)"
+            value={draft.sort_order}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, sort_order: e.target.value }))
+            }
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+        </>
+      )}
+      <input
+        type="text"
+        placeholder="Experience (e.g., 6+ years in Western Ghats)"
+        value={draft.experience}
+        onChange={(e) => onChange((prev) => ({ ...prev, experience: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <input
+          type="text"
+          placeholder="Profile Photo URL (or upload)"
+          value={draft.avatar_url}
+          onChange={(e) => onChange((prev) => ({ ...prev, avatar_url: e.target.value }))}
+          className="flex-1 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+        />
+        <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-md border border-[#244B3C] px-3 py-2 text-xs font-semibold text-[#244B3C] hover:bg-[#244B3C] hover:text-[#FFFDF8] transition-colors shrink-0">
+          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+          {uploadingField === uploadKey ? "Uploading..." : "Upload Photo"}
+          <input
+            type="file"
+            accept="image/*"
+            disabled={uploadingField !== null}
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                onUploadAvatar(file, "leaders", uploadKey, (url) =>
+                  onChange((prev) => ({ ...prev, avatar_url: url }))
+                );
+              }
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {draft.avatar_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={draft.avatar_url}
+            alt={draft.avatar_alt || "Trek guide preview"}
+            className="h-9 w-9 rounded-full object-cover border border-[#E9E9E2] shrink-0"
+          />
+        )}
+      </div>
+      {showExtendedFields && (
+        <input
+          type="text"
+          placeholder="Photo Alt Text (optional)"
+          value={draft.avatar_alt}
+          onChange={(e) => onChange((prev) => ({ ...prev, avatar_alt: e.target.value }))}
+          className="sm:col-span-2 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+        />
+      )}
+      <textarea
+        rows={3}
+        placeholder="Biography"
+        value={draft.bio}
+        onChange={(e) => onChange((prev) => ({ ...prev, bio: e.target.value }))}
+        className="sm:col-span-2 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+    </div>
+  );
+}
+
+function getAdventureUploadFolder(category: AdventureCategory): string {
+  if (category === "trek") return "treks";
+  if (category === "trip") return "trips";
+  return category;
+}
+
+interface AdventureFormDraft {
+  category: AdventureCategory;
+  title: string;
+  slug: string;
+  location: string;
+  duration: string;
+  difficulty: string;
+  distance: string;
+  elevation: string;
+  price: string;
+  age_requirement: string;
+  short_description: string;
+  description: string;
+  safety_guidelines: string;
+  facilities: string;
+  accommodation_info: string;
+  travel_arrangements: string;
+  supervision_info: string;
+  highlightsText: string;
+  inclusionsText: string;
+  exclusionsText: string;
+  cover_image_url: string;
+  cover_image_alt: string;
+  is_published: boolean;
+}
+
+function createEmptyAdventureDraft(
+  category: AdventureCategory = "trek"
+): AdventureFormDraft {
+  return {
+    category,
+    title: "",
+    slug: "",
+    location: "",
+    duration: "",
+    difficulty: "",
+    distance: "",
+    elevation: "",
+    price: "",
+    age_requirement: "",
+    short_description: "",
+    description: "",
+    safety_guidelines: "",
+    facilities: "",
+    accommodation_info: "",
+    travel_arrangements: "",
+    supervision_info: "",
+    highlightsText: "",
+    inclusionsText: "",
+    exclusionsText: "",
+    cover_image_url: "",
+    cover_image_alt: "",
+    is_published: false,
+  };
+}
+
+function adventureToDraft(item: Adventure): AdventureFormDraft {
+  return {
+    category: item.category,
+    title: item.title,
+    slug: item.slug || "",
+    location: item.location || "",
+    duration: item.duration || "",
+    difficulty: item.difficulty || "",
+    distance: item.distance || "",
+    elevation: item.elevation || "",
+    price: item.price === null || item.price === undefined ? "" : String(item.price),
+    age_requirement: item.age_requirement || "",
+    short_description: item.short_description || "",
+    description: item.description || "",
+    safety_guidelines: item.safety_guidelines || "",
+    facilities: item.facilities || "",
+    accommodation_info: item.accommodation_info || "",
+    travel_arrangements: item.travel_arrangements || "",
+    supervision_info: item.supervision_info || "",
+    highlightsText: (item.highlights || []).join("\n"),
+    inclusionsText: (item.inclusions || []).join("\n"),
+    exclusionsText: (item.exclusions || []).join("\n"),
+    cover_image_url: item.cover_image_url || "",
+    cover_image_alt: item.cover_image_alt || "",
+    is_published: item.is_published,
+  };
+}
+
+function splitNonEmptyLines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function adventureDraftToPayload(
+  draft: AdventureFormDraft,
+  includeExtended: boolean
+): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    category: draft.category,
+    title: draft.title,
+    location: draft.location,
+    duration: draft.duration,
+    difficulty: draft.difficulty,
+    distance: draft.distance,
+    elevation: draft.elevation,
+    price: draft.price,
+    age_requirement: draft.age_requirement,
+    short_description: draft.short_description,
+    description: draft.description,
+    cover_image_url: draft.cover_image_url,
+    is_published: draft.is_published,
+  };
+  if (!includeExtended) return base;
+  return {
+    ...base,
+    slug: draft.slug,
+    safety_guidelines: draft.safety_guidelines,
+    facilities: draft.facilities,
+    accommodation_info: draft.accommodation_info,
+    travel_arrangements: draft.travel_arrangements,
+    supervision_info: draft.supervision_info,
+    cover_image_alt: draft.cover_image_alt,
+    highlights: splitNonEmptyLines(draft.highlightsText),
+    inclusions: splitNonEmptyLines(draft.inclusionsText),
+    exclusions: splitNonEmptyLines(draft.exclusionsText),
+  };
+}
+
+function AdventureFormFields({
+  draft,
+  onChange,
+  uploadKey,
+  uploadingField,
+  onUploadCover,
+  showExtendedFields = false,
+}: {
+  draft: AdventureFormDraft;
+  onChange: (updater: (prev: AdventureFormDraft) => AdventureFormDraft) => void;
+  uploadKey: string;
+  uploadingField: string | null;
+  onUploadCover: (
+    file: File,
+    folder: string,
+    fieldKey: string,
+    onSuccess: (publicUrl: string) => void
+  ) => void;
+  showExtendedFields?: boolean;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <select
+        value={draft.category}
+        onChange={(e) =>
+          onChange((prev) => ({
+            ...prev,
+            category: e.target.value as AdventureCategory,
+          }))
+        }
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      >
+        <option value="trek">Trek</option>
+        <option value="trip">Trip</option>
+        <option value="camping">Camping</option>
+        <option value="kids">For Kids</option>
+      </select>
+      <input
+        type="text"
+        required
+        placeholder="Title (e.g., Kudremukh Peak Trek)"
+        value={draft.title}
+        onChange={(e) => onChange((prev) => ({ ...prev, title: e.target.value }))}
+        className="sm:col-span-2 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      {showExtendedFields && (
+        <input
+          type="text"
+          placeholder="URL Slug (e.g., kudremukh-peak-ridge-trek)"
+          value={draft.slug}
+          onChange={(e) => onChange((prev) => ({ ...prev, slug: e.target.value }))}
+          className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm font-mono"
+        />
+      )}
+      <input
+        type="text"
+        placeholder="Location"
+        value={draft.location}
+        onChange={(e) => onChange((prev) => ({ ...prev, location: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="text"
+        placeholder="Duration (e.g., 2 Days / 1 Night)"
+        value={draft.duration}
+        onChange={(e) => onChange((prev) => ({ ...prev, duration: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="number"
+        placeholder="Price (INR)"
+        value={draft.price}
+        onChange={(e) => onChange((prev) => ({ ...prev, price: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <input
+        type="text"
+        placeholder="Difficulty / Age Eligibility"
+        value={draft.difficulty}
+        onChange={(e) => onChange((prev) => ({ ...prev, difficulty: e.target.value }))}
+        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-2">
+        <input
+          type="text"
+          placeholder="Cover Image URL (or upload)"
+          value={draft.cover_image_url}
+          onChange={(e) =>
+            onChange((prev) => ({ ...prev, cover_image_url: e.target.value }))
+          }
+          className="flex-1 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+        />
+        <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-md border border-[#244B3C] px-3 py-2 text-xs font-semibold text-[#244B3C] hover:bg-[#244B3C] hover:text-[#FFFDF8] transition-colors shrink-0">
+          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+          {uploadingField === uploadKey ? "Uploading..." : "Upload Cover"}
+          <input
+            type="file"
+            accept="image/*"
+            disabled={uploadingField !== null}
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                onUploadCover(
+                  file,
+                  getAdventureUploadFolder(draft.category),
+                  uploadKey,
+                  (url) => onChange((prev) => ({ ...prev, cover_image_url: url }))
+                );
+              }
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {draft.cover_image_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={draft.cover_image_url}
+            alt={draft.cover_image_alt || "Activity cover preview"}
+            className="h-9 w-14 rounded object-cover border border-[#E9E9E2] shrink-0"
+          />
+        )}
+      </div>
+      {showExtendedFields && (
+        <>
+          <input
+            type="text"
+            placeholder="Distance (e.g., 20 km)"
+            value={draft.distance}
+            onChange={(e) => onChange((prev) => ({ ...prev, distance: e.target.value }))}
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <input
+            type="text"
+            placeholder="Elevation (e.g., 1,894 m)"
+            value={draft.elevation}
+            onChange={(e) => onChange((prev) => ({ ...prev, elevation: e.target.value }))}
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <input
+            type="text"
+            placeholder="Age Requirement (e.g., 14+ years)"
+            value={draft.age_requirement}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, age_requirement: e.target.value }))
+            }
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <input
+            type="text"
+            placeholder="Cover Image Alt Text (optional)"
+            value={draft.cover_image_alt}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, cover_image_alt: e.target.value }))
+            }
+            className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+        </>
+      )}
+      <input
+        type="text"
+        placeholder="Short editorial summary"
+        value={draft.short_description}
+        onChange={(e) =>
+          onChange((prev) => ({ ...prev, short_description: e.target.value }))
+        }
+        className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      <textarea
+        rows={3}
+        placeholder="Full description, safety guidelines, or itinerary notes"
+        value={draft.description}
+        onChange={(e) => onChange((prev) => ({ ...prev, description: e.target.value }))}
+        className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+      />
+      {showExtendedFields && (
+        <>
+          <textarea
+            rows={2}
+            placeholder="Highlights (one per line)"
+            value={draft.highlightsText}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, highlightsText: e.target.value }))
+            }
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <textarea
+            rows={2}
+            placeholder="Inclusions (one per line)"
+            value={draft.inclusionsText}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, inclusionsText: e.target.value }))
+            }
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <textarea
+            rows={2}
+            placeholder="Exclusions (one per line)"
+            value={draft.exclusionsText}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, exclusionsText: e.target.value }))
+            }
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <input
+            type="text"
+            placeholder="Safety Guidelines (optional)"
+            value={draft.safety_guidelines}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, safety_guidelines: e.target.value }))
+            }
+            className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <input
+            type="text"
+            placeholder="Accommodation Info (optional)"
+            value={draft.accommodation_info}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, accommodation_info: e.target.value }))
+            }
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <input
+            type="text"
+            placeholder="Travel Arrangements (optional)"
+            value={draft.travel_arrangements}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, travel_arrangements: e.target.value }))
+            }
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+          <input
+            type="text"
+            placeholder="Facilities / Supervision Info (optional)"
+            value={draft.facilities}
+            onChange={(e) =>
+              onChange((prev) => ({ ...prev, facilities: e.target.value }))
+            }
+            className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+          />
+        </>
+      )}
+    </div>
+  );
+}
 
 interface AdminDashboardClientProps {
   profile: Profile;
@@ -94,49 +1097,19 @@ export function AdminDashboardClient({
   const [enqSearch, setEnqSearch] = useState("");
 
   // Creation Forms State
-  const [newAdv, setNewAdv] = useState({
-    category: "trek" as AdventureCategory,
-    title: "",
-    location: "",
-    duration: "",
-    difficulty: "",
-    distance: "",
-    elevation: "",
-    price: "",
-    age_requirement: "",
-    short_description: "",
-    description: "",
-    cover_image_url: "",
-    is_published: false,
-  });
+  const [newAdv, setNewAdv] = useState<AdventureFormDraft>(() =>
+    createEmptyAdventureDraft()
+  );
+  const [editingAdvId, setEditingAdvId] = useState<string | null>(null);
+  const [editingAdv, setEditingAdv] = useState<AdventureFormDraft | null>(null);
 
-  const [newEvent, setNewEvent] = useState({
-    category: "trek" as EventCategory,
-    adventure_id: "",
-    title: "",
-    location: "",
-    map_url: "",
-    start_date: "",
-    end_date: "",
-    start_time: "",
-    end_time: "",
-    registration_deadline: "",
-    price: "",
-    max_participants: "",
-    short_description: "",
-    description: "",
-    cover_image_url: "",
-    status: "draft" as EventStatus,
-  });
+  const [newEvent, setNewEvent] = useState<EventFormDraft>(createEmptyEventDraft);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const [editingEvent, setEditingEvent] = useState<EventFormDraft | null>(null);
 
-  const [newLeader, setNewLeader] = useState({
-    full_name: "",
-    specialisation: "",
-    experience: "",
-    bio: "",
-    avatar_url: "",
-    is_published: true,
-  });
+  const [newLeader, setNewLeader] = useState<LeaderFormDraft>(createEmptyLeaderDraft);
+  const [editingLeaderId, setEditingLeaderId] = useState<string | null>(null);
+  const [editingLeader, setEditingLeader] = useState<LeaderFormDraft | null>(null);
 
   // Media State
   const [mediaFolder, setMediaFolder] = useState("treks");
@@ -223,27 +1196,43 @@ export function AdminDashboardClient({
     const { ok, data } = await requestJson<{ item: Adventure }>("/api/admin/adventures", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newAdv),
+      body: JSON.stringify(adventureDraftToPayload(newAdv, false)),
     });
     setSubmittingAction(null);
     if (!ok) return showToast("err", data.error || "Failed to create activity.");
     setAdventures([data.item, ...adventures]);
-    setNewAdv({
-      category: newAdv.category,
-      title: "",
-      location: "",
-      duration: "",
-      difficulty: "",
-      distance: "",
-      elevation: "",
-      price: "",
-      age_requirement: "",
-      short_description: "",
-      description: "",
-      cover_image_url: "",
-      is_published: false,
-    });
+    setNewAdv(createEmptyAdventureDraft(newAdv.category));
     showToast("ok", "Activity created.");
+  }
+
+  function startEditingAdventure(item: Adventure) {
+    if (editingAdvId === item.id) {
+      setEditingAdvId(null);
+      setEditingAdv(null);
+      return;
+    }
+    setEditingAdvId(item.id);
+    setEditingAdv(adventureToDraft(item));
+  }
+
+  async function saveAdventureEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingAdvId || !editingAdv || submittingAction) return;
+    setSubmittingAction("adventure-edit");
+    const { ok, data } = await requestJson<{ item: Adventure }>("/api/admin/adventures", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editingAdvId,
+        ...adventureDraftToPayload(editingAdv, true),
+      }),
+    });
+    setSubmittingAction(null);
+    if (!ok) return showToast("err", data.error || "Failed to update activity.");
+    setAdventures(adventures.map((a) => (a.id === editingAdvId ? data.item : a)));
+    setEditingAdvId(null);
+    setEditingAdv(null);
+    showToast("ok", "Activity updated.");
   }
 
   async function toggleAdventurePublish(item: Adventure) {
@@ -257,6 +1246,11 @@ export function AdminDashboardClient({
     setBusyItemId(null);
     if (!ok) return showToast("err", data.error || "Update failed.");
     setAdventures(adventures.map((a) => (a.id === item.id ? data.item : a)));
+    if (editingAdvId === item.id) {
+      setEditingAdv((prev) =>
+        prev ? { ...prev, is_published: data.item.is_published } : prev
+      );
+    }
     showToast("ok", `${item.title} ${data.item.is_published ? "published" : "unpublished"}.`);
   }
 
@@ -269,6 +1263,10 @@ export function AdminDashboardClient({
     setBusyItemId(null);
     if (!ok) return showToast("err", data.error || "Failed to delete activity.");
     setAdventures(adventures.filter((a) => a.id !== id));
+    if (editingAdvId === id) {
+      setEditingAdvId(null);
+      setEditingAdv(null);
+    }
     showToast("ok", "Activity deleted.");
   }
 
@@ -284,26 +1282,42 @@ export function AdminDashboardClient({
     });
     setSubmittingAction(null);
     if (!ok) return showToast("err", data.error || "Failed to create event.");
-    setEvents([...events, data.item]);
-    setNewEvent({
-      category: "trek",
-      adventure_id: "",
-      title: "",
-      location: "",
-      map_url: "",
-      start_date: "",
-      end_date: "",
-      start_time: "",
-      end_time: "",
-      registration_deadline: "",
-      price: "",
-      max_participants: "",
-      short_description: "",
-      description: "",
-      cover_image_url: "",
-      status: "draft",
-    });
+    setEvents(
+      [...events, data.item].sort((a, b) => a.start_date.localeCompare(b.start_date))
+    );
+    setNewEvent(createEmptyEventDraft());
     showToast("ok", "Event created.");
+  }
+
+  function startEditingEvent(ev: EventRecord) {
+    if (editingEventId === ev.id) {
+      setEditingEventId(null);
+      setEditingEvent(null);
+      return;
+    }
+    setEditingEventId(ev.id);
+    setEditingEvent(eventRecordToDraft(ev));
+  }
+
+  async function saveEventEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingEventId || !editingEvent || submittingAction) return;
+    setSubmittingAction("event-edit");
+    const { ok, data } = await requestJson<{ item: EventRecord }>("/api/admin/events", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: editingEventId, ...editingEvent }),
+    });
+    setSubmittingAction(null);
+    if (!ok) return showToast("err", data.error || "Failed to update event.");
+    setEvents(
+      events
+        .map((ev) => (ev.id === editingEventId ? data.item : ev))
+        .sort((a, b) => a.start_date.localeCompare(b.start_date))
+    );
+    setEditingEventId(null);
+    setEditingEvent(null);
+    showToast("ok", "Event updated.");
   }
 
   async function updateEventStatus(id: string, status: EventStatus) {
@@ -317,6 +1331,9 @@ export function AdminDashboardClient({
     setBusyItemId(null);
     if (!ok) return showToast("err", data.error || "Status update failed.");
     setEvents(events.map((ev) => (ev.id === id ? data.item : ev)));
+    if (editingEventId === id) {
+      setEditingEvent((prev) => (prev ? { ...prev, status } : prev));
+    }
     showToast("ok", "Event status updated.");
   }
 
@@ -334,6 +1351,10 @@ export function AdminDashboardClient({
       );
     }
     setEvents(events.filter((ev) => ev.id !== id));
+    if (editingEventId === id) {
+      setEditingEventId(null);
+      setEditingEvent(null);
+    }
     showToast("ok", "Event deleted.");
   }
 
@@ -345,20 +1366,51 @@ export function AdminDashboardClient({
     const { ok, data } = await requestJson<{ item: TrekLeader }>("/api/admin/trek-leaders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newLeader),
+      body: JSON.stringify({
+        full_name: newLeader.full_name,
+        specialisation: newLeader.specialisation,
+        experience: newLeader.experience,
+        bio: newLeader.bio,
+        avatar_url: newLeader.avatar_url,
+        is_published: newLeader.is_published,
+      }),
     });
     setSubmittingAction(null);
     if (!ok) return showToast("err", data.error || "Failed to create leader.");
     setLeaders([...leaders, data.item]);
-    setNewLeader({
-      full_name: "",
-      specialisation: "",
-      experience: "",
-      bio: "",
-      avatar_url: "",
-      is_published: true,
-    });
+    setNewLeader(createEmptyLeaderDraft());
     showToast("ok", "Leader profile added.");
+  }
+
+  function startEditingLeader(leader: TrekLeader) {
+    if (editingLeaderId === leader.id) {
+      setEditingLeaderId(null);
+      setEditingLeader(null);
+      return;
+    }
+    setEditingLeaderId(leader.id);
+    setEditingLeader(leaderToDraft(leader));
+  }
+
+  async function saveLeaderEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingLeaderId || !editingLeader || submittingAction) return;
+    setSubmittingAction("leader-edit");
+    const { ok, data } = await requestJson<{ item: TrekLeader }>("/api/admin/trek-leaders", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: editingLeaderId, ...editingLeader }),
+    });
+    setSubmittingAction(null);
+    if (!ok) return showToast("err", data.error || "Failed to update leader.");
+    setLeaders(
+      leaders
+        .map((l) => (l.id === editingLeaderId ? data.item : l))
+        .sort((a, b) => a.sort_order - b.sort_order)
+    );
+    setEditingLeaderId(null);
+    setEditingLeader(null);
+    showToast("ok", "Leader profile updated.");
   }
 
   async function toggleLeaderPublish(leader: TrekLeader) {
@@ -372,6 +1424,11 @@ export function AdminDashboardClient({
     setBusyItemId(null);
     if (!ok) return showToast("err", data.error || "Update failed.");
     setLeaders(leaders.map((l) => (l.id === leader.id ? data.item : l)));
+    if (editingLeaderId === leader.id) {
+      setEditingLeader((prev) =>
+        prev ? { ...prev, is_published: data.item.is_published } : prev
+      );
+    }
     showToast("ok", "Leader visibility updated.");
   }
 
@@ -384,6 +1441,10 @@ export function AdminDashboardClient({
     setBusyItemId(null);
     if (!ok) return showToast("err", data.error || "Failed to delete leader.");
     setLeaders(leaders.filter((l) => l.id !== id));
+    if (editingLeaderId === id) {
+      setEditingLeaderId(null);
+      setEditingLeader(null);
+    }
     showToast("ok", "Leader deleted.");
   }
 
@@ -421,6 +1482,11 @@ export function AdminDashboardClient({
       return;
     }
     setLeaders((prev) => prev.map((l) => (l.id === leaderId ? patch.data.item : l)));
+    if (editingLeaderId === leaderId) {
+      setEditingLeader((prev) =>
+        prev ? { ...prev, avatar_url: patch.data.item.avatar_url || "" } : prev
+      );
+    }
     showToast("ok", "Trek guide photo updated.");
   }
 
@@ -757,114 +1823,13 @@ export function AdminDashboardClient({
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   Add New Activity
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <select
-                    value={newAdv.category}
-                    onChange={(e) =>
-                      setNewAdv({ ...newAdv, category: e.target.value as AdventureCategory })
-                    }
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  >
-                    <option value="trek">Trek</option>
-                    <option value="trip">Trip</option>
-                    <option value="camping">Camping</option>
-                    <option value="kids">For Kids</option>
-                  </select>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Title (e.g., Kudremukh Peak Trek)"
-                    value={newAdv.title}
-                    onChange={(e) => setNewAdv({ ...newAdv, title: e.target.value })}
-                    className="sm:col-span-2 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Location"
-                    value={newAdv.location}
-                    onChange={(e) => setNewAdv({ ...newAdv, location: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Duration (e.g., 2 Days / 1 Night)"
-                    value={newAdv.duration}
-                    onChange={(e) => setNewAdv({ ...newAdv, duration: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Price (INR)"
-                    value={newAdv.price}
-                    onChange={(e) => setNewAdv({ ...newAdv, price: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Difficulty / Age Eligibility"
-                    value={newAdv.difficulty}
-                    onChange={(e) => setNewAdv({ ...newAdv, difficulty: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Cover Image URL (or upload)"
-                      value={newAdv.cover_image_url}
-                      onChange={(e) => setNewAdv({ ...newAdv, cover_image_url: e.target.value })}
-                      className="flex-1 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                    />
-                    <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-md border border-[#244B3C] px-3 py-2 text-xs font-semibold text-[#244B3C] hover:bg-[#244B3C] hover:text-[#FFFDF8] transition-colors shrink-0">
-                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      {uploadingField === "adventure" ? "Uploading..." : "Upload Cover"}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        disabled={uploadingField !== null}
-                        className="sr-only"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          const folder =
-                            newAdv.category === "trek"
-                              ? "treks"
-                              : newAdv.category === "trip"
-                              ? "trips"
-                              : newAdv.category;
-                          if (file) {
-                            uploadImageToField(file, folder, "adventure", (url) =>
-                              setNewAdv((prev) => ({ ...prev, cover_image_url: url }))
-                            );
-                          }
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                    {newAdv.cover_image_url && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={newAdv.cover_image_url}
-                        alt="Activity cover preview"
-                        className="h-9 w-14 rounded object-cover border border-[#E9E9E2] shrink-0"
-                      />
-                    )}
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Short editorial summary"
-                    value={newAdv.short_description}
-                    onChange={(e) =>
-                      setNewAdv({ ...newAdv, short_description: e.target.value })
-                    }
-                    className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <textarea
-                    rows={3}
-                    placeholder="Full description, safety guidelines, or itinerary notes"
-                    value={newAdv.description}
-                    onChange={(e) => setNewAdv({ ...newAdv, description: e.target.value })}
-                    className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                </div>
+                <AdventureFormFields
+                  draft={newAdv}
+                  onChange={setNewAdv}
+                  uploadKey="adventure"
+                  uploadingField={uploadingField}
+                  onUploadCover={uploadImageToField}
+                />
                 <div className="flex items-center justify-between">
                   <label className="inline-flex items-center gap-2 text-sm">
                     <input
@@ -889,47 +1854,126 @@ export function AdminDashboardClient({
                   .filter(
                     (a) => advCategoryFilter === "all" || a.category === advCategoryFilter
                   )
-                  .map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-4 flex flex-wrap items-center justify-between gap-4"
-                    >
-                      <div>
-                        <span className="text-[11px] uppercase font-semibold text-[#8C735A]">
-                          {item.category} • {item.location || "No location"}
-                        </span>
-                        <h3 className="font-editorial text-lg font-semibold text-[#18372D]">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs text-[#262B27]/75">
-                          {formatINR(item.price)} • {item.duration || "Duration N/A"}
-                        </p>
+                  .map((item) => {
+                    const isEditing = editingAdvId === item.id && editingAdv !== null;
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-4 space-y-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                          <div>
+                            <span className="text-[11px] uppercase font-semibold text-[#8C735A]">
+                              {item.category} • {item.location || "No location"}
+                            </span>
+                            <h3 className="font-editorial text-lg font-semibold text-[#18372D]">
+                              {item.title}
+                            </h3>
+                            <p className="text-xs text-[#262B27]/75">
+                              {formatINR(item.price)} • {item.duration || "Duration N/A"}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={busyItemId === item.id}
+                              onClick={() => startEditingAdventure(item)}
+                              aria-label={isEditing ? `Close editor for ${item.title}` : `Edit ${item.title}`}
+                              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                                isEditing
+                                  ? "border-[#244B3C] bg-[#244B3C] text-[#FFFDF8]"
+                                  : "border-[#E9E9E2] text-[#244B3C] hover:border-[#244B3C] hover:bg-[#F6F4ED]"
+                              }`}
+                            >
+                              {isEditing ? (
+                                <>
+                                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Close
+                                </>
+                              ) : (
+                                <>
+                                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Edit
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyItemId === item.id}
+                              onClick={() => toggleAdventurePublish(item)}
+                              className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
+                                item.is_published
+                                  ? "bg-[#244B3C] text-[#FFFDF8]"
+                                  : "border border-[#E9E9E2] text-[#262B27]"
+                              }`}
+                            >
+                              {item.is_published ? "Published" : "Draft (Publish)"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyItemId === item.id}
+                              onClick={() => deleteAdventure(item.id)}
+                              aria-label={`Delete ${item.title}`}
+                              className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {isEditing && editingAdv && (
+                          <form
+                            onSubmit={saveAdventureEdit}
+                            className="border-t border-[#E9E9E2] pt-4 space-y-4"
+                          >
+                            <AdventureFormFields
+                              draft={editingAdv}
+                              onChange={(updater) =>
+                                setEditingAdv((prev) => (prev ? updater(prev) : prev))
+                              }
+                              uploadKey={`adventure-edit-${item.id}`}
+                              uploadingField={uploadingField}
+                              onUploadCover={uploadImageToField}
+                              showExtendedFields
+                            />
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <label className="inline-flex items-center gap-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  checked={editingAdv.is_published}
+                                  onChange={(e) =>
+                                    setEditingAdv((prev) =>
+                                      prev ? { ...prev, is_published: e.target.checked } : prev
+                                    )
+                                  }
+                                />
+                                Published on site
+                              </label>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingAdvId(null);
+                                    setEditingAdv(null);
+                                  }}
+                                  className="rounded-md border border-[#E9E9E2] px-4 py-2 text-sm font-medium text-[#262B27] hover:bg-[#F6F4ED]"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={submittingAction === "adventure-edit"}
+                                  className="rounded-md bg-[#244B3C] px-5 py-2 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-50"
+                                >
+                                  {submittingAction === "adventure-edit" ? "Saving..." : "Save Changes"}
+                                </button>
+                              </div>
+                            </div>
+                          </form>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busyItemId === item.id}
-                          onClick={() => toggleAdventurePublish(item)}
-                          className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
-                            item.is_published
-                              ? "bg-[#244B3C] text-[#FFFDF8]"
-                              : "border border-[#E9E9E2] text-[#262B27]"
-                          }`}
-                        >
-                          {item.is_published ? "Published" : "Draft (Publish)"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyItemId === item.id}
-                          onClick={() => deleteAdventure(item.id)}
-                          aria-label={`Delete ${item.title}`}
-                          className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
               </div>
             </div>
           )}
@@ -948,172 +1992,14 @@ export function AdminDashboardClient({
                 <h2 className="font-editorial text-xl font-semibold text-[#18372D]">
                   Schedule New Event
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <select
-                    value={newEvent.category}
-                    onChange={(e) =>
-                      setNewEvent({ ...newEvent, category: e.target.value as EventCategory })
-                    }
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  >
-                    <option value="trek">Trek</option>
-                    <option value="trip">Trip</option>
-                    <option value="camping">Camping</option>
-                    <option value="kids">Kids Program</option>
-                    <option value="volunteer">Volunteer</option>
-                    <option value="special">Special Event</option>
-                  </select>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Event Title"
-                    value={newEvent.title}
-                    onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
-                    className="sm:col-span-2 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="date"
-                    required
-                    value={newEvent.start_date}
-                    onChange={(e) => setNewEvent({ ...newEvent, start_date: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="date"
-                    value={newEvent.end_date}
-                    onChange={(e) => setNewEvent({ ...newEvent, end_date: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Location"
-                    value={newEvent.location}
-                    onChange={(e) => setNewEvent({ ...newEvent, location: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Price (INR)"
-                    value={newEvent.price}
-                    onChange={(e) => setNewEvent({ ...newEvent, price: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Max Participants"
-                    value={newEvent.max_participants}
-                    onChange={(e) =>
-                      setNewEvent({ ...newEvent, max_participants: e.target.value })
-                    }
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Google Maps Link (optional)"
-                    value={newEvent.map_url}
-                    onChange={(e) => setNewEvent({ ...newEvent, map_url: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Start Time (e.g., 6:00 AM)"
-                    value={newEvent.start_time}
-                    onChange={(e) => setNewEvent({ ...newEvent, start_time: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="End Time (e.g., 6:00 PM)"
-                    value={newEvent.end_time}
-                    onChange={(e) => setNewEvent({ ...newEvent, end_time: e.target.value })}
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <div>
-                    <label className="block text-[11px] font-medium text-[#8C735A] mb-0.5">
-                      Registration Deadline (optional)
-                    </label>
-                    <input
-                      type="date"
-                      value={newEvent.registration_deadline}
-                      onChange={(e) =>
-                        setNewEvent({ ...newEvent, registration_deadline: e.target.value })
-                      }
-                      className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-1.5 text-sm"
-                    />
-                  </div>
-                  <select
-                    value={newEvent.adventure_id}
-                    onChange={(e) =>
-                      setNewEvent({ ...newEvent, adventure_id: e.target.value })
-                    }
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  >
-                    <option value="">Link to Activity (optional)</option>
-                    {adventures.map((adv) => (
-                      <option key={adv.id} value={adv.id}>
-                        {adv.title} ({adv.category})
-                      </option>
-                    ))}
-                  </select>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Cover Image URL (or upload)"
-                      value={newEvent.cover_image_url}
-                      onChange={(e) =>
-                        setNewEvent({ ...newEvent, cover_image_url: e.target.value })
-                      }
-                      className="flex-1 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                    />
-                    <label className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-[#244B3C] px-2.5 py-2 text-xs font-semibold text-[#244B3C] hover:bg-[#244B3C] hover:text-[#FFFDF8] shrink-0">
-                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      {uploadingField === "event" ? "Uploading..." : "Upload"}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        disabled={uploadingField !== null}
-                        className="sr-only"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          const folder =
-                            newEvent.category === "trek"
-                              ? "treks"
-                              : newEvent.category === "trip"
-                              ? "trips"
-                              : newEvent.category === "volunteer"
-                              ? "volunteers"
-                              : newEvent.category === "special"
-                              ? "general"
-                              : newEvent.category;
-                          if (file) {
-                            uploadImageToField(file, folder, "event", (url) =>
-                              setNewEvent((prev) => ({ ...prev, cover_image_url: url }))
-                            );
-                          }
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Short description"
-                    value={newEvent.short_description}
-                    onChange={(e) =>
-                      setNewEvent({ ...newEvent, short_description: e.target.value })
-                    }
-                    className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <textarea
-                    rows={3}
-                    placeholder="Full event details, reporting time, and instructions"
-                    value={newEvent.description}
-                    onChange={(e) =>
-                      setNewEvent({ ...newEvent, description: e.target.value })
-                    }
-                    className="sm:col-span-3 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                </div>
+                <EventFormFields
+                  draft={newEvent}
+                  onChange={setNewEvent}
+                  adventures={adventures}
+                  uploadKey="event"
+                  uploadingField={uploadingField}
+                  onUploadCover={uploadImageToField}
+                />
                 <div className="flex items-center justify-between">
                   <select
                     value={newEvent.status}
@@ -1139,48 +2025,26 @@ export function AdminDashboardClient({
 
               <div className="space-y-3">
                 {events.map((ev) => (
-                  <div
+                  <AdminEventCard
                     key={ev.id}
-                    className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-4 flex flex-wrap items-center justify-between gap-4"
-                  >
-                    <div>
-                      <span className="text-[11px] uppercase font-semibold text-[#8C735A]">
-                        {ev.category} • {ev.start_date}
-                      </span>
-                      <h3 className="font-editorial text-lg font-semibold text-[#18372D]">
-                        {ev.title}
-                      </h3>
-                      <p className="text-xs text-[#262B27]/75">
-                        {ev.location} • {formatINR(ev.price)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={ev.status}
-                        disabled={busyItemId === ev.id}
-                        onChange={(e) =>
-                          updateEventStatus(ev.id, e.target.value as EventStatus)
-                        }
-                        className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-2.5 py-1.5 text-xs font-medium disabled:opacity-50"
-                      >
-                        <option value="draft">Draft</option>
-                        <option value="published">Published</option>
-                        <option value="fully_booked">Fully Booked</option>
-                        <option value="registration_closed">Registration Closed</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
-                      </select>
-                      <button
-                        type="button"
-                        disabled={busyItemId === ev.id}
-                        onClick={() => deleteEvent(ev.id)}
-                        aria-label={`Delete ${ev.title}`}
-                        className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
+                    ev={ev}
+                    isEditing={editingEventId === ev.id && editingEvent !== null}
+                    editingEvent={editingEvent}
+                    setEditingEvent={setEditingEvent}
+                    onStartEdit={startEditingEvent}
+                    onCancelEdit={() => {
+                      setEditingEventId(null);
+                      setEditingEvent(null);
+                    }}
+                    onSaveEdit={saveEventEdit}
+                    onStatusChange={updateEventStatus}
+                    onDelete={deleteEvent}
+                    adventures={adventures}
+                    busyItemId={busyItemId}
+                    submittingAction={submittingAction}
+                    uploadingField={uploadingField}
+                    onUploadCover={uploadImageToField}
+                  />
                 ))}
               </div>
             </div>
@@ -1188,7 +2052,57 @@ export function AdminDashboardClient({
 
           {/* VOLUNTEERS */}
           {activeTab === "volunteers" && (
-            <div className="space-y-6">
+            <div className="space-y-8">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-editorial text-2xl font-semibold text-[#18372D]">
+                    Volunteer Drives
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewEvent({ ...createEmptyEventDraft(), category: "volunteer" });
+                      setActiveTab("events");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#244B3C] px-3 py-1.5 text-xs font-semibold text-[#244B3C] hover:bg-[#244B3C] hover:text-[#FFFDF8] transition-colors"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Schedule Volunteer Drive
+                  </button>
+                </div>
+                {events.filter((ev) => ev.category === "volunteer").length === 0 ? (
+                  <p className="text-sm text-[#262B27]/75">No volunteer drives scheduled yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {events
+                      .filter((ev) => ev.category === "volunteer")
+                      .map((ev) => (
+                        <AdminEventCard
+                          key={ev.id}
+                          ev={ev}
+                          isEditing={editingEventId === ev.id && editingEvent !== null}
+                          editingEvent={editingEvent}
+                          setEditingEvent={setEditingEvent}
+                          onStartEdit={startEditingEvent}
+                          onCancelEdit={() => {
+                            setEditingEventId(null);
+                            setEditingEvent(null);
+                          }}
+                          onSaveEdit={saveEventEdit}
+                          onStatusChange={updateEventStatus}
+                          onDelete={deleteEvent}
+                          adventures={adventures}
+                          busyItemId={busyItemId}
+                          submittingAction={submittingAction}
+                          uploadingField={uploadingField}
+                          onUploadCover={uploadImageToField}
+                        />
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h1 className="font-editorial text-3xl font-semibold text-[#18372D]">
                   Volunteer Registrations
@@ -1258,6 +2172,7 @@ export function AdminDashboardClient({
                   ))
                 )}
               </div>
+              </div>
             </div>
           )}
 
@@ -1274,76 +2189,13 @@ export function AdminDashboardClient({
                 <h2 className="font-editorial text-xl font-semibold text-[#18372D]">
                   Add Verified Trek Leader
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Full Name"
-                    value={newLeader.full_name}
-                    onChange={(e) =>
-                      setNewLeader({ ...newLeader, full_name: e.target.value })
-                    }
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Specialisation (e.g., High-altitude & First Aid)"
-                    value={newLeader.specialisation}
-                    onChange={(e) =>
-                      setNewLeader({ ...newLeader, specialisation: e.target.value })
-                    }
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Experience (e.g., 6+ years in Western Ghats)"
-                    value={newLeader.experience}
-                    onChange={(e) =>
-                      setNewLeader({ ...newLeader, experience: e.target.value })
-                    }
-                    className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Profile Photo URL (or upload)"
-                      value={newLeader.avatar_url}
-                      onChange={(e) =>
-                        setNewLeader({ ...newLeader, avatar_url: e.target.value })
-                      }
-                      className="flex-1 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                    />
-                    <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-md border border-[#244B3C] px-3 py-2 text-xs font-semibold text-[#244B3C] hover:bg-[#244B3C] hover:text-[#FFFDF8] transition-colors shrink-0">
-                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      Upload Photo
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) uploadLeaderPhoto(file);
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                    {newLeader.avatar_url && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={newLeader.avatar_url}
-                        alt="Trek guide preview"
-                        className="h-9 w-9 rounded-full object-cover border border-[#E9E9E2] shrink-0"
-                      />
-                    )}
-                  </div>
-                  <textarea
-                    rows={3}
-                    placeholder="Biography"
-                    value={newLeader.bio}
-                    onChange={(e) => setNewLeader({ ...newLeader, bio: e.target.value })}
-                    className="sm:col-span-2 rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-                  />
-                </div>
+                <LeaderFormFields
+                  draft={newLeader}
+                  onChange={setNewLeader}
+                  uploadKey="leader-new"
+                  uploadingField={uploadingField}
+                  onUploadAvatar={uploadImageToField}
+                />
                 <div className="flex items-center justify-between">
                   <label className="inline-flex items-center gap-2 text-sm">
                     <input
@@ -1366,77 +2218,161 @@ export function AdminDashboardClient({
               </form>
 
               <div className="space-y-3">
-                {leaders.map((leader) => (
-                  <div
-                    key={leader.id}
-                    className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-3">
-                      {leader.avatar_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={leader.avatar_url}
-                          alt={leader.avatar_alt || leader.full_name}
-                          className="h-12 w-12 rounded-full object-cover border border-[#E9E9E2] shrink-0"
-                        />
-                      ) : (
-                        <div className="h-12 w-12 rounded-full bg-[#A8B8A0]/25 text-[#244B3C] flex items-center justify-center text-xs font-semibold shrink-0">
-                          {leader.full_name.slice(0, 2).toUpperCase()}
+                {leaders.map((leader) => {
+                  const isEditing =
+                    editingLeaderId === leader.id && editingLeader !== null;
+                  return (
+                    <div
+                      key={leader.id}
+                      className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-4 space-y-4"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          {leader.avatar_url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={leader.avatar_url}
+                              alt={leader.avatar_alt || leader.full_name}
+                              className="h-12 w-12 rounded-full object-cover border border-[#E9E9E2] shrink-0"
+                            />
+                          ) : (
+                            <div className="h-12 w-12 rounded-full bg-[#A8B8A0]/25 text-[#244B3C] flex items-center justify-center text-xs font-semibold shrink-0">
+                              {leader.full_name.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                          <div>
+                            <h3 className="font-editorial text-lg font-semibold text-[#18372D]">
+                              {leader.full_name}
+                            </h3>
+                            <p className="text-xs text-[#8C735A]">
+                              {leader.specialisation} • {leader.experience}
+                            </p>
+                          </div>
                         </div>
-                      )}
-                      <div>
-                        <h3 className="font-editorial text-lg font-semibold text-[#18372D]">
-                          {leader.full_name}
-                        </h3>
-                        <p className="text-xs text-[#8C735A]">
-                          {leader.specialisation} • {leader.experience}
-                        </p>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <button
+                            type="button"
+                            disabled={busyItemId === leader.id}
+                            onClick={() => startEditingLeader(leader)}
+                            aria-label={
+                              isEditing
+                                ? `Close editor for ${leader.full_name}`
+                                : `Edit ${leader.full_name}`
+                            }
+                            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                              isEditing
+                                ? "border-[#244B3C] bg-[#244B3C] text-[#FFFDF8]"
+                                : "border-[#E9E9E2] text-[#244B3C] hover:border-[#244B3C] hover:bg-[#F6F4ED]"
+                            }`}
+                          >
+                            {isEditing ? (
+                              <>
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                Close
+                              </>
+                            ) : (
+                              <>
+                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                Edit
+                              </>
+                            )}
+                          </button>
+                          <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-md border border-[#E9E9E2] px-3 py-1.5 text-xs font-semibold text-[#244B3C] hover:border-[#244B3C] transition-colors">
+                            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                            {uploadingField === leader.id
+                              ? "Uploading..."
+                              : leader.avatar_url
+                              ? "Change Photo"
+                              : "Add Photo"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingField !== null}
+                              className="sr-only"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) uploadLeaderPhoto(file, leader.id);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            disabled={busyItemId === leader.id}
+                            onClick={() => toggleLeaderPublish(leader)}
+                            className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
+                              leader.is_published
+                                ? "bg-[#244B3C] text-[#FFFDF8]"
+                                : "border border-[#E9E9E2]"
+                            }`}
+                          >
+                            {leader.is_published ? "Published" : "Draft"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyItemId === leader.id}
+                            onClick={() => deleteLeader(leader.id)}
+                            aria-label={`Delete ${leader.full_name}`}
+                            className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
+
+                      {isEditing && editingLeader && (
+                        <form
+                          onSubmit={saveLeaderEdit}
+                          className="border-t border-[#E9E9E2] pt-4 space-y-4"
+                        >
+                          <LeaderFormFields
+                            draft={editingLeader}
+                            onChange={(updater) =>
+                              setEditingLeader((prev) => (prev ? updater(prev) : prev))
+                            }
+                            uploadKey={`leader-edit-${leader.id}`}
+                            uploadingField={uploadingField}
+                            onUploadAvatar={uploadImageToField}
+                            showExtendedFields
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <label className="inline-flex items-center gap-2 text-sm">
+                              <input
+                                type="checkbox"
+                                checked={editingLeader.is_published}
+                                onChange={(e) =>
+                                  setEditingLeader((prev) =>
+                                    prev ? { ...prev, is_published: e.target.checked } : prev
+                                  )
+                                }
+                              />
+                              Published on site
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingLeaderId(null);
+                                  setEditingLeader(null);
+                                }}
+                                className="rounded-md border border-[#E9E9E2] px-4 py-2 text-sm font-medium text-[#262B27] hover:bg-[#F6F4ED]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={submittingAction === "leader-edit"}
+                                className="rounded-md bg-[#244B3C] px-5 py-2 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-50"
+                              >
+                                {submittingAction === "leader-edit" ? "Saving..." : "Save Changes"}
+                              </button>
+                            </div>
+                          </div>
+                        </form>
+                      )}
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-md border border-[#E9E9E2] px-3 py-1.5 text-xs font-semibold text-[#244B3C] hover:border-[#244B3C] transition-colors">
-                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                        {uploadingField === leader.id
-                          ? "Uploading..."
-                          : leader.avatar_url
-                          ? "Change Photo"
-                          : "Add Photo"}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          disabled={uploadingField !== null}
-                          className="sr-only"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) uploadLeaderPhoto(file, leader.id);
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        disabled={busyItemId === leader.id}
-                        onClick={() => toggleLeaderPublish(leader)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
-                          leader.is_published
-                            ? "bg-[#244B3C] text-[#FFFDF8]"
-                            : "border border-[#E9E9E2]"
-                        }`}
-                      >
-                        {leader.is_published ? "Published" : "Draft"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyItemId === leader.id}
-                        onClick={() => deleteLeader(leader.id)}
-                        aria-label={`Delete ${leader.full_name}`}
-                        className="rounded-md p-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

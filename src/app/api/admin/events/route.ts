@@ -209,6 +209,20 @@ export async function PATCH(request: Request) {
   for (const key of DIRECT_STRING_FIELDS) {
     if (key in body) updates[key] = String(body[key] ?? "");
   }
+  if ("title" in updates) {
+    const trimmedTitle = String(updates.title).trim();
+    if (!trimmedTitle) {
+      return NextResponse.json({ error: "Title is required." }, { status: 400 });
+    }
+    updates.title = trimmedTitle;
+  }
+  if ("start_date" in updates) {
+    const trimmedStartDate = String(updates.start_date).trim();
+    if (!trimmedStartDate) {
+      return NextResponse.json({ error: "Start date is required." }, { status: 400 });
+    }
+    updates.start_date = trimmedStartDate;
+  }
   for (const key of NULLABLE_FIELDS) {
     if (key in body) updates[key] = body[key] === "" ? null : body[key];
   }
@@ -245,6 +259,15 @@ export async function PATCH(request: Request) {
     const db = readLocalDb();
     const idx = db.events.findIndex((e) => e.id === body.id);
     if (idx === -1) return NextResponse.json({ error: "Not found." }, { status: 404 });
+    if (
+      typeof updates.slug === "string" &&
+      db.events.some((e) => e.id !== body.id && e.slug === updates.slug)
+    ) {
+      return NextResponse.json(
+        { error: "Another event already uses that URL slug." },
+        { status: 409 }
+      );
+    }
     db.events[idx] = {
       ...db.events[idx],
       ...updates,
@@ -253,6 +276,21 @@ export async function PATCH(request: Request) {
     writeLocalDb(db);
     revalidatePath("/", "layout");
     return NextResponse.json({ item: db.events[idx] });
+  }
+
+  if (typeof updates.slug === "string") {
+    const { data: slugOwner } = await supabase
+      .from("events")
+      .select("id")
+      .eq("slug", updates.slug)
+      .neq("id", body.id)
+      .maybeSingle();
+    if (slugOwner) {
+      return NextResponse.json(
+        { error: "Another event already uses that URL slug." },
+        { status: 409 }
+      );
+    }
   }
 
   const { data, error } = await supabase

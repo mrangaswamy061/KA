@@ -8,6 +8,7 @@ import {
 import { buildWhatsAppEnquiryUrl } from "../whatsapp/links.ts";
 import {
   escapeHtml,
+  formatTimeInputValue,
   generateReferenceCode,
   isDeadlinePassed,
   normalizeOptionalDeadline,
@@ -16,6 +17,7 @@ import {
   safeSlug,
   slugify,
   toCsv,
+  toIstDateInputValue,
 } from "../utils/format.ts";
 import {
   isLocalAdminLoginEnabled,
@@ -141,6 +143,13 @@ test("normalizeOptionalTime and normalizeOptionalDeadline handle flexible format
     normalizeOptionalDeadline("2026-12-03"),
     "2026-12-03T23:59:59+05:30"
   );
+  assert.equal(toIstDateInputValue("2026-12-03T18:29:59+00:00"), "2026-12-03");
+  assert.equal(toIstDateInputValue("2026-12-03T23:59:59+05:30"), "2026-12-03");
+  assert.equal(toIstDateInputValue("2026-12-03"), "2026-12-03");
+  assert.equal(toIstDateInputValue(null), "");
+  assert.equal(formatTimeInputValue("06:00:00"), "06:00");
+  assert.equal(formatTimeInputValue("18:30:15"), "18:30:15");
+  assert.equal(formatTimeInputValue(null), "");
 });
 
 test("verifyLocalAdminCredentials validates configured or default admin ID and password", () => {

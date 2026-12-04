@@ -137,6 +137,13 @@ export async function PATCH(request: Request) {
   for (const key of ["full_name", "slug", "bio", "experience", "specialisation"] as const) {
     if (key in body) updates[key] = String(body[key] ?? "");
   }
+  if ("full_name" in updates) {
+    const trimmedName = String(updates.full_name).trim();
+    if (!trimmedName) {
+      return NextResponse.json({ error: "Full name is required." }, { status: 400 });
+    }
+    updates.full_name = trimmedName;
+  }
   for (const key of ["avatar_url", "avatar_alt"] as const) {
     if (key in body) updates[key] = body[key] === "" ? null : body[key];
   }
@@ -155,6 +162,15 @@ export async function PATCH(request: Request) {
     const db = readLocalDb();
     const idx = db.trek_leaders.findIndex((l) => l.id === body.id);
     if (idx === -1) return NextResponse.json({ error: "Not found." }, { status: 404 });
+    if (
+      typeof updates.slug === "string" &&
+      db.trek_leaders.some((l) => l.id !== body.id && l.slug === updates.slug)
+    ) {
+      return NextResponse.json(
+        { error: "Another trek leader already uses that URL slug." },
+        { status: 409 }
+      );
+    }
     db.trek_leaders[idx] = {
       ...db.trek_leaders[idx],
       ...updates,
@@ -163,6 +179,21 @@ export async function PATCH(request: Request) {
     writeLocalDb(db);
     revalidatePath("/", "layout");
     return NextResponse.json({ item: db.trek_leaders[idx] });
+  }
+
+  if (typeof updates.slug === "string") {
+    const { data: slugOwner } = await supabase
+      .from("trek_leaders")
+      .select("id")
+      .eq("slug", updates.slug)
+      .neq("id", body.id)
+      .maybeSingle();
+    if (slugOwner) {
+      return NextResponse.json(
+        { error: "Another trek leader already uses that URL slug." },
+        { status: 409 }
+      );
+    }
   }
 
   const { data, error } = await supabase
