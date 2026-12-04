@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
+const emptySubscribe = () => () => {};
+
 export function NavigationProgress() {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const pathname = isHydrated ? rawPathname : null;
   const [pendingFromPath, setPendingFromPath] = useState<string | null>(null);
   const showTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -74,7 +82,7 @@ export function NavigationProgress() {
     };
   }, []);
 
-  if (pendingFromPath !== pathname) {
+  if (!pathname || pendingFromPath !== pathname) {
     return null;
   }
 

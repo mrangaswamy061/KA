@@ -2,11 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   getPublishedAdventureBySlug,
+  getPublishedAdventures,
   getWebsiteSettings,
 } from "@/lib/services/public-data";
 import { AdventureDetailView } from "@/components/adventure-cards/AdventureDetailView";
 
 export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const items = await getPublishedAdventures("camping");
+  return items.map((item) => ({ slug: item.slug }));
+}
 
 export async function generateMetadata({
   params,

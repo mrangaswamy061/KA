@@ -3,9 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
-import { getPublishedTrekLeaderBySlug } from "@/lib/services/public-data";
+import {
+  getPublishedTrekLeaderBySlug,
+  getPublishedTrekLeaders,
+} from "@/lib/services/public-data";
 
 export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const leaders = await getPublishedTrekLeaders();
+  return leaders.map((leader) => ({ slug: leader.slug }));
+}
 
 export async function generateMetadata({
   params,

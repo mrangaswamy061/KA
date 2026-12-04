@@ -74,7 +74,10 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col">
       {/* SECTION 01 — HERO */}
-      <section className="relative min-h-[88vh] flex items-end pb-16 sm:pb-24 pt-28 overflow-hidden bg-[#18372D]">
+      <section
+        data-home-hero="true"
+        className="relative min-h-[88vh] flex items-end pb-16 sm:pb-24 pt-28 overflow-hidden bg-[#18372D]"
+      >
         <Image
           src={settings.hero_image_url || "/images/hero-western-ghats.jpg"}
           alt="Western Ghats mountain ridges at sunrise"

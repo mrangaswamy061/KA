@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, MapPin } from "lucide-react";
 import {
   getPublishedEventBySlug,
+  getPublishedEvents,
   getWebsiteSettings,
 } from "@/lib/services/public-data";
 import { formatEventDate } from "@/lib/utils/format";
@@ -12,6 +13,11 @@ import { EventRegistrationForm } from "@/components/forms/EventRegistrationForm"
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 
 export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const events = await getPublishedEvents({ category: "volunteer" });
+  return events.map((ev) => ({ slug: ev.slug }));
+}
 
 export async function generateMetadata({
   params,

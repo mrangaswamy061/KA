@@ -71,3 +71,42 @@ h4,
   background-color: var(--forest-green);
   color: var(--cream-white);
 }
+
+/* Match transparent light-on-dark hero header on "/" via CSS so SSR & hydration never diverge */
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] {
+  background-color: transparent;
+  backdrop-filter: none;
+  color: #fffdf8;
+  border-color: transparent;
+}
+
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-logo-fallback {
+  border-color: rgba(255, 253, 248, 0.4);
+  background-color: rgba(36, 75, 60, 0.6);
+}
+
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-tagline {
+  color: rgba(255, 253, 248, 0.8);
+}
+
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-nav-link {
+  color: rgba(255, 253, 248, 0.85);
+}
+
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-nav-link:hover,
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-nav-link[data-active="true"] {
+  color: #fffdf8;
+}
+
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-underline {
+  background-color: #fffdf8;
+}
+
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-cta {
+  background-color: #fffdf8;
+  color: #18372d;
+}
+
+body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-cta:hover {
+  background-color: #f6f4ed;
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Menu, X, Mountain, ChevronDown } from "lucide-react";
 import type { WebsiteSettings } from "@/types/database";
 
@@ -19,9 +19,17 @@ const NAV_ITEMS = [
   { label: "Volunteers Program", href: "/volunteers" },
 ];
 
+const emptySubscribe = () => () => {};
+
 export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
-  const pathname = usePathname();
-  const isHome = pathname === "/";
+  const rawPathname = usePathname();
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  // Only expose active route highlights/drawers after hydration so Vercel ISR null pathnames never mismatch React hydration (#418).
+  const pathname = isHydrated ? rawPathname : null;
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null);
   const [treksOpenPath, setTreksOpenPath] = useState<string | null>(null);
@@ -29,11 +37,12 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   const treksMenuRef = useRef<HTMLDivElement>(null);
   const hoverOpenedAtRef = useRef<number>(0);
 
-  const mobileOpen = mobileOpenPath === pathname;
-  const treksOpen = treksOpenPath === pathname;
-  const mobileTreksOpen = mobileTreksOpenPath === pathname;
+  const mobileOpen = pathname !== null && mobileOpenPath === pathname;
+  const treksOpen = pathname !== null && treksOpenPath === pathname;
+  const mobileTreksOpen = pathname !== null && mobileTreksOpenPath === pathname;
 
   const setMobileTreksOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    if (!pathname) return;
     setMobileTreksOpenPath((prevPath) => {
       const prev = prevPath === pathname;
       const resolved = typeof next === "function" ? next(prev) : next;
@@ -42,6 +51,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   };
 
   const setMobileOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    if (!pathname) return;
     setMobileOpenPath((prevPath) => {
       const prev = prevPath === pathname;
       const resolved = typeof next === "function" ? next(prev) : next;
@@ -50,6 +60,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   };
 
   const setTreksOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    if (!pathname) return;
     setTreksOpenPath((prevPath) => {
       const prev = prevPath === pathname;
       const resolved = typeof next === "function" ? next(prev) : next;
@@ -107,23 +118,19 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
     };
   }, []);
 
-  // Hide public header on admin dashboard routes
-  if (pathname?.startsWith("/admin")) {
+  // Hide public header on admin routes (matched through proxy.ts)
+  if (rawPathname?.startsWith("/admin")) {
     return null;
   }
 
-  const transparentOverHero = isHome && !scrolled && !mobileOpen;
+  const atTopClosed = !scrolled && !mobileOpen;
   const isTreksSectionActive = TREK_SUB_ITEMS.some(
     (sub) => pathname === sub.href || pathname?.startsWith(`${sub.href}/`)
   );
 
   const navLinkClass = (active: boolean) =>
-    `text-sm font-medium transition-colors relative py-1 ${
-      transparentOverHero
-        ? active
-          ? "text-[#FFFDF8]"
-          : "text-[#FFFDF8]/85 hover:text-[#FFFDF8]"
-        : active
+    `hdr-nav-link text-sm font-medium transition-colors relative py-1 ${
+      active
         ? "text-[#244B3C]"
         : "text-[#262B27]/80 hover:text-[#244B3C]"
     }`;
@@ -131,19 +138,14 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   const activeUnderline = (
     <span
       aria-hidden="true"
-      className={`absolute bottom-0 left-0 right-0 h-0.5 rounded-full ${
-        transparentOverHero ? "bg-[#FFFDF8]" : "bg-[#244B3C]"
-      }`}
+      className="hdr-underline absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#244B3C]"
     />
   );
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-colors duration-300 ${
-        transparentOverHero
-          ? "bg-transparent text-[#FFFDF8]"
-          : "bg-[#F6F4ED]/95 backdrop-blur-sm text-[#262B27] border-b border-[#E9E9E2]"
-      }`}
+      data-at-top={atTopClosed ? "true" : "false"}
+      className="kaggadu-site-header fixed top-0 inset-x-0 z-50 transition-colors duration-300 bg-[#F6F4ED]/95 backdrop-blur-sm text-[#262B27] border-b border-[#E9E9E2]"
     >
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between gap-4">
@@ -161,13 +163,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                 className="h-11 w-11 rounded-full object-cover bg-white border border-[#E9E9E2]/60 shadow-sm"
               />
             ) : (
-              <span
-                className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
-                  transparentOverHero
-                    ? "border-[#FFFDF8]/40 bg-[#244B3C]/60 text-[#FFFDF8]"
-                    : "border-[#244B3C]/20 bg-[#244B3C] text-[#FFFDF8]"
-                }`}
-              >
+              <span className="hdr-logo-fallback flex h-10 w-10 items-center justify-center rounded-full border border-[#244B3C]/20 bg-[#244B3C] text-[#FFFDF8] transition-colors">
                 <Mountain className="h-5 w-5" aria-hidden="true" />
               </span>
             )}
@@ -175,11 +171,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
               <span className="font-editorial text-lg font-semibold tracking-tight">
                 {settings.site_name}
               </span>
-              <span
-                className={`text-[10px] uppercase tracking-[0.2em] ${
-                  transparentOverHero ? "text-[#FFFDF8]/80" : "text-[#8C735A]"
-                }`}
-              >
+              <span className="hdr-tagline text-[10px] uppercase tracking-[0.2em] text-[#8C735A]">
                 {settings.tagline}
               </span>
             </div>
@@ -190,7 +182,11 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
             aria-label="Main navigation"
             className="hidden lg:flex items-center gap-6"
           >
-            <Link href="/" className={navLinkClass(pathname === "/")}>
+            <Link
+              href="/"
+              data-active={pathname === "/" ? "true" : undefined}
+              className={navLinkClass(pathname === "/")}
+            >
               Home
               {pathname === "/" && activeUnderline}
             </Link>
@@ -205,6 +201,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
               <div className="flex items-center gap-1">
                 <Link
                   href="/treks"
+                  data-active={isTreksSectionActive ? "true" : undefined}
                   onClick={() => setTreksOpen(false)}
                   className={navLinkClass(isTreksSectionActive)}
                 >
@@ -217,11 +214,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                   aria-expanded={treksOpen}
                   aria-haspopup="true"
                   aria-label="Toggle Treks sub-menu"
-                  className={`p-1 rounded transition-colors ${
-                    transparentOverHero
-                      ? "text-[#FFFDF8]/85 hover:text-[#FFFDF8]"
-                      : "text-[#262B27]/80 hover:text-[#244B3C]"
-                  }`}
+                  className="hdr-nav-link p-1 rounded transition-colors text-[#262B27]/80 hover:text-[#244B3C]"
                 >
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform ${
@@ -260,12 +253,15 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
             </div>
 
             {NAV_ITEMS.map((item) => {
-              const active =
-                pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              const active = Boolean(
+                pathname &&
+                  (pathname === item.href || pathname.startsWith(`${item.href}/`))
+              );
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-active={active ? "true" : undefined}
                   className={navLinkClass(active)}
                 >
                   {item.label}
@@ -279,6 +275,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
           <div className="hidden lg:flex items-center gap-4 shrink-0">
             <Link
               href="/contact"
+              data-active={pathname === "/contact" ? "true" : undefined}
               className={navLinkClass(pathname === "/contact")}
             >
               Contact Us
@@ -286,11 +283,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
             </Link>
             <Link
               href="/events"
-              className={`inline-flex items-center justify-center rounded-md px-4 py-2.5 text-sm font-semibold transition-colors ${
-                transparentOverHero
-                  ? "bg-[#FFFDF8] text-[#18372D] hover:bg-[#F6F4ED]"
-                  : "bg-[#244B3C] text-[#FFFDF8] hover:bg-[#18372D]"
-              }`}
+              className="hdr-cta inline-flex items-center justify-center rounded-md px-4 py-2.5 text-sm font-semibold transition-colors bg-[#244B3C] text-[#FFFDF8] hover:bg-[#18372D]"
             >
               Book an Adventure
             </Link>
@@ -383,8 +376,10 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
             </div>
 
             {NAV_ITEMS.map((item) => {
-              const active =
-                pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              const active = Boolean(
+                pathname &&
+                  (pathname === item.href || pathname.startsWith(`${item.href}/`))
+              );
               return (
                 <Link
                   key={item.href}
