@@ -5,6 +5,7 @@ import { LOCAL_SESSION_COOKIE, verifyLocalSessionToken } from "./local-token";
 export {
   LOCAL_SESSION_COOKIE,
   getLocalAdminEmail,
+  isLocalAdminLoginEnabled,
   verifyLocalAdminCredentials,
   signLocalSessionToken,
   verifyLocalSessionToken,

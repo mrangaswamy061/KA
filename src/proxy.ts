@@ -1,6 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { LOCAL_SESSION_COOKIE, verifyLocalSessionToken } from "@/lib/auth/local-token";
+import {
+  LOCAL_SESSION_COOKIE,
+  isLocalAdminLoginEnabled,
+  verifyLocalSessionToken,
+} from "@/lib/auth/local-token";
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -11,15 +15,20 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const isAdminDashboard = request.nextUrl.pathname.startsWith("/admin/dashboard");
 
+  if (isAdminDashboard && isLocalAdminLoginEnabled()) {
+    const localToken = request.cookies.get(LOCAL_SESSION_COOKIE)?.value;
+    const session = verifyLocalSessionToken(localToken);
+    if (session) {
+      return supabaseResponse;
+    }
+  }
+
   if (!url || !anonKey) {
     if (isAdminDashboard) {
-      const localToken = request.cookies.get(LOCAL_SESSION_COOKIE)?.value;
-      const session = verifyLocalSessionToken(localToken);
-      if (!session) {
-        const loginUrl = request.nextUrl.clone();
-        loginUrl.pathname = "/admin/login";
-        return NextResponse.redirect(loginUrl);
-      }
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/admin/login";
+      loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
+      return NextResponse.redirect(loginUrl);
     }
     return supabaseResponse;
   }

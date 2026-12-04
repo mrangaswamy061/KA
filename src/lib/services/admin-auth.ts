@@ -3,7 +3,10 @@ import {
   isSupabaseServerConfigured,
 } from "@/lib/supabase/server";
 import { hasSupabaseAdminKey } from "@/lib/supabase/admin";
-import { getLocalStaffProfile } from "@/lib/auth/local-session";
+import {
+  getLocalStaffProfile,
+  isLocalAdminLoginEnabled,
+} from "@/lib/auth/local-session";
 import type { Profile } from "@/types/database";
 
 export function hasSupabaseConfigMismatch(): boolean {
@@ -11,8 +14,13 @@ export function hasSupabaseConfigMismatch(): boolean {
 }
 
 export async function getAuthenticatedStaffProfile(): Promise<Profile | null> {
+  if (isLocalAdminLoginEnabled()) {
+    const localProfile = await getLocalStaffProfile();
+    if (localProfile) return localProfile;
+  }
+
   if (!isSupabaseServerConfigured()) {
-    return getLocalStaffProfile();
+    return null;
   }
 
   const supabase = await createServerSupabaseClient();

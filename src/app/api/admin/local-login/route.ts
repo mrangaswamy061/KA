@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
 import {
   LOCAL_SESSION_COOKIE,
+  isLocalAdminLoginEnabled,
   signLocalSessionToken,
   verifyLocalAdminCredentials,
 } from "@/lib/auth/local-session";
-import { isSupabaseServerConfigured } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
-  if (isSupabaseServerConfigured()) {
+  if (!isLocalAdminLoginEnabled()) {
     return NextResponse.json(
-      { error: "Supabase Auth is active. Use Supabase sign-in." },
-      { status: 400 }
+      { error: "Local administrator login is disabled. Use Supabase sign-in." },
+      { status: 403 }
     );
   }
 
@@ -21,17 +21,22 @@ export async function POST(request: Request) {
 
     if (!verifyLocalAdminCredentials(email, password)) {
       return NextResponse.json(
-        { error: "Invalid administrator email or password." },
+        { error: "Invalid administrator ID or password." },
         { status: 401 }
       );
     }
+
+    const forwardedProto = request.headers.get("x-forwarded-proto");
+    const isHttps =
+      forwardedProto?.split(",")[0]?.trim() === "https" ||
+      new URL(request.url).protocol === "https:";
 
     const token = signLocalSessionToken(email.trim().toLowerCase());
     const response = NextResponse.json({ success: true });
     response.cookies.set(LOCAL_SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });

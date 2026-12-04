@@ -183,13 +183,12 @@ export function AdminDashboardClient({
   }
 
   async function handleSignOut() {
+    await requestJson("/api/admin/local-logout", { method: "POST" });
     if (isSupabaseConfigured()) {
       const supabase = createClient();
       await supabase.auth.signOut();
-    } else {
-      await requestJson("/api/admin/local-logout", { method: "POST" });
     }
-    router.push("/admin/login");
+    router.replace("/admin/login");
     router.refresh();
   }
 

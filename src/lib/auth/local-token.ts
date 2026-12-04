@@ -2,6 +2,22 @@ import crypto from "node:crypto";
 
 export const LOCAL_SESSION_COOKIE = "kaggadu_local_session";
 
+export function isLocalAdminLoginEnabled(): boolean {
+  const hasSupabase = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  );
+  if (!hasSupabase) return true;
+  if (process.env.LOCAL_ADMIN_EMAIL || process.env.LOCAL_ADMIN_PASSWORD) {
+    return true;
+  }
+  // Allow default local admin credentials for local development/testing when
+  // Supabase env vars are present, while requiring explicit LOCAL_ADMIN_*
+  // variables on deployed Vercel environments.
+  return !process.env.VERCEL && !process.env.VERCEL_ENV;
+}
+
 function getSecret(): string {
   if (process.env.LOCAL_AUTH_SECRET) {
     return process.env.LOCAL_AUTH_SECRET;

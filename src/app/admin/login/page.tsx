@@ -6,10 +6,18 @@ import Link from "next/link";
 import { Loader2, AlertCircle, CheckCircle2, Info } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlError = searchParams.get("error");
+  const errorKey = searchParams.toString();
+  const rawRedirect = searchParams.get("redirect");
+  const redirectTarget =
+    rawRedirect && rawRedirect.startsWith("/admin/dashboard")
+      ? rawRedirect
+      : "/admin/dashboard";
 
   const configured = isSupabaseConfigured();
 
@@ -17,58 +25,67 @@ function AdminLoginForm() {
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(
-    urlError === "unauthorized"
-      ? "Your account does not have administrator or staff permissions."
-      : null
-  );
+  const [error, setError] = useState<string | null>(null);
+  const [dismissedErrorKey, setDismissedErrorKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const displayError =
+    error ??
+    (urlError === "unauthorized" && dismissedErrorKey !== errorKey
+      ? "Your account does not have administrator or staff permissions."
+      : null);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setDismissedErrorKey(errorKey);
     setLoading(true);
 
+    const identifier = email.trim();
+    const looksLikeEmail = EMAIL_PATTERN.test(identifier);
+
     try {
-      if (!configured) {
-        const res = await fetch("/api/admin/local-login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ email, password }),
-        });
-        let data;
-        if (res.ok) {
-          data = await res.json();
-        } else {
-          try {
-            data = await res.json();
-          } catch {
-            const txt = await res.text();
-            data = { error: txt };
-          }
-          setError(data.error || "Invalid credentials.");
-          return;
-        }
-        router.push("/admin/dashboard");
+      const localRes = await fetch("/api/admin/local-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: identifier, password }),
+      });
+
+      if (localRes.ok) {
+        router.replace(redirectTarget);
         router.refresh();
         return;
       }
 
-      const supabase = createClient();
-      const { error: authErr } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      let localError = "Invalid administrator ID or password.";
+      try {
+        const data = (await localRes.json()) as { error?: string };
+        if (data?.error) localError = data.error;
+      } catch {
+        const txt = await localRes.text();
+        if (txt) localError = txt;
+      }
 
-      if (authErr) {
+      if (configured && looksLikeEmail) {
+        const supabase = createClient();
+        const { error: authErr } = await supabase.auth.signInWithPassword({
+          email: identifier,
+          password,
+        });
+
+        if (!authErr) {
+          router.replace(redirectTarget);
+          router.refresh();
+          return;
+        }
+
         setError(authErr.message);
         return;
       }
 
-      router.push("/admin/dashboard");
-      router.refresh();
+      setError(localError);
     } catch {
       setError("Unable to sign in. Please try again.");
     } finally {
@@ -80,6 +97,7 @@ function AdminLoginForm() {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setDismissedErrorKey(errorKey);
 
     if (!configured) {
       setNotice(
@@ -88,10 +106,18 @@ function AdminLoginForm() {
       return;
     }
 
+    const identifier = email.trim();
+    if (!EMAIL_PATTERN.test(identifier)) {
+      setNotice(
+        "Password reset emails are only available for email-based Supabase staff accounts. Local Admin ID passwords are configured via LOCAL_ADMIN_PASSWORD."
+      );
+      return;
+    }
+
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(identifier, {
         redirectTo: `${window.location.origin}/admin/login`,
       });
       if (resetErr) {
@@ -131,25 +157,23 @@ function AdminLoginForm() {
             {mode === "login" ? "Sign In to Dashboard" : "Reset Password"}
           </h1>
 
-          {!configured && (
-            <div className="rounded-md border border-[#A8B8A0] bg-[#A8B8A0]/15 px-4 py-3 text-xs text-[#18372D] flex items-start gap-2">
-              <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#244B3C]" aria-hidden="true" />
-              <div>
-                <p className="font-semibold">Staff & Administrator Sign-In</p>
-                <p className="mt-0.5 text-[#262B27]/80">
-                  Enter your assigned administrator ID and password to manage Kaggadu Adventures.
-                </p>
-              </div>
+          <div className="rounded-md border border-[#A8B8A0] bg-[#A8B8A0]/15 px-4 py-3 text-xs text-[#18372D] flex items-start gap-2">
+            <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#244B3C]" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">Staff & Administrator Sign-In</p>
+              <p className="mt-0.5 text-[#262B27]/80">
+                Enter your assigned administrator ID or staff email and password to manage Kaggadu Adventures.
+              </p>
             </div>
-          )}
+          </div>
 
-          {error && (
+          {displayError && (
             <div
               role="alert"
               className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-start gap-2"
             >
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{error}</span>
+              <span>{displayError}</span>
             </div>
           )}
 
@@ -169,15 +193,16 @@ function AdminLoginForm() {
           >
             <div>
               <label htmlFor="admin-email" className="block text-sm font-medium text-[#18372D] mb-1">
-                {configured ? "Email Address" : "Admin ID / Email"}
+                Admin ID / Email
               </label>
               <input
                 id="admin-email"
-                type={configured ? "email" : "text"}
+                type="text"
+                autoComplete="username"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={configured ? "admin@kaggaduadventures.com" : "Enter Admin ID or email"}
+                placeholder="Enter Admin ID or email"
                 className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
               />
             </div>
@@ -190,6 +215,7 @@ function AdminLoginForm() {
                 <input
                   id="admin-password"
                   type="password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -215,6 +241,7 @@ function AdminLoginForm() {
               onClick={() => {
                 setMode(mode === "login" ? "forgot" : "login");
                 setError(null);
+                setDismissedErrorKey(errorKey);
                 setNotice(null);
               }}
               className="font-semibold hover:underline"

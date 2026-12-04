@@ -18,7 +18,9 @@ import {
   toCsv,
 } from "../utils/format.ts";
 import {
+  isLocalAdminLoginEnabled,
   signLocalSessionToken,
+  verifyLocalAdminCredentials,
   verifyLocalSessionToken,
 } from "../auth/local-token.ts";
 import { hasSupabaseAdminKey } from "../supabase/admin.ts";
@@ -139,4 +141,63 @@ test("normalizeOptionalTime and normalizeOptionalDeadline handle flexible format
     normalizeOptionalDeadline("2026-12-03"),
     "2026-12-03T23:59:59+05:30"
   );
+});
+
+test("verifyLocalAdminCredentials validates configured or default admin ID and password", () => {
+  const prevEmail = process.env.LOCAL_ADMIN_EMAIL;
+  const prevPass = process.env.LOCAL_ADMIN_PASSWORD;
+  try {
+    delete process.env.LOCAL_ADMIN_EMAIL;
+    delete process.env.LOCAL_ADMIN_PASSWORD;
+    assert.equal(verifyLocalAdminCredentials("mahabala@2020", "KAGGADU TREKKING"), true);
+    assert.equal(verifyLocalAdminCredentials("MAHABALA@2020", "wrong"), false);
+
+    process.env.LOCAL_ADMIN_EMAIL = "Admin@Kaggadu.com";
+    process.env.LOCAL_ADMIN_PASSWORD = "CustomPass!2026";
+    assert.equal(verifyLocalAdminCredentials("admin@kaggadu.com", "CustomPass!2026"), true);
+    assert.equal(verifyLocalAdminCredentials("MAHABALA@2020", "KAGGADU TREKKING"), false);
+  } finally {
+    if (prevEmail === undefined) delete process.env.LOCAL_ADMIN_EMAIL;
+    else process.env.LOCAL_ADMIN_EMAIL = prevEmail;
+    if (prevPass === undefined) delete process.env.LOCAL_ADMIN_PASSWORD;
+    else process.env.LOCAL_ADMIN_PASSWORD = prevPass;
+  }
+});
+
+test("isLocalAdminLoginEnabled handles local, hybrid, and Vercel environments", () => {
+  const keys = [
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+    "LOCAL_ADMIN_EMAIL",
+    "LOCAL_ADMIN_PASSWORD",
+    "VERCEL",
+    "VERCEL_ENV",
+  ] as const;
+  const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    for (const k of keys) delete process.env[k];
+    assert.equal(isLocalAdminLoginEnabled(), true);
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
+    // Local environment with Supabase pulled into .env.local
+    assert.equal(isLocalAdminLoginEnabled(), true);
+
+    // Deployed Vercel preview without explicit LOCAL_ADMIN_*
+    process.env.VERCEL = "1";
+    process.env.VERCEL_ENV = "preview";
+    assert.equal(isLocalAdminLoginEnabled(), false);
+
+    // Deployed Vercel production with explicit LOCAL_ADMIN_*
+    process.env.VERCEL_ENV = "production";
+    process.env.LOCAL_ADMIN_EMAIL = "MAHABALA@2020";
+    process.env.LOCAL_ADMIN_PASSWORD = "KAGGADU TREKKING";
+    assert.equal(isLocalAdminLoginEnabled(), true);
+  } finally {
+    for (const k of keys) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  }
 });
