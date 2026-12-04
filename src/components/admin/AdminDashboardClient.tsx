@@ -17,7 +17,7 @@ import {
   Plus,
   Trash2,
   Download,
-  ExternalLink,
+  ArrowLeft,
   CheckCircle2,
   AlertCircle,
   Upload,
@@ -1693,10 +1693,10 @@ export function AdminDashboardClient({
         <div className="flex items-center gap-4 text-xs">
           <Link
             href="/"
-            target="_blank"
-            className="inline-flex items-center gap-1 text-[#F6F4ED]/85 hover:text-[#FFFDF8]"
+            className="inline-flex items-center gap-1.5 text-[#F6F4ED]/85 hover:text-[#FFFDF8]"
           >
-            View Site <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to Site
           </Link>
           <button
             type="button"
