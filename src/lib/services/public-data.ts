@@ -40,7 +40,9 @@ export async function getWebsiteSettings(): Promise<WebsiteSettings> {
     ...local,
     ...data,
     whatsapp_number:
-      data.whatsapp_number || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "",
+      data.whatsapp_number ||
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
+      local.whatsapp_number,
     google_analytics_id:
       data.google_analytics_id ||
       process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ||

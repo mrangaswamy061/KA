@@ -265,7 +265,7 @@ CREATE TABLE IF NOT EXISTS public.website_settings (
   contact_email TEXT NOT NULL DEFAULT 'kaggadu.com',
   contact_phone TEXT NOT NULL DEFAULT '7760013106',
   secondary_phone TEXT NOT NULL DEFAULT '8310668859',
-  whatsapp_number TEXT NOT NULL DEFAULT 'https://wa.me/message/2RLALIQ3GCUQM1',
+  whatsapp_number TEXT NOT NULL DEFAULT '917760013106',
   instagram_url TEXT NOT NULL DEFAULT 'https://www.instagram.com/kaggadu_adventures?utm_source=ig_web_button_share_sheet&knvt=ZDNlZDc0MzIxNw==',
   google_review_url TEXT NOT NULL DEFAULT 'https://g.page/r/Cbm5xxD4yuq-EAE/review',
   office_location TEXT NOT NULL DEFAULT 'Western Ghats, Karnataka, India',

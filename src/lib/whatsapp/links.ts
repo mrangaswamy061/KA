@@ -7,7 +7,17 @@ export interface WhatsAppEnquiryParams {
   customMessage?: string;
 }
 
-const DEFAULT_WHATSAPP_LINK = "https://wa.me/message/2RLALIQ3GCUQM1";
+const DEFAULT_WHATSAPP_NUMBER = "917760013106";
+
+function normalizeWhatsAppDigits(source: string): string {
+  const digits = source.replace(/\D/g, "");
+  // Prepend India country code when a 10-digit Indian mobile number is provided without +91.
+  const indianLocalMatch = digits.match(/^0?([6-9]\d{9})$/);
+  if (indianLocalMatch) {
+    return `91${indianLocalMatch[1]}`;
+  }
+  return digits;
+}
 
 /**
  * Formats a WhatsApp number for wa.me links (digits only).
@@ -17,27 +27,24 @@ export function sanitizeWhatsAppNumber(raw?: string | null): string {
   if (source.startsWith("http://") || source.startsWith("https://")) {
     return "";
   }
-  return source.replace(/\D/g, "");
+  return normalizeWhatsAppDigits(source);
 }
 
 /**
  * Builds a WhatsApp click-to-chat URL.
- * Supports both full wa.me/message/... links and phone numbers with prefilled messages.
+ * Supports both full wa.me links and phone numbers with prefilled messages.
  */
 export function buildWhatsAppEnquiryUrl(params: WhatsAppEnquiryParams): string | null {
   const raw =
     params.whatsappNumber?.trim() ||
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() ||
-    DEFAULT_WHATSAPP_LINK;
+    DEFAULT_WHATSAPP_NUMBER;
 
   if (raw.startsWith("http://") || raw.startsWith("https://")) {
     return raw;
   }
 
-  const cleanNumber = raw.replace(/\D/g, "");
-  if (!cleanNumber) {
-    return DEFAULT_WHATSAPP_LINK;
-  }
+  const cleanNumber = normalizeWhatsAppDigits(raw) || DEFAULT_WHATSAPP_NUMBER;
 
   let message: string;
   if (params.customMessage) {

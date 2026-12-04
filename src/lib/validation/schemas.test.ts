@@ -5,7 +5,10 @@ import {
   registrationSchema,
   contactEnquirySchema,
 } from "./schemas.ts";
-import { buildWhatsAppEnquiryUrl } from "../whatsapp/links.ts";
+import {
+  buildWhatsAppEnquiryUrl,
+  sanitizeWhatsAppNumber,
+} from "../whatsapp/links.ts";
 import {
   escapeHtml,
   formatTimeInputValue,
@@ -68,16 +71,47 @@ test("contactEnquirySchema rejects short messages", () => {
   assert.equal(res.success, false);
 });
 
-test("buildWhatsAppEnquiryUrl builds prefilled wa.me link", () => {
+test("buildWhatsAppEnquiryUrl builds prefilled wa.me link and defaults to primary number", () => {
   const url = buildWhatsAppEnquiryUrl({
     whatsappNumber: "+91 98765 43210",
     eventName: "Kudremukh Trek",
-    participantName: "Kiran",
+    participantName: "Kiran (Ref: KGD-20261204-AB12)",
     participantsCount: 2,
     eventDate: "15 Dec 2026",
   });
   assert.ok(url?.startsWith("https://wa.me/919876543210?text="));
   assert.ok(url?.includes("Kudremukh%20Trek"));
+  assert.ok(url?.includes("KGD-20261204-AB12"));
+
+  const prevEnvNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
+  try {
+    delete process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
+
+    const defaultPrimaryUrl = buildWhatsAppEnquiryUrl({
+      eventName: "Kodachadri Trek",
+      eventDate: "20 Dec 2026",
+    });
+    assert.ok(defaultPrimaryUrl?.startsWith("https://wa.me/917760013106?text="));
+    assert.ok(defaultPrimaryUrl?.includes("Kodachadri%20Trek"));
+
+    const normalizedTenDigitUrl = buildWhatsAppEnquiryUrl({
+      whatsappNumber: "7760013106",
+      eventName: "Kodachadri Trek",
+    });
+    assert.ok(normalizedTenDigitUrl?.startsWith("https://wa.me/917760013106?text="));
+
+    const fallbackInvalidRawUrl = buildWhatsAppEnquiryUrl({
+      whatsappNumber: "---",
+      eventName: "Kodachadri Trek",
+    });
+    assert.ok(fallbackInvalidRawUrl?.startsWith("https://wa.me/917760013106?text="));
+
+    assert.equal(sanitizeWhatsAppNumber("7760013106"), "917760013106");
+    assert.equal(sanitizeWhatsAppNumber("+91 77600 13106"), "917760013106");
+  } finally {
+    if (prevEnvNumber === undefined) delete process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
+    else process.env.NEXT_PUBLIC_WHATSAPP_NUMBER = prevEnvNumber;
+  }
 });
 
 test("generateReferenceCode, slugify, safeSlug, and toCsv work as expected", () => {
