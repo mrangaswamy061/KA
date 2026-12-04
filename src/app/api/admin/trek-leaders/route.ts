@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import {
   getAuthenticatedStaffProfile,
   hasSupabaseConfigMismatch,
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     };
     db.trek_leaders.push(item);
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ item }, { status: 201 });
   }
 
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ item: data }, { status: 201 });
 }
 
@@ -177,7 +177,7 @@ export async function PATCH(request: Request) {
       updated_at: new Date().toISOString(),
     };
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ item: db.trek_leaders[idx] });
   }
 
@@ -204,7 +204,7 @@ export async function PATCH(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ item: data });
 }
 
@@ -227,12 +227,12 @@ export async function DELETE(request: Request) {
     const db = readLocalDb();
     db.trek_leaders = db.trek_leaders.filter((l) => l.id !== id);
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ success: true });
   }
 
   const { error } = await supabase.from("trek_leaders").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ success: true });
 }

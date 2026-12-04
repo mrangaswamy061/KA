@@ -44,6 +44,7 @@ function AdminLoginForm() {
 
     const identifier = email.trim();
     const looksLikeEmail = EMAIL_PATTERN.test(identifier);
+    let navigating = false;
 
     try {
       const localRes = await fetch("/api/admin/local-login", {
@@ -54,6 +55,7 @@ function AdminLoginForm() {
       });
 
       if (localRes.ok) {
+        navigating = true;
         router.replace(redirectTarget);
         router.refresh();
         return;
@@ -76,6 +78,7 @@ function AdminLoginForm() {
         });
 
         if (!authErr) {
+          navigating = true;
           router.replace(redirectTarget);
           router.refresh();
           return;
@@ -89,7 +92,9 @@ function AdminLoginForm() {
     } catch {
       setError("Unable to sign in. Please try again.");
     } finally {
-      setLoading(false);
+      if (!navigating) {
+        setLoading(false);
+      }
     }
   }
 

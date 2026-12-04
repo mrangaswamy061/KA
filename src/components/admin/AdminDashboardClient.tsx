@@ -1117,6 +1117,7 @@ export function AdminDashboardClient({
     Array<{ name: string; path: string; publicUrl: string }>
   >([]);
   const [mediaLoadedFolder, setMediaLoadedFolder] = useState<string | null>(null);
+  const [mediaLoading, setMediaLoading] = useState(false);
   const [submittingAction, setSubmittingAction] = useState<string | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
@@ -1156,11 +1157,12 @@ export function AdminDashboardClient({
   }
 
   async function handleSignOut() {
-    await requestJson("/api/admin/local-logout", { method: "POST" });
-    if (isSupabaseConfigured()) {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-    }
+    if (submittingAction === "sign-out") return;
+    setSubmittingAction("sign-out");
+    await Promise.all([
+      requestJson("/api/admin/local-logout", { method: "POST" }),
+      isSupabaseConfigured() ? createClient().auth.signOut() : Promise.resolve(),
+    ]);
     router.replace("/admin/login");
     router.refresh();
   }
@@ -1496,6 +1498,8 @@ export function AdminDashboardClient({
     updates: { status?: RegistrationStatus; internal_notes?: string },
     type: "standard" | "volunteer" = "standard"
   ) {
+    if (busyItemId) return;
+    setBusyItemId(id);
     const { ok, data } = await requestJson<{ item: Registration | VolunteerRegistration }>(
       "/api/admin/registrations",
       {
@@ -1504,6 +1508,7 @@ export function AdminDashboardClient({
         body: JSON.stringify({ id, type, ...updates }),
       }
     );
+    setBusyItemId(null);
     if (!ok) return showToast("err", data.error || "Failed to update registration.");
     if (type === "volunteer") {
       setVolRegs(
@@ -1538,6 +1543,8 @@ export function AdminDashboardClient({
     kind: "general" | "collaboration",
     updates: { status?: string; internal_notes?: string }
   ) {
+    if (busyItemId) return;
+    setBusyItemId(id);
     const { ok, data } = await requestJson<{ item: Enquiry | CollaborationEnquiry }>(
       "/api/admin/enquiries",
       {
@@ -1546,6 +1553,7 @@ export function AdminDashboardClient({
         body: JSON.stringify({ id, kind, ...updates }),
       }
     );
+    setBusyItemId(null);
     if (!ok) return showToast("err", data.error || "Failed to update enquiry.");
     if (kind === "collaboration") {
       setCollaborations(
@@ -1560,9 +1568,11 @@ export function AdminDashboardClient({
   // Media Manager
   async function loadMedia(folder: string) {
     setMediaFolder(folder);
+    setMediaLoading(true);
     const { ok, data } = await requestJson<{
       items: Array<{ name: string; path: string; publicUrl: string }>;
     }>(`/api/admin/media?folder=${encodeURIComponent(folder)}`);
+    setMediaLoading(false);
     if (ok) {
       setMediaItems(data.items || []);
       setMediaLoadedFolder(folder);
@@ -1700,11 +1710,12 @@ export function AdminDashboardClient({
           </Link>
           <button
             type="button"
+            disabled={submittingAction === "sign-out"}
             onClick={handleSignOut}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#244B3C] px-3 py-1.5 font-semibold hover:bg-[#244B3C]/80"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#244B3C] px-3 py-1.5 font-semibold hover:bg-[#244B3C]/80 disabled:opacity-50"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Sign Out
+            {submittingAction === "sign-out" ? "Signing Out..." : "Sign Out"}
           </button>
         </div>
       </header>
@@ -1907,7 +1918,11 @@ export function AdminDashboardClient({
                                   : "border border-[#E9E9E2] text-[#262B27]"
                               }`}
                             >
-                              {item.is_published ? "Published" : "Draft (Publish)"}
+                              {busyItemId === item.id
+                                ? "Updating..."
+                                : item.is_published
+                                ? "Published"
+                                : "Draft (Publish)"}
                             </button>
                             <button
                               type="button"
@@ -2153,6 +2168,7 @@ export function AdminDashboardClient({
                       </div>
                       <select
                         value={r.status}
+                        disabled={busyItemId === r.id}
                         onChange={(e) =>
                           updateRegistration(
                             r.id,
@@ -2160,7 +2176,7 @@ export function AdminDashboardClient({
                             "volunteer"
                           )
                         }
-                        className="rounded-md border border-[#E9E9E2] px-2.5 py-1.5 text-xs"
+                        className="rounded-md border border-[#E9E9E2] px-2.5 py-1.5 text-xs disabled:opacity-50"
                       >
                         <option value="new">New</option>
                         <option value="contacted">Contacted</option>
@@ -2306,7 +2322,11 @@ export function AdminDashboardClient({
                                 : "border border-[#E9E9E2]"
                             }`}
                           >
-                            {leader.is_published ? "Published" : "Draft"}
+                            {busyItemId === leader.id
+                              ? "Updating..."
+                              : leader.is_published
+                              ? "Published"
+                              : "Draft"}
                           </button>
                           <button
                             type="button"
@@ -2470,13 +2490,14 @@ export function AdminDashboardClient({
                       </div>
                       <select
                         value={r.status}
+                        disabled={busyItemId === r.id}
                         onChange={(e) =>
                           updateRegistration(
                             r.id,
                             { status: e.target.value as RegistrationStatus }
                           )
                         }
-                        className="rounded-md border border-[#E9E9E2] px-2.5 py-1.5 text-xs"
+                        className="rounded-md border border-[#E9E9E2] px-2.5 py-1.5 text-xs disabled:opacity-50"
                       >
                         <option value="new">New</option>
                         <option value="contacted">Contacted</option>
@@ -2572,10 +2593,11 @@ export function AdminDashboardClient({
                         </div>
                         <select
                           value={enq.status}
+                          disabled={busyItemId === enq.id}
                           onChange={(e) =>
                             updateEnquiry(enq.id, "general", { status: e.target.value })
                           }
-                          className="rounded-md border border-[#E9E9E2] px-2.5 py-1.5 text-xs"
+                          className="rounded-md border border-[#E9E9E2] px-2.5 py-1.5 text-xs disabled:opacity-50"
                         >
                           <option value="new">New</option>
                           <option value="in_progress">In Progress</option>
@@ -2613,12 +2635,13 @@ export function AdminDashboardClient({
                         </div>
                         <select
                           value={col.status}
+                          disabled={busyItemId === col.id}
                           onChange={(e) =>
                             updateEnquiry(col.id, "collaboration", {
                               status: e.target.value,
                             })
                           }
-                          className="rounded-md border border-[#E9E9E2] px-2.5 py-1.5 text-xs"
+                          className="rounded-md border border-[#E9E9E2] px-2.5 py-1.5 text-xs disabled:opacity-50"
                         >
                           <option value="new">New</option>
                           <option value="in_progress">In Progress</option>
@@ -2671,48 +2694,52 @@ export function AdminDashboardClient({
                 </label>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {mediaItems.map((m) => (
-                  <div
-                    key={m.path}
-                    className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] overflow-hidden"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={m.publicUrl}
-                      alt={m.name}
-                      className="h-36 w-full object-cover"
-                    />
-                    <div className="p-3 space-y-2">
-                      <p className="text-xs truncate font-medium">{m.name}</p>
-                      <div className="flex items-center justify-between gap-2">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(m.publicUrl);
-                              showToast("ok", "Image URL copied.");
-                            } catch {
-                              showToast("err", "Unable to copy URL in this browser.");
-                            }
-                          }}
-                          className="text-xs font-semibold text-[#244B3C] hover:underline"
-                        >
-                          Copy URL
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyItemId === m.path}
-                          onClick={() => deleteMedia(m.path)}
-                          className="text-red-700 hover:underline text-xs disabled:opacity-50"
-                        >
-                          Delete
-                        </button>
+              {mediaLoading ? (
+                <p className="text-sm text-[#262B27]/75">Loading media...</p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {mediaItems.map((m) => (
+                    <div
+                      key={m.path}
+                      className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] overflow-hidden"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={m.publicUrl}
+                        alt={m.name}
+                        className="h-36 w-full object-cover"
+                      />
+                      <div className="p-3 space-y-2">
+                        <p className="text-xs truncate font-medium">{m.name}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(m.publicUrl);
+                                showToast("ok", "Image URL copied.");
+                              } catch {
+                                showToast("err", "Unable to copy URL in this browser.");
+                              }
+                            }}
+                            className="text-xs font-semibold text-[#244B3C] hover:underline"
+                          >
+                            Copy URL
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyItemId === m.path}
+                            onClick={() => deleteMedia(m.path)}
+                            className="text-red-700 hover:underline text-xs disabled:opacity-50"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

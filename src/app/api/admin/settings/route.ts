@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import {
   getAuthenticatedStaffProfile,
   hasSupabaseConfigMismatch,
@@ -95,7 +95,7 @@ export async function PATCH(request: Request) {
       updated_at: new Date().toISOString(),
     };
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ settings: db.website_settings });
   }
 
@@ -118,6 +118,6 @@ export async function PATCH(request: Request) {
   const { data, error } = await query.select("*").single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ settings: data });
 }

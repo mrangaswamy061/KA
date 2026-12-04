@@ -18,7 +18,7 @@ import { formatEventDate, formatINR } from "@/lib/utils/format";
 import { EventRegistrationForm } from "@/components/forms/EventRegistrationForm";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,

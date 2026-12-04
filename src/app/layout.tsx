@@ -6,6 +6,7 @@ import { getWebsiteSettings } from "@/lib/services/public-data";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ConditionalFooter } from "@/components/layout/ConditionalFooter";
 import { FloatingWhatsAppCta } from "@/components/ui/FloatingWhatsAppCta";
+import { NavigationProgress } from "@/components/ui/NavigationProgress";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -65,6 +66,7 @@ export default async function RootLayout({
       className={`${playfair.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#F6F4ED] text-[#262B27]">
+        <NavigationProgress />
         {gaId && (
           <>
             <Script

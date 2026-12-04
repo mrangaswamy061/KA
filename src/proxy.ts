@@ -33,6 +33,21 @@ export async function proxy(request: NextRequest) {
     return supabaseResponse;
   }
 
+  const hasSupabaseAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-"));
+
+  // Skip the remote Supabase auth roundtrip when no Supabase session cookie exists.
+  if (!hasSupabaseAuthCookie) {
+    if (isAdminDashboard) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/admin/login";
+      loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+    return supabaseResponse;
+  }
+
   const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll() {

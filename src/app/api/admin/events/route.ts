@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import {
   getAuthenticatedStaffProfile,
   hasSupabaseConfigMismatch,
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
     };
     db.events.push(item);
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ item }, { status: 201 });
   }
 
@@ -182,7 +182,7 @@ export async function POST(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ item: data }, { status: 201 });
 }
 
@@ -274,7 +274,7 @@ export async function PATCH(request: Request) {
       updated_at: new Date().toISOString(),
     };
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ item: db.events[idx] });
   }
 
@@ -301,7 +301,7 @@ export async function PATCH(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ item: data });
 }
 
@@ -333,7 +333,7 @@ export async function DELETE(request: Request) {
     }
     db.events = db.events.filter((e) => e.id !== id);
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ success: true });
   }
 
@@ -347,6 +347,6 @@ export async function DELETE(request: Request) {
     }
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ success: true });
 }

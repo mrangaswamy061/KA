@@ -4,7 +4,7 @@ import { getWebsiteSettings } from "@/lib/services/public-data";
 import { ContactEnquiryForm } from "@/components/forms/EnquiryForms";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Contact Us",

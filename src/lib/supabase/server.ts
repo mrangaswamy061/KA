@@ -1,3 +1,4 @@
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
@@ -12,6 +13,26 @@ export function isSupabaseServerConfigured(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL && getSupabasePublishableKey()
   );
+}
+
+/**
+ * Cookie-free anonymous Supabase client for public read-only data.
+ * Avoids calling cookies() so public pages remain cacheable and prefetchable.
+ */
+export function createPublicSupabaseClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = getSupabasePublishableKey();
+
+  if (!url || !key) {
+    return null;
+  }
+
+  return createSupabaseClient(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
 }
 
 export async function createServerSupabaseClient() {

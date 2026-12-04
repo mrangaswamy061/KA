@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp/links";
 
@@ -34,9 +35,9 @@ export function WhatsAppButton({
     return (
       <div className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED] px-4 py-3 text-xs text-[#262B27]/75">
         WhatsApp enquiry number is not configured yet. Please use the online registration form or{" "}
-        <a href="/contact" className="underline text-[#244B3C] font-medium">
+        <Link href="/contact" className="underline text-[#244B3C] font-medium">
           Contact Us
-        </a>
+        </Link>
         .
       </div>
     );

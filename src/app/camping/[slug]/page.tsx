@@ -6,7 +6,7 @@ import {
 } from "@/lib/services/public-data";
 import { AdventureDetailView } from "@/components/adventure-cards/AdventureDetailView";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,

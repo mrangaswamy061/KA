@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import {
   getAuthenticatedStaffProfile,
   hasSupabaseConfigMismatch,
@@ -123,7 +123,7 @@ export async function POST(request: Request) {
     };
     db.adventures.unshift(item);
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ item }, { status: 201 });
   }
 
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ item: data }, { status: 201 });
 }
 
@@ -239,7 +239,7 @@ export async function PATCH(request: Request) {
       updated_at: new Date().toISOString(),
     };
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ item: db.adventures[idx] });
   }
 
@@ -266,7 +266,7 @@ export async function PATCH(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ item: data });
 }
 
@@ -289,12 +289,12 @@ export async function DELETE(request: Request) {
     const db = readLocalDb();
     db.adventures = db.adventures.filter((a) => a.id !== id);
     writeLocalDb(db);
-    revalidatePath("/", "layout");
+    revalidatePublicContent();
     return NextResponse.json({ success: true });
   }
 
   const { error } = await supabase.from("adventures").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePath("/", "layout");
+  revalidatePublicContent();
   return NextResponse.json({ success: true });
 }

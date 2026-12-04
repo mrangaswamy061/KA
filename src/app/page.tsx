@@ -18,7 +18,7 @@ import {
 import { EventCalendar } from "@/components/calendar/EventCalendar";
 import { formatEventDate } from "@/lib/utils/format";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const ADVENTURE_CATEGORIES = [
   {
@@ -59,12 +59,14 @@ const ADVENTURE_CATEGORIES = [
 ];
 
 export default async function HomePage() {
-  const [settings, allEvents, volunteerEvents, trekLeaders] = await Promise.all([
+  const [settings, allEvents, trekLeaders] = await Promise.all([
     getWebsiteSettings(),
     getPublishedEvents(),
-    getPublishedEvents({ category: "volunteer", limit: 3 }),
     getPublishedTrekLeaders(),
   ]);
+  const volunteerEvents = allEvents
+    .filter((ev) => ev.category === "volunteer")
+    .slice(0, 3);
   const whatsappUrl = buildWhatsAppEnquiryUrl({
     whatsappNumber: settings.whatsapp_number,
   });

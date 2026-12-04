@@ -45,6 +45,23 @@ h4,
   font-family: var(--font-serif);
 }
 
+@layer base {
+  a,
+  button,
+  select,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--forest-green);
   outline-offset: 3px;

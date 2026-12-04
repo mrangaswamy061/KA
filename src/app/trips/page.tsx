@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getPublishedAdventures } from "@/lib/services/public-data";
 import { AdventureDirectory } from "@/components/adventure-cards/AdventureDirectory";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Trips",
