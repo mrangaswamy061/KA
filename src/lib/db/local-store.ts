@@ -76,7 +76,7 @@ function createDefaultSettings(): WebsiteSettings {
       "917760013106",
     instagram_url:
       "https://www.instagram.com/kaggadu_adventures?utm_source=ig_web_button_share_sheet&knvt=ZDNlZDc0MzIxNw==",
-    google_review_url: "https://g.page/r/Cbm5xxD4yuq-EAE/review",
+    google_review_url: "https://g.page/r/Cbm5xxD4yuq-EAI/review",
     office_location: "Western Ghats, Karnataka, India",
     hero_title: "LIVE WITH NATURE.",
     hero_subtitle:

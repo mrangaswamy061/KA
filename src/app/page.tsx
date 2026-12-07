@@ -835,7 +835,7 @@ export default async function HomePage() {
             <a
               href={
                 settings.google_review_url ||
-                "https://g.page/r/Cbm5xxD4yuq-EAE/review"
+                "https://g.page/r/Cbm5xxD4yuq-EAI/review"
               }
               target="_blank"
               rel="noopener noreferrer"

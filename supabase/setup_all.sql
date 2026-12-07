@@ -267,7 +267,7 @@ CREATE TABLE IF NOT EXISTS public.website_settings (
   secondary_phone TEXT NOT NULL DEFAULT '8310668859',
   whatsapp_number TEXT NOT NULL DEFAULT '917760013106',
   instagram_url TEXT NOT NULL DEFAULT 'https://www.instagram.com/kaggadu_adventures?utm_source=ig_web_button_share_sheet&knvt=ZDNlZDc0MzIxNw==',
-  google_review_url TEXT NOT NULL DEFAULT 'https://g.page/r/Cbm5xxD4yuq-EAE/review',
+  google_review_url TEXT NOT NULL DEFAULT 'https://g.page/r/Cbm5xxD4yuq-EAI/review',
   office_location TEXT NOT NULL DEFAULT 'Western Ghats, Karnataka, India',
   hero_title TEXT NOT NULL DEFAULT 'LIVE WITH NATURE.',
   hero_subtitle TEXT NOT NULL DEFAULT 'Discover the unexplored beauty of the Western Ghats. Trek through mountains, explore hidden waterfalls, experience nature and create memories that last forever.',
