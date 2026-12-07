@@ -136,26 +136,22 @@ const ENGLISH_TREKKING_POINTS = [
 const BENEFIT_LANGUAGE_BLOCKS = [
   {
     key: "kannada",
-    heading: "ಕನ್ನಡ — ಚಾರಣದ ಪ್ರಯೋಜನಗಳು",
-    badge: "ಕನ್ನಡ",
+    heading: "ಚಾರಣದ ಪ್ರಯೋಜನಗಳು",
     isKannada: true,
     cardClass: "border-[#EAB308] bg-[#FEF08A]/85",
     headerBorderClass: "border-[#CA8A04]/40",
     headingClass: "text-base sm:text-lg font-bold text-[#991B1B]",
-    badgeClass: "bg-[#B91C1C] text-[#FEF08A]",
     numBadgeClass: "bg-[#B91C1C] text-[#FEF08A]",
     detailClass: "text-[#7F1D1D]",
     points: KANNADA_TREKKING_POINTS,
   },
   {
     key: "english",
-    heading: "English — Trekking Benefits",
-    badge: "English",
+    heading: "Trekking Benefits",
     isKannada: false,
     cardClass: "border-[#B91C1C] bg-[#FEF2F2]",
     headerBorderClass: "border-[#B91C1C]/25",
     headingClass: "font-editorial text-base sm:text-lg font-bold text-[#991B1B]",
-    badgeClass: "bg-[#FACC15] border border-[#CA8A04] uppercase tracking-wider text-[#991B1B]",
     numBadgeClass: "bg-[#FACC15] border border-[#CA8A04] text-[#991B1B]",
     detailClass: "text-[#7F1D1D]/95",
     points: ENGLISH_TREKKING_POINTS,
@@ -406,20 +402,13 @@ export default async function HomePage() {
                     className={`rounded-xl border-2 p-5 shadow-xs space-y-4 ${block.cardClass}`}
                   >
                     <div
-                      className={`flex items-center justify-between gap-2 pb-2.5 border-b ${block.headerBorderClass}`}
+                      className={`pb-2.5 border-b ${block.headerBorderClass}`}
                     >
                       <h3
                         className={`${block.isKannada ? "font-kannada " : ""}${block.headingClass}`}
                       >
                         {block.heading}
                       </h3>
-                      <span
-                        className={`${
-                          block.isKannada ? "font-kannada " : ""
-                        }rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${block.badgeClass}`}
-                      >
-                        {block.badge}
-                      </span>
                     </div>
                     <ol className={`space-y-3 ${block.isKannada ? "font-kannada" : ""}`}>
                       {block.points.map((pt) => (
