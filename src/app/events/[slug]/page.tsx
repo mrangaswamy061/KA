@@ -19,6 +19,15 @@ import { formatEventDate, formatINR } from "@/lib/utils/format";
 import { EventRegistrationForm } from "@/components/forms/EventRegistrationForm";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 
+const EVENT_COVER_FALLBACKS: Record<string, string> = {
+  trek: "/images/category-treks.jpg",
+  trip: "/images/category-trips.jpg",
+  camping: "/images/category-camping.jpg",
+  kids: "/images/category-kids.jpg",
+  volunteer: "/images/volunteer-cleanup.jpg",
+  special: "/images/hero-western-ghats.jpg",
+};
+
 export const revalidate = 60;
 
 export async function generateStaticParams() {
@@ -116,7 +125,11 @@ export default async function EventDetailPage({
           <div className="lg:col-span-7 space-y-8">
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#E9E9E2] bg-[#E9E9E2]">
               <Image
-                src={event.cover_image_url || "/images/category-treks.jpg"}
+                src={
+                  event.cover_image_url ||
+                  EVENT_COVER_FALLBACKS[event.category] ||
+                  "/images/category-treks.jpg"
+                }
                 alt={event.cover_image_alt || event.title}
                 fill
                 priority

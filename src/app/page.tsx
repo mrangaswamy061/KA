@@ -129,7 +129,7 @@ export default async function HomePage() {
       {/* SECTION 01 — HERO */}
       <section
         data-home-hero="true"
-        className="relative min-h-[90vh] flex items-end pb-14 sm:pb-20 pt-28 overflow-hidden bg-[#18372D]"
+        className="relative min-h-[82vh] flex items-end pb-16 sm:pb-24 pt-24 sm:pt-28 overflow-hidden bg-[#18372D]"
       >
         <Image
           src={settings.hero_image_url || "/images/hero-western-ghats.jpg"}
@@ -144,8 +144,8 @@ export default async function HomePage() {
           className="absolute inset-0 bg-gradient-to-t from-[#18372D]/95 via-[#18372D]/55 to-[#18372D]/35"
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="max-w-3xl space-y-6 text-[#FFFDF8]">
+        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-7">
+          <div className="max-w-3xl space-y-4 sm:space-y-5 text-[#FFFDF8]">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#FFFDF8]/30 bg-[#18372D]/50 px-3.5 py-1 text-xs font-medium uppercase tracking-[0.2em] text-[#F6F4ED]">
               <MapPin className="h-3.5 w-3.5 text-[#A8B8A0]" aria-hidden="true" />
               {settings.office_location}
@@ -185,7 +185,7 @@ export default async function HomePage() {
           </div>
 
           {/* 3 Upcoming Weekend Events right below Hero Title */}
-          <div className="pt-6 border-t border-[#FFFDF8]/20 space-y-4">
+          <div className="pt-5 border-t border-[#FFFDF8]/20 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A8B8A0] inline-flex items-center gap-2">
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
@@ -206,7 +206,7 @@ export default async function HomePage() {
                   return (
                     <div
                       key={`weekend-slot-${idx}`}
-                      className="rounded-xl border border-[#FFFDF8]/20 bg-[#18372D]/75 backdrop-blur-md p-5 flex flex-col justify-between gap-4 text-[#FFFDF8]"
+                      className="rounded-xl border border-[#FFFDF8]/20 bg-[#18372D]/75 backdrop-blur-md p-4 flex flex-col justify-between gap-3 text-[#FFFDF8]"
                     >
                       <div className="space-y-2">
                         <span className="inline-flex items-center rounded-full bg-[#FFFDF8]/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#A8B8A0]">
@@ -237,9 +237,9 @@ export default async function HomePage() {
                 return (
                   <article
                     key={ev.id}
-                    className="rounded-xl border border-[#FFFDF8]/20 bg-[#18372D]/80 backdrop-blur-md p-5 flex flex-col justify-between gap-4 text-[#FFFDF8] hover:border-[#A8B8A0] transition-colors"
+                    className="rounded-xl border border-[#FFFDF8]/20 bg-[#18372D]/80 backdrop-blur-md p-4 flex flex-col justify-between gap-3 text-[#FFFDF8] hover:border-[#A8B8A0] transition-colors"
                   >
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center rounded-full bg-[#244B3C] border border-[#A8B8A0]/40 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F6F4ED]">
                           {EVENT_CATEGORY_LABELS[ev.category]}
