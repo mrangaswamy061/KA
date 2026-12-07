@@ -66,7 +66,7 @@ function createDefaultSettings(): WebsiteSettings {
     id: "default",
     site_name: "Kaggadu Adventures",
     tagline: "LIVE WITH NATURE",
-    supporting_tagline: "Explore | Experience | Create Memories",
+    supporting_tagline: "ಚಾರಣದ ವಿವರ ಮತ್ತು ಪ್ರಯೋಜನಗಳು • Benefits of Trekking",
     logo_url: "/images/kaggadu-logo.png",
     contact_email: "kaggadu.com",
     contact_phone: "7760013106",
@@ -82,9 +82,9 @@ function createDefaultSettings(): WebsiteSettings {
     hero_subtitle:
       "Discover the unexplored beauty of the Western Ghats. Trek through mountains, explore hidden waterfalls, experience nature and create memories that last forever.",
     hero_image_url: "/images/hero-western-ghats.jpg",
-    intro_heading: "BEYOND THE ORDINARY.",
+    intro_heading: "ಪ್ರಕೃತಿಯೊಂದಿಗೆ ನಡೆಯಿರಿ — Benefits & Details of Trekking",
     intro_body:
-      "Kaggadu Adventures brings people closer to nature through meaningful outdoor experiences. From mountain treks and coastal explorations to camping, kids' adventures and environmental initiatives, every journey creates a connection with the outdoors.",
+      "Discover the physical, mental, and ecological benefits of guided Western Ghats trekking—shared in both Kannada and English for our outdoor community.",
     intro_image_url: "/images/intro-trail.jpg",
     footer_note: "Live with Nature | Explore | Experience | Create Memories",
     seo_default_title: "Kaggadu Adventures | Live With Nature",

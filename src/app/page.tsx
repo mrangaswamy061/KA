@@ -16,7 +16,15 @@ import {
   getWebsiteSettings,
 } from "@/lib/services/public-data";
 import { EventCalendar } from "@/components/calendar/EventCalendar";
-import { formatEventDate } from "@/lib/utils/format";
+import {
+  EVENT_CATEGORY_LABELS,
+  pickUpcomingWeekendEvents,
+} from "@/lib/events/weekend";
+import {
+  formatEventDate,
+  formatINR,
+  getIstTodayDateString,
+} from "@/lib/utils/format";
 
 export const revalidate = 60;
 
@@ -58,12 +66,57 @@ const ADVENTURE_CATEGORIES = [
   },
 ];
 
+const TREKKING_BENEFITS = [
+  {
+    numKn: "೧",
+    numEn: "1",
+    titleKn: "ದೈಹಿಕ ಶಕ್ತಿ ಮತ್ತು ಆರೋಗ್ಯ",
+    descKn:
+      "ಬೆಟ್ಟ-ಗುಡ್ಡಗಳ ಚಾರಣವು ಹೃದಯದ ಆರೋಗ್ಯ, ಶ್ವಾಸಕೋಶದ ಸಾಮರ್ಥ್ಯ ಮತ್ತು ದೈಹಿಕ ಸದೃಢತೆಯನ್ನು ನೈಸರ್ಗಿಕವಾಗಿ ಹೆಚ್ಚಿಸುತ್ತದೆ.",
+    titleEn: "Strength, Stamina & Heart Health",
+    descEn:
+      "Climbing mountain trails naturally builds cardiovascular fitness, lung capacity, leg endurance, and overall vitality.",
+  },
+  {
+    numKn: "೨",
+    numEn: "2",
+    titleKn: "ಮಾನಸಿಕ ಶಾಂತಿ ಮತ್ತು ಒತ್ತಡ ಮುಕ್ತಿ",
+    descKn:
+      "ಹಸಿರು ಅರಣ್ಯ, ಶುದ್ಧ ಗಾಳಿ ಮತ್ತು ಪ್ರಶಾಂತ ಪರಿಸರವು ದೈನಂದಿನ ಒತ್ತಡವನ್ನು ಕಡಿಮೆ ಮಾಡಿ ಮನಸ್ಸಿಗೆ ನೆಮ್ಮದಿ ನೀಡುತ್ತದೆ.",
+    titleEn: "Mental Calm & Digital Detox",
+    descEn:
+      "Fresh forest air and screen-free trail time ease daily stress, sharpen focus, and restore mental clarity.",
+  },
+  {
+    numKn: "೩",
+    numEn: "3",
+    titleKn: "ಪಶ್ಚಿಮ ಘಟ್ಟದ ಪ್ರಕೃತಿ ಮತ್ತು ಜಲಪಾತಗಳು",
+    descKn:
+      "ಶೋಲಾ ಕಾಡುಗಳು, ಮಂಜು ಕವಿದ ಶಿಖರಗಳು, ಹರಿಯುವ ತೊರೆಗಳು ಮತ್ತು ಅಪೂರ್ವ ಜೀವವೈವಿಧ್ಯತೆಯನ್ನು ಹತ್ತಿರದಿಂದ ಅನುಭವಿಸಿ.",
+    titleEn: "Peaks, Shola Forests & Waterfalls",
+    descEn:
+      "Explore misty ridgelines, hidden forest streams, lush Western Ghats valleys, and rich wildlife habitats safely.",
+  },
+  {
+    numKn: "೪",
+    numEn: "4",
+    titleKn: "ಸುರಕ್ಷಿತ ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ತಂಡದ ಸ್ಫೂರ್ತಿ",
+    descKn:
+      "ಅನುಭವಿ ಚಾರಣ ಮಾರ್ಗದರ್ಶಕರು, ಸುರಕ್ಷತಾ ನಿಯಮಗಳು ಮತ್ತು ಪರಿಸರ ಜವಾಬ್ದಾರಿಯೊಂದಿಗೆ ಹೊಸ ಸ್ನೇಹ ಮತ್ತು ಆತ್ಮವಿಶ್ವಾಸ ಬೆಳೆಸಿಕೊಳ್ಳಿ.",
+    titleEn: "Guided Safety & Trail Camaraderie",
+    descEn:
+      "Trek with certified local leaders, small curated batches, Leave-No-Trace ethics, and lasting friendships.",
+  },
+];
+
 export default async function HomePage() {
   const [settings, allEvents, trekLeaders] = await Promise.all([
     getWebsiteSettings(),
     getPublishedEvents(),
     getPublishedTrekLeaders(),
   ]);
+  const today = getIstTodayDateString();
+  const weekendEvents = pickUpcomingWeekendEvents(allEvents, today, 3);
   const volunteerEvents = allEvents
     .filter((ev) => ev.category === "volunteer")
     .slice(0, 3);
@@ -76,7 +129,7 @@ export default async function HomePage() {
       {/* SECTION 01 — HERO */}
       <section
         data-home-hero="true"
-        className="relative min-h-[88vh] flex items-end pb-16 sm:pb-24 pt-28 overflow-hidden bg-[#18372D]"
+        className="relative min-h-[90vh] flex items-end pb-14 sm:pb-20 pt-28 overflow-hidden bg-[#18372D]"
       >
         <Image
           src={settings.hero_image_url || "/images/hero-western-ghats.jpg"}
@@ -88,10 +141,10 @@ export default async function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#18372D]/90 via-[#18372D]/45 to-[#18372D]/30"
+          className="absolute inset-0 bg-gradient-to-t from-[#18372D]/95 via-[#18372D]/55 to-[#18372D]/35"
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="max-w-3xl space-y-6 text-[#FFFDF8]">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#FFFDF8]/30 bg-[#18372D]/50 px-3.5 py-1 text-xs font-medium uppercase tracking-[0.2em] text-[#F6F4ED]">
               <MapPin className="h-3.5 w-3.5 text-[#A8B8A0]" aria-hidden="true" />
@@ -130,15 +183,110 @@ export default async function HomePage() {
               )}
             </div>
           </div>
+
+          {/* 3 Upcoming Weekend Events right below Hero Title */}
+          <div className="pt-6 border-t border-[#FFFDF8]/20 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A8B8A0] inline-flex items-center gap-2">
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                Upcoming Weekend Events
+              </p>
+              <Link
+                href="/events"
+                className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#FFFDF8]/90 hover:text-[#FFFDF8] hover:underline"
+              >
+                View Full Schedule <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {Array.from({ length: 3 }).map((_, idx) => {
+                const ev = weekendEvents[idx];
+                if (!ev) {
+                  return (
+                    <div
+                      key={`weekend-slot-${idx}`}
+                      className="rounded-xl border border-[#FFFDF8]/20 bg-[#18372D]/75 backdrop-blur-md p-5 flex flex-col justify-between gap-4 text-[#FFFDF8]"
+                    >
+                      <div className="space-y-2">
+                        <span className="inline-flex items-center rounded-full bg-[#FFFDF8]/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#A8B8A0]">
+                          Weekend Slot {idx + 1}
+                        </span>
+                        <h2 className="font-editorial text-xl font-semibold text-[#FFFDF8]">
+                          New Weekend Batch Coming Soon
+                        </h2>
+                        <p className="text-xs text-[#F6F4ED]/75 leading-relaxed">
+                          We publish guided Western Ghats weekend departures regularly. Contact us for upcoming trail seats.
+                        </p>
+                      </div>
+                      <Link
+                        href="/contact"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A8B8A0] hover:text-[#FFFDF8]"
+                      >
+                        Enquire for Weekend Dates
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  );
+                }
+
+                const href =
+                  ev.category === "volunteer"
+                    ? `/volunteers/${ev.slug}`
+                    : `/events/${ev.slug}`;
+                return (
+                  <article
+                    key={ev.id}
+                    className="rounded-xl border border-[#FFFDF8]/20 bg-[#18372D]/80 backdrop-blur-md p-5 flex flex-col justify-between gap-4 text-[#FFFDF8] hover:border-[#A8B8A0] transition-colors"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center rounded-full bg-[#244B3C] border border-[#A8B8A0]/40 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F6F4ED]">
+                          {EVENT_CATEGORY_LABELS[ev.category]}
+                        </span>
+                        <span className="text-xs font-medium text-[#A8B8A0]">
+                          {formatEventDate(ev.start_date, ev.end_date)}
+                        </span>
+                      </div>
+                      <h2 className="font-editorial text-xl font-semibold leading-snug text-[#FFFDF8]">
+                        {ev.title}
+                      </h2>
+                      <p className="text-xs text-[#F6F4ED]/80 flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 text-[#A8B8A0] shrink-0" aria-hidden="true" />
+                        <span className="truncate">{ev.location || "Western Ghats, Karnataka"}</span>
+                      </p>
+                      {ev.short_description && (
+                        <p className="text-xs text-[#F6F4ED]/75 line-clamp-2 leading-relaxed">
+                          {ev.short_description}
+                        </p>
+                      )}
+                    </div>
+                    <div className="pt-3 border-t border-[#FFFDF8]/15 flex items-center justify-between gap-3">
+                      <span className="text-sm font-semibold text-[#FFFDF8]">
+                        {formatINR(ev.price)}
+                      </span>
+                      <Link
+                        href={href}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-[#FFFDF8] px-3 py-1.5 text-xs font-semibold text-[#18372D] hover:bg-[#F6F4ED] transition-colors"
+                      >
+                        {ev.status === "published" ? "Register" : "View Details"}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* SECTION 02 — INTRODUCTION */}
+      {/* SECTION 02 — TREKKING DETAILS & BENEFITS (KANNADA & ENGLISH — YELLOW & RED) */}
       <section className="py-20 sm:py-28 bg-[#F6F4ED]">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-5">
-              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-[#E9E9E2] bg-[#E9E9E2]">
+              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border-2 border-[#EAB308]/70 bg-[#E9E9E2] shadow-sm">
                 <Image
                   src={settings.intro_image_url || "/images/intro-trail.jpg"}
                   alt="Trekkers walking through a misty Western Ghats forest trail"
@@ -149,22 +297,77 @@ export default async function HomePage() {
               </div>
             </div>
             <div className="lg:col-span-7 space-y-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8C735A]">
-                {settings.supporting_tagline}
-              </p>
-              <h2 className="font-editorial text-3xl sm:text-5xl font-semibold text-[#18372D] leading-tight">
-                {settings.intro_heading}
-              </h2>
-              <p className="text-base sm:text-lg text-[#262B27]/85 leading-relaxed max-w-2xl">
-                {settings.intro_body}
-              </p>
-              <div className="pt-2">
+              {/* Dual Yellow & Red Kannada Flag Accent + Bilingual Tags */}
+              <div className="space-y-3">
+                <div className="flex h-1.5 w-32 rounded-full overflow-hidden shadow-xs" aria-hidden="true">
+                  <span className="w-1/2 bg-[#EAB308]" />
+                  <span className="w-1/2 bg-[#C81E1E]" />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-kannada inline-flex items-center rounded-full bg-[#FACC15] border border-[#CA8A04] px-3.5 py-1 text-xs font-bold text-[#991B1B]">
+                    ಚಾರಣದ ವಿವರ ಮತ್ತು ಪ್ರಯೋಜನಗಳು
+                  </span>
+                  <span className="inline-flex items-center rounded-full bg-[#B91C1C] border border-[#991B1B] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#FEF08A]">
+                    Benefits & Details of Trekking
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h2 className="font-kannada text-2xl sm:text-3xl font-bold text-[#B91C1C] leading-snug">
+                  ಪ್ರಕೃತಿಯೊಂದಿಗೆ ನಡೆಯಿರಿ — ಚಾರಣದಿಂದ ದೇಹ, ಮನಸ್ಸು ಮತ್ತು ಆತ್ಮವಿಶ್ವಾಸಕ್ಕೆ ನವಚೈತನ್ಯ
+                </h2>
+                <p className="font-editorial text-2xl sm:text-3xl font-semibold text-[#991B1B] leading-tight">
+                  <span className="underline decoration-[#EAB308] decoration-4 underline-offset-4">
+                    Why Trek With Kaggadu Adventures
+                  </span>
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {TREKKING_BENEFITS.map((item) => (
+                  <article
+                    key={item.numEn}
+                    className="rounded-xl overflow-hidden border border-[#EAB308]/70 bg-[#FFFDF8] shadow-xs flex flex-col"
+                  >
+                    {/* Kannada block in Yellow with Red lettering */}
+                    <div className="bg-[#FEF08A]/85 border-b border-[#EAB308]/60 px-4 py-3.5 space-y-1">
+                      <h3 className="font-kannada text-sm font-bold text-[#991B1B]">
+                        {item.numKn}. {item.titleKn}
+                      </h3>
+                      <p className="font-kannada text-xs sm:text-sm text-[#7F1D1D] leading-relaxed">
+                        {item.descKn}
+                      </p>
+                    </div>
+                    {/* English block in Crimson-Red tint with Yellow badge */}
+                    <div className="bg-[#FEF2F2]/90 px-4 py-3.5 flex-1 space-y-1">
+                      <h4 className="text-sm font-semibold text-[#991B1B] flex items-center gap-2">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#B91C1C] text-[11px] font-bold text-[#FEF08A] shrink-0">
+                          {item.numEn}
+                        </span>
+                        <span>{item.titleEn}</span>
+                      </h4>
+                      <p className="text-xs sm:text-sm text-[#7F1D1D]/90 leading-relaxed">
+                        {item.descEn}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link
                   href="/treks"
-                  className="inline-flex items-center gap-2 rounded-md bg-[#244B3C] px-6 py-3 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] transition-colors"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-[#FEF08A] hover:bg-[#991B1B] transition-colors"
                 >
-                  Explore Our Story
+                  Explore All Treks
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/events"
+                  className="inline-flex items-center gap-2 rounded-md border border-[#CA8A04] bg-[#FEF08A]/80 px-5 py-3 text-sm font-semibold text-[#991B1B] hover:bg-[#FACC15] transition-colors"
+                >
+                  View Upcoming Batches
                 </Link>
               </div>
             </div>

@@ -28,6 +28,12 @@ import {
   verifyLocalAdminCredentials,
   verifyLocalSessionToken,
 } from "../auth/local-token.ts";
+import {
+  getNextWeekendRange,
+  isWeekendEvent,
+  pickUpcomingWeekendEvents,
+} from "../events/weekend.ts";
+import type { EventRecord } from "../../types/database.ts";
 import { hasSupabaseAdminKey } from "../supabase/admin.ts";
 
 test("normalizeIndianMobile handles +91 and 0 prefixes", () => {
@@ -205,6 +211,67 @@ test("verifyLocalAdminCredentials validates configured or default admin ID and p
     if (prevPass === undefined) delete process.env.LOCAL_ADMIN_PASSWORD;
     else process.env.LOCAL_ADMIN_PASSWORD = prevPass;
   }
+});
+
+test("weekend event helpers prioritize upcoming published weekend events", () => {
+  assert.equal(isWeekendEvent("2026-12-12", "2026-12-13"), true); // Sat-Sun
+  assert.equal(isWeekendEvent("2026-12-11", "2026-12-13"), true); // Fri-Sun spans weekend
+  assert.equal(isWeekendEvent("2026-12-08", "2026-12-09"), false); // Tue-Wed
+  assert.deepEqual(getNextWeekendRange("2026-12-07"), {
+    start_date: "2026-12-12",
+    end_date: "2026-12-13",
+  });
+
+  const makeEvent = (
+    id: string,
+    start_date: string,
+    end_date: string | null,
+    status: EventRecord["status"] = "published"
+  ): EventRecord => ({
+    id,
+    adventure_id: null,
+    category: "trek",
+    title: `Event ${id}`,
+    slug: `event-${id}`,
+    short_description: "Short summary",
+    description: "Details",
+    location: "Western Ghats",
+    map_url: null,
+    latitude: null,
+    longitude: null,
+    start_date,
+    end_date,
+    start_time: null,
+    end_time: null,
+    price: 2500,
+    max_participants: 20,
+    registration_deadline: null,
+    status,
+    registration_instructions: null,
+    cover_image_url: null,
+    cover_image_alt: null,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  });
+
+  const picked = pickUpcomingWeekendEvents(
+    [
+      makeEvent("past", "2026-12-05", "2026-12-06", "published"),
+      makeEvent("draft", "2026-12-12", "2026-12-13", "draft"),
+      makeEvent("weekday", "2026-12-09", "2026-12-10", "published"),
+      makeEvent("wk1", "2026-12-12", "2026-12-13", "published"),
+      makeEvent("wk2", "2026-12-19", "2026-12-20", "published"),
+      makeEvent("wk3", "2026-12-26", null, "published"),
+      makeEvent("wk4", "2026-12-27", null, "published"),
+    ],
+    "2026-12-07",
+    3
+  );
+
+  assert.deepEqual(
+    picked.map((ev) => ev.id),
+    ["wk1", "wk2", "wk3"]
+  );
 });
 
 test("isLocalAdminLoginEnabled handles local, hybrid, and Vercel environments", () => {

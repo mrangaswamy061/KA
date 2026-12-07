@@ -26,11 +26,17 @@ import {
 } from "lucide-react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
-  toCsv,
+  formatEventDate,
   formatINR,
-  toIstDateInputValue,
   formatTimeInputValue,
+  toCsv,
+  toIstDateInputValue,
 } from "@/lib/utils/format";
+import {
+  EVENT_CATEGORY_LABELS,
+  getNextWeekendRange,
+  pickUpcomingWeekendEvents,
+} from "@/lib/events/weekend";
 import type {
   Adventure,
   AdventureCategory,
@@ -362,6 +368,83 @@ function EventFormFields({
   );
 }
 
+function InlineEventEditor({
+  editingEvent,
+  setEditingEvent,
+  onSaveEdit,
+  onCancelEdit,
+  adventures,
+  uploadKey,
+  uploadingField,
+  submittingAction,
+  onUploadCover,
+}: {
+  editingEvent: EventFormDraft;
+  setEditingEvent: React.Dispatch<React.SetStateAction<EventFormDraft | null>>;
+  onSaveEdit: (e: React.FormEvent) => void;
+  onCancelEdit: () => void;
+  adventures: Adventure[];
+  uploadKey: string;
+  uploadingField: string | null;
+  submittingAction: string | null;
+  onUploadCover: (
+    file: File,
+    folder: string,
+    fieldKey: string,
+    onSuccess: (publicUrl: string) => void
+  ) => void;
+}) {
+  return (
+    <form onSubmit={onSaveEdit} className="border-t border-[#E9E9E2] pt-4 space-y-4">
+      <EventFormFields
+        draft={editingEvent}
+        onChange={(updater) =>
+          setEditingEvent((prev) => (prev ? updater(prev) : prev))
+        }
+        adventures={adventures}
+        uploadKey={uploadKey}
+        uploadingField={uploadingField}
+        onUploadCover={onUploadCover}
+        showExtendedFields
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <select
+          value={editingEvent.status}
+          onChange={(e) =>
+            setEditingEvent((prev) =>
+              prev ? { ...prev, status: e.target.value as EventStatus } : prev
+            )
+          }
+          className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
+        >
+          <option value="draft">Draft</option>
+          <option value="published">Published</option>
+          <option value="fully_booked">Fully Booked</option>
+          <option value="registration_closed">Registration Closed</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onCancelEdit}
+            className="rounded-md border border-[#E9E9E2] px-4 py-2 text-sm font-medium text-[#262B27] hover:bg-[#F6F4ED]"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submittingAction === "event-edit"}
+            className="rounded-md bg-[#244B3C] px-5 py-2 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-50"
+          >
+            {submittingAction === "event-edit" ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
 function AdminEventCard({
   ev,
   isEditing,
@@ -462,53 +545,17 @@ function AdminEventCard({
       </div>
 
       {isEditing && editingEvent && (
-        <form onSubmit={onSaveEdit} className="border-t border-[#E9E9E2] pt-4 space-y-4">
-          <EventFormFields
-            draft={editingEvent}
-            onChange={(updater) =>
-              setEditingEvent((prev) => (prev ? updater(prev) : prev))
-            }
-            adventures={adventures}
-            uploadKey={`event-edit-${ev.id}`}
-            uploadingField={uploadingField}
-            onUploadCover={onUploadCover}
-            showExtendedFields
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <select
-              value={editingEvent.status}
-              onChange={(e) =>
-                setEditingEvent((prev) =>
-                  prev ? { ...prev, status: e.target.value as EventStatus } : prev
-                )
-              }
-              className="rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3 py-2 text-sm"
-            >
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-              <option value="fully_booked">Fully Booked</option>
-              <option value="registration_closed">Registration Closed</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-            </select>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onCancelEdit}
-                className="rounded-md border border-[#E9E9E2] px-4 py-2 text-sm font-medium text-[#262B27] hover:bg-[#F6F4ED]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submittingAction === "event-edit"}
-                className="rounded-md bg-[#244B3C] px-5 py-2 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-50"
-              >
-                {submittingAction === "event-edit" ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
-          </div>
-        </form>
+        <InlineEventEditor
+          editingEvent={editingEvent}
+          setEditingEvent={setEditingEvent}
+          onSaveEdit={onSaveEdit}
+          onCancelEdit={onCancelEdit}
+          adventures={adventures}
+          uploadKey={`event-edit-${ev.id}`}
+          uploadingField={uploadingField}
+          submittingAction={submittingAction}
+          onUploadCover={onUploadCover}
+        />
       )}
     </div>
   );
@@ -1106,6 +1153,7 @@ export function AdminDashboardClient({
   const [newEvent, setNewEvent] = useState<EventFormDraft>(createEmptyEventDraft);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventFormDraft | null>(null);
+  const [editingHeroSlot, setEditingHeroSlot] = useState(false);
 
   const [newLeader, setNewLeader] = useState<LeaderFormDraft>(createEmptyLeaderDraft);
   const [editingLeaderId, setEditingLeaderId] = useState<string | null>(null);
@@ -1122,6 +1170,7 @@ export function AdminDashboardClient({
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const newEventFormRef = useRef<HTMLFormElement | null>(null);
 
   function showToast(type: "ok" | "err", text: string) {
     setToast({ type, text });
@@ -1189,6 +1238,36 @@ export function AdminDashboardClient({
     }),
     [events, registrations, enquiries, collaborations, volRegs, adventures, today]
   );
+
+  const featuredWeekendEvents = useMemo(
+    () => pickUpcomingWeekendEvents(events, today, 3),
+    [events, today]
+  );
+
+  const featuredEditingEvent = useMemo(
+    () =>
+      editingEventId &&
+      editingEvent &&
+      featuredWeekendEvents.some((ev) => ev.id === editingEventId)
+        ? featuredWeekendEvents.find((ev) => ev.id === editingEventId) || null
+        : null,
+    [featuredWeekendEvents, editingEventId, editingEvent]
+  );
+
+  function prepareAddWeekendEvent() {
+    const { start_date, end_date } = getNextWeekendRange(today);
+    setNewEvent({
+      ...createEmptyEventDraft(),
+      start_date,
+      end_date,
+      status: "published",
+    });
+    setActiveTab("events");
+    showToast("ok", "Next weekend dates filled. Enter event details below to add.");
+    requestAnimationFrame(() => {
+      newEventFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
 
   // Adventure CRUD
   async function createAdventure(e: React.FormEvent) {
@@ -1291,14 +1370,16 @@ export function AdminDashboardClient({
     showToast("ok", "Event created.");
   }
 
-  function startEditingEvent(ev: EventRecord) {
-    if (editingEventId === ev.id) {
+  function startEditingEvent(ev: EventRecord, fromHeroSlot = false) {
+    if (editingEventId === ev.id && editingHeroSlot === fromHeroSlot) {
       setEditingEventId(null);
       setEditingEvent(null);
+      setEditingHeroSlot(false);
       return;
     }
     setEditingEventId(ev.id);
     setEditingEvent(eventRecordToDraft(ev));
+    setEditingHeroSlot(fromHeroSlot);
   }
 
   async function saveEventEdit(e: React.FormEvent) {
@@ -1319,6 +1400,7 @@ export function AdminDashboardClient({
     );
     setEditingEventId(null);
     setEditingEvent(null);
+    setEditingHeroSlot(false);
     showToast("ok", "Event updated.");
   }
 
@@ -1801,6 +1883,97 @@ export function AdminDashboardClient({
                   </button>
                 ))}
               </div>
+
+              <div className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-editorial text-xl font-semibold text-[#18372D]">
+                      Homepage Hero: Upcoming Weekend Events (3 Slots)
+                    </h2>
+                    <p className="text-xs text-[#262B27]/75 mt-0.5">
+                      These upcoming weekend departures appear right below the Hero title on the home page.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={prepareAddWeekendEvent}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#244B3C] px-3.5 py-2 text-xs font-semibold text-[#FFFDF8] hover:bg-[#18372D]"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      Add Weekend Event
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("events")}
+                      className="rounded-md border border-[#E9E9E2] px-3.5 py-2 text-xs font-semibold text-[#244B3C] hover:border-[#244B3C]"
+                    >
+                      Manage Calendar
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {[0, 1, 2].map((slotIdx) => {
+                    const ev = featuredWeekendEvents[slotIdx];
+                    if (!ev) {
+                      return (
+                        <div
+                          key={`ov-slot-${slotIdx}`}
+                          className="rounded-lg border border-dashed border-[#E9E9E2] bg-[#F6F4ED]/60 p-4 flex flex-col justify-between gap-2"
+                        >
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8C735A]">
+                            Weekend Slot {slotIdx + 1} (Empty)
+                          </p>
+                          <button
+                            type="button"
+                            onClick={prepareAddWeekendEvent}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#244B3C] hover:underline self-start"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            Add Weekend Event
+                          </button>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div
+                        key={ev.id}
+                        className="rounded-lg border border-[#E9E9E2] bg-[#F6F4ED]/50 p-4 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8C735A]">
+                            Slot {slotIdx + 1} • {EVENT_CATEGORY_LABELS[ev.category]}
+                          </span>
+                          <span className="text-[11px] text-[#244B3C] font-medium">
+                            {formatEventDate(ev.start_date, ev.end_date)}
+                          </span>
+                        </div>
+                        <p className="font-editorial text-base font-semibold text-[#18372D]">
+                          {ev.title}
+                        </p>
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <span className="text-xs text-[#262B27]/75">
+                            {formatINR(ev.price)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingEventId(ev.id);
+                              setEditingEvent(eventRecordToDraft(ev));
+                              setEditingHeroSlot(true);
+                              setActiveTab("events");
+                            }}
+                            className="inline-flex items-center gap-1 rounded border border-[#E9E9E2] bg-[#FFFDF8] px-2.5 py-1 text-xs font-semibold text-[#244B3C] hover:border-[#244B3C]"
+                          >
+                            <Pencil className="h-3 w-3" aria-hidden="true" />
+                            Edit
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
 
@@ -1996,11 +2169,136 @@ export function AdminDashboardClient({
           {/* EVENTS CALENDAR */}
           {activeTab === "events" && (
             <div className="space-y-8">
-              <h1 className="font-editorial text-3xl font-semibold text-[#18372D]">
-                Event Calendar Management
-              </h1>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h1 className="font-editorial text-3xl font-semibold text-[#18372D]">
+                  Event Calendar Management
+                </h1>
+                <button
+                  type="button"
+                  onClick={prepareAddWeekendEvent}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#244B3C] px-4 py-2 text-xs font-semibold text-[#FFFDF8] hover:bg-[#18372D]"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  Add Weekend Event
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-[#FFFDF8] border border-[#244B3C]/25 p-6 space-y-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#8C735A]">
+                    Live on Home Page Below Hero Title
+                  </p>
+                  <h2 className="font-editorial text-xl font-semibold text-[#18372D]">
+                    Upcoming Weekend Events (3 Hero Slots)
+                  </h2>
+                  <p className="text-xs text-[#262B27]/75">
+                    Edit any featured weekend event inline or add a new published weekend event below to update the 3 Hero cards.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {[0, 1, 2].map((slotIdx) => {
+                    const ev = featuredWeekendEvents[slotIdx];
+                    if (!ev) {
+                      return (
+                        <div
+                          key={`hero-slot-empty-${slotIdx}`}
+                          className="rounded-lg border border-dashed border-[#E9E9E2] bg-[#F6F4ED]/60 p-4 flex flex-col justify-between gap-3"
+                        >
+                          <div className="space-y-1">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8C735A]">
+                              Weekend Slot {slotIdx + 1}
+                            </span>
+                            <p className="text-sm font-medium text-[#262B27]/80">
+                              No weekend event assigned yet
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={prepareAddWeekendEvent}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#244B3C] hover:underline self-start"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            Add Weekend Event
+                          </button>
+                        </div>
+                      );
+                    }
+                    const isHeroEditing =
+                      editingHeroSlot && editingEventId === ev.id && editingEvent !== null;
+                    return (
+                      <div
+                        key={`hero-slot-${ev.id}`}
+                        className="rounded-lg border border-[#E9E9E2] bg-[#F6F4ED]/50 p-4 flex flex-col justify-between gap-3"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8C735A]">
+                              Slot {slotIdx + 1} • {EVENT_CATEGORY_LABELS[ev.category]}
+                            </span>
+                            <span className="rounded bg-[#244B3C]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#244B3C]">
+                              {ev.status.replace(/_/g, " ")}
+                            </span>
+                          </div>
+                          <h3 className="font-editorial text-base font-semibold text-[#18372D]">
+                            {ev.title}
+                          </h3>
+                          <p className="text-xs text-[#262B27]/75">
+                            {formatEventDate(ev.start_date, ev.end_date)} • {ev.location}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E9E9E2]">
+                          <span className="text-xs font-semibold text-[#18372D]">
+                            {formatINR(ev.price)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => startEditingEvent(ev, true)}
+                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                              isHeroEditing
+                                ? "border-[#244B3C] bg-[#244B3C] text-[#FFFDF8]"
+                                : "border-[#E9E9E2] bg-[#FFFDF8] text-[#244B3C] hover:border-[#244B3C]"
+                            }`}
+                          >
+                            {isHeroEditing ? (
+                              <>
+                                <X className="h-3 w-3" aria-hidden="true" />
+                                Close
+                              </>
+                            ) : (
+                              <>
+                                <Pencil className="h-3 w-3" aria-hidden="true" />
+                                Edit
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {editingHeroSlot && featuredEditingEvent && editingEvent && (
+                  <InlineEventEditor
+                    editingEvent={editingEvent}
+                    setEditingEvent={setEditingEvent}
+                    onSaveEdit={saveEventEdit}
+                    onCancelEdit={() => {
+                      setEditingEventId(null);
+                      setEditingEvent(null);
+                      setEditingHeroSlot(false);
+                    }}
+                    adventures={adventures}
+                    uploadKey={`hero-event-edit-${featuredEditingEvent.id}`}
+                    uploadingField={uploadingField}
+                    submittingAction={submittingAction}
+                    onUploadCover={uploadImageToField}
+                  />
+                )}
+              </div>
 
               <form
+                ref={newEventFormRef}
                 onSubmit={createEvent}
                 className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 space-y-4"
               >
@@ -2043,13 +2341,14 @@ export function AdminDashboardClient({
                   <AdminEventCard
                     key={ev.id}
                     ev={ev}
-                    isEditing={editingEventId === ev.id && editingEvent !== null}
+                    isEditing={!editingHeroSlot && editingEventId === ev.id && editingEvent !== null}
                     editingEvent={editingEvent}
                     setEditingEvent={setEditingEvent}
-                    onStartEdit={startEditingEvent}
+                    onStartEdit={(targetEv) => startEditingEvent(targetEv, false)}
                     onCancelEdit={() => {
                       setEditingEventId(null);
                       setEditingEvent(null);
+                      setEditingHeroSlot(false);
                     }}
                     onSaveEdit={saveEventEdit}
                     onStatusChange={updateEventStatus}
@@ -2098,10 +2397,11 @@ export function AdminDashboardClient({
                           isEditing={editingEventId === ev.id && editingEvent !== null}
                           editingEvent={editingEvent}
                           setEditingEvent={setEditingEvent}
-                          onStartEdit={startEditingEvent}
+                          onStartEdit={(targetEv) => startEditingEvent(targetEv, false)}
                           onCancelEdit={() => {
                             setEditingEventId(null);
                             setEditingEvent(null);
+                            setEditingHeroSlot(false);
                           }}
                           onSaveEdit={saveEventEdit}
                           onStatusChange={updateEventStatus}

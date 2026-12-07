@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Inter } from "next/font/google";
+import { Playfair_Display, Inter, Noto_Sans_Kannada } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { getWebsiteSettings } from "@/lib/services/public-data";
@@ -17,6 +17,13 @@ const playfair = Playfair_Display({
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+const notoKannada = Noto_Sans_Kannada({
+  subsets: ["kannada"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-kannada",
   display: "swap",
 });
 
@@ -63,7 +70,7 @@ export default async function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${playfair.variable} ${inter.variable} h-full antialiased`}
+      className={`${playfair.variable} ${inter.variable} ${notoKannada.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#F6F4ED] text-[#262B27]">
         <NavigationProgress />
