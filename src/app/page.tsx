@@ -67,46 +67,98 @@ const ADVENTURE_CATEGORIES = [
   },
 ];
 
-const TREKKING_BENEFITS = [
+const KANNADA_TREKKING_POINTS = [
   {
-    numKn: "೧",
-    numEn: "1",
-    titleKn: "ದೈಹಿಕ ಶಕ್ತಿ ಮತ್ತು ಆರೋಗ್ಯ",
-    descKn:
-      "ಬೆಟ್ಟ-ಗುಡ್ಡಗಳ ಚಾರಣವು ಹೃದಯದ ಆರೋಗ್ಯ, ಶ್ವಾಸಕೋಶದ ಸಾಮರ್ಥ್ಯ ಮತ್ತು ದೈಹಿಕ ಸದೃಢತೆಯನ್ನು ನೈಸರ್ಗಿಕವಾಗಿ ಹೆಚ್ಚಿಸುತ್ತದೆ.",
-    titleEn: "Strength, Stamina & Heart Health",
-    descEn:
-      "Climbing mountain trails naturally builds cardiovascular fitness, lung capacity, leg endurance, and overall vitality.",
+    num: "೧",
+    title: "ದೈಹಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಸದೃಢತೆ",
+    detail:
+      "ಬೆಟ್ಟ-ಗುಡ್ಡಗಳ ಚಾರಣವು ಹೃದಯದ ಆರೋಗ್ಯ, ಶ್ವಾಸಕೋಶದ ಸಾಮರ್ಥ್ಯ ಮತ್ತು ದೇಹದ ಶಕ್ತಿಯನ್ನು ನೈಸರ್ಗಿಕವಾಗಿ ಹೆಚ್ಚಿಸುತ್ತದೆ.",
   },
   {
-    numKn: "೨",
-    numEn: "2",
-    titleKn: "ಮಾನಸಿಕ ಶಾಂತಿ ಮತ್ತು ಒತ್ತಡ ಮುಕ್ತಿ",
-    descKn:
-      "ಹಸಿರು ಅರಣ್ಯ, ಶುದ್ಧ ಗಾಳಿ ಮತ್ತು ಪ್ರಶಾಂತ ಪರಿಸರವು ದೈನಂದಿನ ಒತ್ತಡವನ್ನು ಕಡಿಮೆ ಮಾಡಿ ಮನಸ್ಸಿಗೆ ನೆಮ್ಮದಿ ನೀಡುತ್ತದೆ.",
-    titleEn: "Mental Calm & Digital Detox",
-    descEn:
-      "Fresh forest air and screen-free trail time ease daily stress, sharpen focus, and restore mental clarity.",
+    num: "೨",
+    title: "ಮಾನಸಿಕ ನೆಮ್ಮದಿ ಮತ್ತು ಒತ್ತಡ ಮುಕ್ತಿ",
+    detail:
+      "ಹಸಿರು ಅರಣ್ಯ, ಶುದ್ಧ ಗಾಳಿ ಮತ್ತು ಪ್ರಶಾಂತ ಪರಿಸರವು ದೈನಂದಿನ ಒತ್ತಡವನ್ನು ಕಡಿಮೆ ಮಾಡಿ ಮನಸ್ಸಿಗೆ ಶಾಂತಿ ನೀಡುತ್ತದೆ.",
   },
   {
-    numKn: "೩",
-    numEn: "3",
-    titleKn: "ಪಶ್ಚಿಮ ಘಟ್ಟದ ಪ್ರಕೃತಿ ಮತ್ತು ಜಲಪಾತಗಳು",
-    descKn:
-      "ಶೋಲಾ ಕಾಡುಗಳು, ಮಂಜು ಕವಿದ ಶಿಖರಗಳು, ಹರಿಯುವ ತೊರೆಗಳು ಮತ್ತು ಅಪೂರ್ವ ಜೀವವೈವಿಧ್ಯತೆಯನ್ನು ಹತ್ತಿರದಿಂದ ಅನುಭವಿಸಿ.",
-    titleEn: "Peaks, Shola Forests & Waterfalls",
-    descEn:
-      "Explore misty ridgelines, hidden forest streams, lush Western Ghats valleys, and rich wildlife habitats safely.",
+    num: "೩",
+    title: "ಪಶ್ಚಿಮ ಘಟ್ಟದ ಪ್ರಕೃತಿ ದರ್ಶನ",
+    detail:
+      "ಶೋಲಾ ಕಾಡುಗಳು, ಮಂಜು ಕವಿದ ಶಿಖರಗಳು, ಜಲಪಾತಗಳು ಮತ್ತು ಅಪೂರ್ವ ಜೀವವೈವಿಧ್ಯತೆಯನ್ನು ಹತ್ತಿರದಿಂದ ನೋಡಬಹುದು.",
   },
   {
-    numKn: "೪",
-    numEn: "4",
-    titleKn: "ಸುರಕ್ಷಿತ ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ತಂಡದ ಸ್ಫೂರ್ತಿ",
-    descKn:
-      "ಅನುಭವಿ ಚಾರಣ ಮಾರ್ಗದರ್ಶಕರು, ಸುರಕ್ಷತಾ ನಿಯಮಗಳು ಮತ್ತು ಪರಿಸರ ಜವಾಬ್ದಾರಿಯೊಂದಿಗೆ ಹೊಸ ಸ್ನೇಹ ಮತ್ತು ಆತ್ಮವಿಶ್ವಾಸ ಬೆಳೆಸಿಕೊಳ್ಳಿ.",
-    titleEn: "Guided Safety & Trail Camaraderie",
-    descEn:
-      "Trek with certified local leaders, small curated batches, Leave-No-Trace ethics, and lasting friendships.",
+    num: "೪",
+    title: "ಸುರಕ್ಷಿತ ಮಾರ್ಗದರ್ಶನ",
+    detail:
+      "ಅನುಭವಿ ಚಾರಣ ಮಾರ್ಗದರ್ಶಕರು ಮತ್ತು ಸುರಕ್ಷತಾ ನಿಯಮಗಳೊಂದಿಗೆ ಚಿಂತೆಯಿಲ್ಲದೆ ಚಾರಣ ಆನಂದಿಸಿ.",
+  },
+  {
+    num: "೫",
+    title: "ತಂಡದ ಸ್ಫೂರ್ತಿ ಮತ್ತು ಆತ್ಮವಿಶ್ವಾಸ",
+    detail:
+      "ಹೊಸ ಸ್ನೇಹ, ತಂಡದ ಸಹಕಾರ, ಆತ್ಮವಿಶ್ವಾಸ ಮತ್ತು ಪರಿಸರ ಸಂರಕ್ಷಣೆಯ ಅರಿವನ್ನು ಬೆಳೆಸಿಕೊಳ್ಳಿ.",
+  },
+];
+
+const ENGLISH_TREKKING_POINTS = [
+  {
+    num: "1",
+    title: "Strength, Stamina & Heart Health",
+    detail:
+      "Mountain trails naturally build cardiovascular fitness, lung capacity, leg strength, and lasting endurance.",
+  },
+  {
+    num: "2",
+    title: "Mental Calm & Digital Detox",
+    detail:
+      "Screen-free forest trails and fresh mountain air ease daily stress, sharpen focus, and refresh your mind.",
+  },
+  {
+    num: "3",
+    title: "Western Ghats Nature Discovery",
+    detail:
+      "Experience misty shola peaks, hidden waterfalls, forest streams, and rich biodiversity up close.",
+  },
+  {
+    num: "4",
+    title: "Safety-First Guided Batches",
+    detail:
+      "Trek confidently with experienced local leaders, curated small groups, and planned safety protocols.",
+  },
+  {
+    num: "5",
+    title: "Team Spirit & Eco-Ethics",
+    detail:
+      "Build self-confidence, lifelong friendships, and responsible Leave-No-Trace outdoor habits.",
+  },
+];
+
+const BENEFIT_LANGUAGE_BLOCKS = [
+  {
+    key: "kannada",
+    heading: "ಕನ್ನಡ — ಚಾರಣದ ಪ್ರಯೋಜನಗಳು",
+    badge: "ಕನ್ನಡ",
+    isKannada: true,
+    cardClass: "border-[#EAB308] bg-[#FEF08A]/85",
+    headerBorderClass: "border-[#CA8A04]/40",
+    headingClass: "text-base sm:text-lg font-bold text-[#991B1B]",
+    badgeClass: "bg-[#B91C1C] text-[#FEF08A]",
+    numBadgeClass: "bg-[#B91C1C] text-[#FEF08A]",
+    detailClass: "text-[#7F1D1D]",
+    points: KANNADA_TREKKING_POINTS,
+  },
+  {
+    key: "english",
+    heading: "English — Trekking Benefits",
+    badge: "English",
+    isKannada: false,
+    cardClass: "border-[#B91C1C] bg-[#FEF2F2]",
+    headerBorderClass: "border-[#B91C1C]/25",
+    headingClass: "font-editorial text-base sm:text-lg font-bold text-[#991B1B]",
+    badgeClass: "bg-[#FACC15] border border-[#CA8A04] uppercase tracking-wider text-[#991B1B]",
+    numBadgeClass: "bg-[#FACC15] border border-[#CA8A04] text-[#991B1B]",
+    detailClass: "text-[#7F1D1D]/95",
+    points: ENGLISH_TREKKING_POINTS,
   },
 ];
 
@@ -336,44 +388,57 @@ export default async function HomePage() {
               </div>
 
               <div className="space-y-2">
-                <h2 className="font-kannada text-2xl sm:text-3xl font-bold text-[#B91C1C] leading-snug">
-                  ಪ್ರಕೃತಿಯೊಂದಿಗೆ ನಡೆಯಿರಿ — ಚಾರಣದಿಂದ ದೇಹ, ಮನಸ್ಸು ಮತ್ತು ಆತ್ಮವಿಶ್ವಾಸಕ್ಕೆ ನವಚೈತನ್ಯ
-                </h2>
-                <p className="font-editorial text-2xl sm:text-3xl font-semibold text-[#991B1B] leading-tight">
+                <h2 className="font-editorial text-2xl sm:text-4xl font-semibold text-[#991B1B] leading-tight">
                   <span className="underline decoration-[#EAB308] decoration-4 underline-offset-4">
                     Why Trek With Kaggadu Adventures
                   </span>
+                </h2>
+                <p className="font-kannada text-lg sm:text-xl font-bold text-[#B91C1C] leading-snug">
+                  ಪ್ರಕೃತಿಯೊಂದಿಗೆ ನಡೆಯಿರಿ — ಚಾರಣದ ವಿವರ ಮತ್ತು ಪ್ರಯೋಜನಗಳು
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {TREKKING_BENEFITS.map((item) => (
-                  <article
-                    key={item.numEn}
-                    className="rounded-xl overflow-hidden border border-[#EAB308]/70 bg-[#FFFDF8] shadow-xs flex flex-col"
+              {/* Separate Point-Wise Kannada & English Sections (Yellow & Red Combination) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {BENEFIT_LANGUAGE_BLOCKS.map((block) => (
+                  <div
+                    key={block.key}
+                    className={`rounded-xl border-2 p-5 shadow-xs space-y-4 ${block.cardClass}`}
                   >
-                    {/* Kannada block in Yellow with Red lettering */}
-                    <div className="bg-[#FEF08A]/85 border-b border-[#EAB308]/60 px-4 py-3.5 space-y-1">
-                      <h3 className="font-kannada text-sm font-bold text-[#991B1B]">
-                        {item.numKn}. {item.titleKn}
+                    <div
+                      className={`flex items-center justify-between gap-2 pb-2.5 border-b ${block.headerBorderClass}`}
+                    >
+                      <h3
+                        className={`${block.isKannada ? "font-kannada " : ""}${block.headingClass}`}
+                      >
+                        {block.heading}
                       </h3>
-                      <p className="font-kannada text-xs sm:text-sm text-[#7F1D1D] leading-relaxed">
-                        {item.descKn}
-                      </p>
+                      <span
+                        className={`${
+                          block.isKannada ? "font-kannada " : ""
+                        }rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0 ${block.badgeClass}`}
+                      >
+                        {block.badge}
+                      </span>
                     </div>
-                    {/* English block in Crimson-Red tint with Yellow badge */}
-                    <div className="bg-[#FEF2F2]/90 px-4 py-3.5 flex-1 space-y-1">
-                      <h4 className="text-sm font-semibold text-[#991B1B] flex items-center gap-2">
-                        <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#B91C1C] text-[11px] font-bold text-[#FEF08A] shrink-0">
-                          {item.numEn}
-                        </span>
-                        <span>{item.titleEn}</span>
-                      </h4>
-                      <p className="text-xs sm:text-sm text-[#7F1D1D]/90 leading-relaxed">
-                        {item.descEn}
-                      </p>
-                    </div>
-                  </article>
+                    <ol className={`space-y-3 ${block.isKannada ? "font-kannada" : ""}`}>
+                      {block.points.map((pt) => (
+                        <li key={pt.num} className="flex items-start gap-2.5">
+                          <span
+                            className={`mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold shrink-0 ${block.numBadgeClass}`}
+                          >
+                            {pt.num}
+                          </span>
+                          <div className="space-y-0.5">
+                            <p className="text-sm font-bold text-[#991B1B]">{pt.title}</p>
+                            <p className={`text-xs sm:text-sm leading-relaxed ${block.detailClass}`}>
+                              {pt.detail}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 ))}
               </div>
 
