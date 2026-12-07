@@ -49,11 +49,10 @@ export function FloatingWhatsAppCta({
         </a>
       )}
 
-      {/* Mobile Sticky Booking & WhatsApp Action Bar */}
-      <div
-        role="region"
-        aria-label="Quick booking actions"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#CBD5CE] bg-[#FFFFFF]/95 backdrop-blur-md px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(27,46,43,0.1)]"
+      {/* Mobile Sticky Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile bottom quick actions"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[#3E6B48]/50 bg-[#1B2E2B]/96 backdrop-blur-md px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(19,34,31,0.25)]"
       >
         <div className="mx-auto flex max-w-lg items-center gap-2.5">
           {primaryAction.isAnchor ? (
@@ -80,14 +79,14 @@ export function FloatingWhatsAppCta({
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Enquire via WhatsApp"
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#3E6B48] bg-[#FFFFFF] px-4 py-2.5 text-sm font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] transition-colors shrink-0"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#CBD5CE]/35 bg-[#3E6B48] px-4 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#2F5438] transition-colors shrink-0"
             >
               <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>WhatsApp</span>
             </a>
           )}
         </div>
-      </div>
+      </nav>
     </>
   );
 }

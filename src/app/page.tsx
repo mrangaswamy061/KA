@@ -209,15 +209,15 @@ export default async function HomePage() {
       >
         <Image
           src={settings.hero_image_url || "/images/hero-western-ghats.jpg"}
-          alt="Western Ghats mountain ridges at sunrise"
+          alt="Trekkers overlooking lush green Western Ghats mountain ridges"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center"
+          className="object-cover object-[50%_30%]"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#1B2E2B]/95 via-[#1B2E2B]/60 to-[#1B2E2B]/35"
+          className="absolute inset-0 bg-gradient-to-t from-[#1B2E2B]/95 via-[#1B2E2B]/55 to-[#1B2E2B]/25"
         />
 
         <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6 animate-editorial-in">
@@ -436,13 +436,13 @@ export default async function HomePage() {
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-5">
-              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-[#CBD5CE] bg-[#CBD5CE]/30 shadow-sm">
+              <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#CBD5CE] bg-[#CBD5CE]/30 shadow-sm">
                 <Image
                   src={settings.intro_image_url || "/images/intro-trail.jpg"}
-                  alt="Trekkers walking through a misty Western Ghats forest trail"
+                  alt="Trekkers watching golden sunrise over misty Western Ghats mountain ridges"
                   fill
                   sizes="(max-width: 1024px) 100vw, 42vw"
-                  className="object-cover"
+                  className="object-cover object-center"
                 />
               </div>
             </div>

@@ -9,7 +9,7 @@ export function SiteFooter({ settings }: { settings: WebsiteSettings }) {
   });
 
   return (
-    <footer className="bg-[#1B2E2B] text-[#F4F5F2] border-t border-[#3E6B48]/40">
+    <footer className="bg-[#13221F] text-[#F4F5F2] border-t border-[#3E6B48]/45">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-16 pb-24 md:pb-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
