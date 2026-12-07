@@ -34,6 +34,7 @@ import {
 } from "@/lib/utils/format";
 import {
   EVENT_CATEGORY_LABELS,
+  getEventCoverImageUrl,
   getNextWeekendRange,
   pickUpcomingWeekendEvents,
 } from "@/lib/events/weekend";
@@ -1938,36 +1939,46 @@ export function AdminDashboardClient({
                     return (
                       <div
                         key={ev.id}
-                        className="rounded-lg border border-[#E9E9E2] bg-[#F6F4ED]/50 p-4 space-y-2"
+                        className="rounded-lg border border-[#E9E9E2] bg-[#F6F4ED]/50 overflow-hidden flex flex-col"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8C735A]">
-                            Slot {slotIdx + 1} • {EVENT_CATEGORY_LABELS[ev.category]}
-                          </span>
-                          <span className="text-[11px] text-[#244B3C] font-medium">
-                            {formatEventDate(ev.start_date, ev.end_date)}
-                          </span>
-                        </div>
-                        <p className="font-editorial text-base font-semibold text-[#18372D]">
-                          {ev.title}
-                        </p>
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                          <span className="text-xs text-[#262B27]/75">
-                            {formatINR(ev.price)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingEventId(ev.id);
-                              setEditingEvent(eventRecordToDraft(ev));
-                              setEditingHeroSlot(true);
-                              setActiveTab("events");
-                            }}
-                            className="inline-flex items-center gap-1 rounded border border-[#E9E9E2] bg-[#FFFDF8] px-2.5 py-1 text-xs font-semibold text-[#244B3C] hover:border-[#244B3C]"
-                          >
-                            <Pencil className="h-3 w-3" aria-hidden="true" />
-                            Edit
-                          </button>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={getEventCoverImageUrl(ev.category, ev.cover_image_url)}
+                          alt={ev.cover_image_alt || ev.title}
+                          className="h-24 w-full object-cover border-b border-[#E9E9E2]"
+                        />
+                        <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8C735A]">
+                                Slot {slotIdx + 1} • {EVENT_CATEGORY_LABELS[ev.category]}
+                              </span>
+                              <span className="text-[11px] text-[#244B3C] font-medium">
+                                {formatEventDate(ev.start_date, ev.end_date)}
+                              </span>
+                            </div>
+                            <p className="font-editorial text-base font-semibold text-[#18372D]">
+                              {ev.title}
+                            </p>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <span className="text-xs text-[#262B27]/75">
+                              {formatINR(ev.price)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingEventId(ev.id);
+                                setEditingEvent(eventRecordToDraft(ev));
+                                setEditingHeroSlot(true);
+                                setActiveTab("events");
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-[#E9E9E2] bg-[#FFFDF8] px-2.5 py-1 text-xs font-semibold text-[#244B3C] hover:border-[#244B3C]"
+                            >
+                              <Pencil className="h-3 w-3" aria-hidden="true" />
+                              Edit
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -2229,49 +2240,57 @@ export function AdminDashboardClient({
                     return (
                       <div
                         key={`hero-slot-${ev.id}`}
-                        className="rounded-lg border border-[#E9E9E2] bg-[#F6F4ED]/50 p-4 flex flex-col justify-between gap-3"
+                        className="rounded-lg border border-[#E9E9E2] bg-[#F6F4ED]/50 overflow-hidden flex flex-col justify-between"
                       >
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8C735A]">
-                              Slot {slotIdx + 1} • {EVENT_CATEGORY_LABELS[ev.category]}
-                            </span>
-                            <span className="rounded bg-[#244B3C]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#244B3C]">
-                              {ev.status.replace(/_/g, " ")}
-                            </span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={getEventCoverImageUrl(ev.category, ev.cover_image_url)}
+                          alt={ev.cover_image_alt || ev.title}
+                          className="h-24 w-full object-cover border-b border-[#E9E9E2]"
+                        />
+                        <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8C735A]">
+                                Slot {slotIdx + 1} • {EVENT_CATEGORY_LABELS[ev.category]}
+                              </span>
+                              <span className="rounded bg-[#244B3C]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#244B3C]">
+                                {ev.status.replace(/_/g, " ")}
+                              </span>
+                            </div>
+                            <h3 className="font-editorial text-base font-semibold text-[#18372D]">
+                              {ev.title}
+                            </h3>
+                            <p className="text-xs text-[#262B27]/75">
+                              {formatEventDate(ev.start_date, ev.end_date)} • {ev.location}
+                            </p>
                           </div>
-                          <h3 className="font-editorial text-base font-semibold text-[#18372D]">
-                            {ev.title}
-                          </h3>
-                          <p className="text-xs text-[#262B27]/75">
-                            {formatEventDate(ev.start_date, ev.end_date)} • {ev.location}
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E9E9E2]">
-                          <span className="text-xs font-semibold text-[#18372D]">
-                            {formatINR(ev.price)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => startEditingEvent(ev, true)}
-                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                              isHeroEditing
-                                ? "border-[#244B3C] bg-[#244B3C] text-[#FFFDF8]"
-                                : "border-[#E9E9E2] bg-[#FFFDF8] text-[#244B3C] hover:border-[#244B3C]"
-                            }`}
-                          >
-                            {isHeroEditing ? (
-                              <>
-                                <X className="h-3 w-3" aria-hidden="true" />
-                                Close
-                              </>
-                            ) : (
-                              <>
-                                <Pencil className="h-3 w-3" aria-hidden="true" />
-                                Edit
-                              </>
-                            )}
-                          </button>
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E9E9E2]">
+                            <span className="text-xs font-semibold text-[#18372D]">
+                              {formatINR(ev.price)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => startEditingEvent(ev, true)}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                isHeroEditing
+                                  ? "border-[#244B3C] bg-[#244B3C] text-[#FFFDF8]"
+                                  : "border-[#E9E9E2] bg-[#FFFDF8] text-[#244B3C] hover:border-[#244B3C]"
+                              }`}
+                            >
+                              {isHeroEditing ? (
+                                <>
+                                  <X className="h-3 w-3" aria-hidden="true" />
+                                  Close
+                                </>
+                              ) : (
+                                <>
+                                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                                  Edit
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );

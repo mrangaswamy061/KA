@@ -18,6 +18,7 @@ import {
 import { EventCalendar } from "@/components/calendar/EventCalendar";
 import {
   EVENT_CATEGORY_LABELS,
+  getEventCoverImageUrl,
   pickUpcomingWeekendEvents,
 } from "@/lib/events/weekend";
 import {
@@ -129,7 +130,7 @@ export default async function HomePage() {
       {/* SECTION 01 — HERO */}
       <section
         data-home-hero="true"
-        className="relative min-h-[82vh] flex items-end pb-16 sm:pb-24 pt-24 sm:pt-28 overflow-hidden bg-[#18372D]"
+        className="relative min-h-[82vh] flex items-end pb-16 sm:pb-24 pt-20 sm:pt-24 overflow-hidden bg-[#18372D]"
       >
         <Image
           src={settings.hero_image_url || "/images/hero-western-ghats.jpg"}
@@ -144,29 +145,29 @@ export default async function HomePage() {
           className="absolute inset-0 bg-gradient-to-t from-[#18372D]/95 via-[#18372D]/55 to-[#18372D]/35"
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-7">
-          <div className="max-w-3xl space-y-4 sm:space-y-5 text-[#FFFDF8]">
+        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5">
+          <div className="max-w-3xl space-y-3.5 text-[#FFFDF8]">
             <p className="inline-flex items-center gap-2 rounded-full border border-[#FFFDF8]/30 bg-[#18372D]/50 px-3.5 py-1 text-xs font-medium uppercase tracking-[0.2em] text-[#F6F4ED]">
               <MapPin className="h-3.5 w-3.5 text-[#A8B8A0]" aria-hidden="true" />
               {settings.office_location}
             </p>
-            <h1 className="font-editorial text-4xl sm:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.05]">
+            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.05]">
               {settings.hero_title}
             </h1>
-            <p className="text-base sm:text-lg text-[#F6F4ED]/90 max-w-2xl leading-relaxed">
+            <p className="text-sm sm:text-base text-[#F6F4ED]/90 max-w-2xl leading-relaxed">
               {settings.hero_subtitle}
             </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <a
                 href="#adventure-categories"
-                className="inline-flex items-center gap-2 rounded-md bg-[#FFFDF8] px-6 py-3.5 text-sm font-semibold text-[#18372D] hover:bg-[#F6F4ED] transition-colors"
+                className="inline-flex items-center gap-2 rounded-md bg-[#FFFDF8] px-5 py-2.5 text-sm font-semibold text-[#18372D] hover:bg-[#F6F4ED] transition-colors"
               >
                 EXPLORE ADVENTURES
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
                 href="#upcoming-calendar"
-                className="inline-flex items-center gap-2 rounded-md border border-[#FFFDF8]/60 bg-transparent px-6 py-3.5 text-sm font-semibold text-[#FFFDF8] hover:bg-[#FFFDF8]/10 transition-colors"
+                className="inline-flex items-center gap-2 rounded-md border border-[#FFFDF8]/60 bg-transparent px-5 py-2.5 text-sm font-semibold text-[#FFFDF8] hover:bg-[#FFFDF8]/10 transition-colors"
               >
                 UPCOMING EVENTS
               </a>
@@ -175,7 +176,7 @@ export default async function HomePage() {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-md border border-[#A8B8A0]/70 bg-[#244B3C]/80 px-6 py-3.5 text-sm font-semibold text-[#FFFDF8] hover:bg-[#244B3C] transition-colors"
+                  className="inline-flex items-center gap-2 rounded-md border border-[#A8B8A0]/70 bg-[#244B3C]/80 px-5 py-2.5 text-sm font-semibold text-[#FFFDF8] hover:bg-[#244B3C] transition-colors"
                 >
                   <MessageCircle className="h-4 w-4 text-[#A8B8A0]" aria-hidden="true" />
                   WHATSAPP US
@@ -185,7 +186,7 @@ export default async function HomePage() {
           </div>
 
           {/* 3 Upcoming Weekend Events right below Hero Title */}
-          <div className="pt-5 border-t border-[#FFFDF8]/20 space-y-3">
+          <div className="pt-4 border-t border-[#FFFDF8]/20 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#A8B8A0] inline-flex items-center gap-2">
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
@@ -206,26 +207,37 @@ export default async function HomePage() {
                   return (
                     <div
                       key={`weekend-slot-${idx}`}
-                      className="rounded-xl border border-[#FFFDF8]/20 bg-[#18372D]/75 backdrop-blur-md p-4 flex flex-col justify-between gap-3 text-[#FFFDF8]"
+                      className="rounded-xl overflow-hidden border border-[#FFFDF8]/20 bg-[#18372D]/80 backdrop-blur-md flex flex-col text-[#FFFDF8]"
                     >
-                      <div className="space-y-2">
-                        <span className="inline-flex items-center rounded-full bg-[#FFFDF8]/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#A8B8A0]">
+                      <div className="relative h-28 w-full bg-[#244B3C]">
+                        <Image
+                          src="/images/hero-western-ghats.jpg"
+                          alt={`Upcoming weekend departure slot ${idx + 1}`}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                          className="object-cover opacity-80"
+                        />
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-full bg-[#18372D]/85 border border-[#A8B8A0]/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#A8B8A0]">
                           Weekend Slot {idx + 1}
                         </span>
-                        <h2 className="font-editorial text-xl font-semibold text-[#FFFDF8]">
-                          New Weekend Batch Coming Soon
-                        </h2>
-                        <p className="text-xs text-[#F6F4ED]/75 leading-relaxed">
-                          We publish guided Western Ghats weekend departures regularly. Contact us for upcoming trail seats.
-                        </p>
                       </div>
-                      <Link
-                        href="/contact"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A8B8A0] hover:text-[#FFFDF8]"
-                      >
-                        Enquire for Weekend Dates
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
+                      <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                        <div className="space-y-1">
+                          <h2 className="font-editorial text-lg font-semibold text-[#FFFDF8] leading-snug">
+                            New Weekend Batch Coming Soon
+                          </h2>
+                          <p className="text-xs text-[#F6F4ED]/75 line-clamp-2">
+                            Guided Western Ghats weekend departures are published regularly.
+                          </p>
+                        </div>
+                        <Link
+                          href="/contact"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A8B8A0] hover:text-[#FFFDF8] pt-1"
+                        >
+                          Enquire for Weekend Dates
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
                     </div>
                   );
                 }
@@ -234,44 +246,54 @@ export default async function HomePage() {
                   ev.category === "volunteer"
                     ? `/volunteers/${ev.slug}`
                     : `/events/${ev.slug}`;
+                const coverUrl = getEventCoverImageUrl(ev.category, ev.cover_image_url);
                 return (
                   <article
                     key={ev.id}
-                    className="rounded-xl border border-[#FFFDF8]/20 bg-[#18372D]/80 backdrop-blur-md p-4 flex flex-col justify-between gap-3 text-[#FFFDF8] hover:border-[#A8B8A0] transition-colors"
+                    className="group rounded-xl overflow-hidden border border-[#FFFDF8]/20 bg-[#18372D]/85 backdrop-blur-md flex flex-col text-[#FFFDF8] hover:border-[#A8B8A0] transition-colors"
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center rounded-full bg-[#244B3C] border border-[#A8B8A0]/40 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#F6F4ED]">
-                          {EVENT_CATEGORY_LABELS[ev.category]}
-                        </span>
-                        <span className="text-xs font-medium text-[#A8B8A0]">
-                          {formatEventDate(ev.start_date, ev.end_date)}
-                        </span>
-                      </div>
-                      <h2 className="font-editorial text-xl font-semibold leading-snug text-[#FFFDF8]">
-                        {ev.title}
-                      </h2>
-                      <p className="text-xs text-[#F6F4ED]/80 flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-[#A8B8A0] shrink-0" aria-hidden="true" />
-                        <span className="truncate">{ev.location || "Western Ghats, Karnataka"}</span>
-                      </p>
-                      {ev.short_description && (
-                        <p className="text-xs text-[#F6F4ED]/75 line-clamp-2 leading-relaxed">
-                          {ev.short_description}
-                        </p>
-                      )}
-                    </div>
-                    <div className="pt-3 border-t border-[#FFFDF8]/15 flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-[#FFFDF8]">
-                        {formatINR(ev.price)}
+                    <Link href={href} className="relative h-28 w-full bg-[#244B3C] overflow-hidden block">
+                      <Image
+                        src={coverUrl}
+                        alt={ev.cover_image_alt || ev.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-[#18372D]/70 via-transparent to-transparent"
+                      />
+                      <span className="absolute top-2.5 left-2.5 inline-flex items-center rounded-full bg-[#18372D]/85 border border-[#A8B8A0]/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F6F4ED]">
+                        {EVENT_CATEGORY_LABELS[ev.category]}
                       </span>
-                      <Link
-                        href={href}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#FFFDF8] px-3 py-1.5 text-xs font-semibold text-[#18372D] hover:bg-[#F6F4ED] transition-colors"
-                      >
-                        {ev.status === "published" ? "Register" : "View Details"}
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
+                      <span className="absolute bottom-2 left-2.5 text-[11px] font-semibold text-[#FFFDF8]">
+                        {formatEventDate(ev.start_date, ev.end_date)}
+                      </span>
+                    </Link>
+
+                    <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                      <div className="space-y-1">
+                        <h2 className="font-editorial text-lg font-semibold leading-snug text-[#FFFDF8] line-clamp-1">
+                          {ev.title}
+                        </h2>
+                        <p className="text-xs text-[#F6F4ED]/80 flex items-center gap-1">
+                          <MapPin className="h-3 w-3 text-[#A8B8A0] shrink-0" aria-hidden="true" />
+                          <span className="truncate">{ev.location || "Western Ghats, Karnataka"}</span>
+                        </p>
+                      </div>
+                      <div className="pt-2 border-t border-[#FFFDF8]/15 flex items-center justify-between gap-3">
+                        <span className="text-sm font-semibold text-[#FFFDF8]">
+                          {formatINR(ev.price)}
+                        </span>
+                        <Link
+                          href={href}
+                          className="inline-flex items-center gap-1 rounded-md bg-[#FFFDF8] px-3 py-1.5 text-xs font-semibold text-[#18372D] hover:bg-[#F6F4ED] transition-colors"
+                        >
+                          {ev.status === "published" ? "Register" : "View Details"}
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
                     </div>
                   </article>
                 );

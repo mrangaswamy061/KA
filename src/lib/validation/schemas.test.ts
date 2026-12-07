@@ -29,6 +29,7 @@ import {
   verifyLocalSessionToken,
 } from "../auth/local-token.ts";
 import {
+  getEventCoverImageUrl,
   getNextWeekendRange,
   isWeekendEvent,
   pickUpcomingWeekendEvents,
@@ -271,6 +272,11 @@ test("weekend event helpers prioritize upcoming published weekend events", () =>
   assert.deepEqual(
     picked.map((ev) => ev.id),
     ["wk1", "wk2", "wk3"]
+  );
+  assert.equal(getEventCoverImageUrl("camping", null), "/images/category-camping.jpg");
+  assert.equal(
+    getEventCoverImageUrl("camping", "https://example.com/custom.jpg"),
+    "https://example.com/custom.jpg"
   );
 });
 

@@ -15,6 +15,26 @@ export const EVENT_CATEGORY_LABELS: Record<EventCategory, string> = {
   special: "Special Event",
 };
 
+const EVENT_COVER_FALLBACKS: Record<EventCategory, string> = {
+  trek: "/images/category-treks.jpg",
+  trip: "/images/category-trips.jpg",
+  camping: "/images/category-camping.jpg",
+  kids: "/images/category-kids.jpg",
+  volunteer: "/images/volunteer-cleanup.jpg",
+  special: "/images/hero-western-ghats.jpg",
+};
+
+/**
+ * Resolves the cover image URL for an event, falling back to its category artwork.
+ */
+export function getEventCoverImageUrl(
+  category: EventCategory,
+  coverImageUrl?: string | null
+): string {
+  const trimmed = coverImageUrl?.trim();
+  return trimmed || EVENT_COVER_FALLBACKS[category] || "/images/category-treks.jpg";
+}
+
 function parseUtcDate(dateStr: string | null | undefined): Date | null {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
   const parsed = new Date(`${dateStr}T00:00:00Z`);
