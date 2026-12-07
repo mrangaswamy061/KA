@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedStaffProfile } from "@/lib/services/admin-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getWebsiteSettings } from "@/lib/services/public-data";
+import { attachEventBookingCounts } from "@/lib/services/event-enrichment";
 import { readLocalDb } from "@/lib/db/local-store";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import type {
@@ -36,11 +37,13 @@ export default async function AdminDashboardPage() {
         event: eventById.get(r.event_id),
       }));
 
+    const initialEventsWithCounts = await attachEventBookingCounts(db.events);
+
     return (
       <AdminDashboardClient
         profile={profile}
         initialAdventures={db.adventures}
-        initialEvents={db.events}
+        initialEvents={initialEventsWithCounts}
         initialLeaders={db.trek_leaders}
         initialRegistrations={regsWithEvent}
         initialVolunteerRegistrations={volRegsWithEvent}
@@ -80,11 +83,15 @@ export default async function AdminDashboardPage() {
     getWebsiteSettings(),
   ]);
 
+  const eventsWithCounts = await attachEventBookingCounts(
+    (events as EventRecord[]) || []
+  );
+
   return (
     <AdminDashboardClient
       profile={profile}
       initialAdventures={(adventures as Adventure[]) || []}
-      initialEvents={(events as EventRecord[]) || []}
+      initialEvents={eventsWithCounts}
       initialLeaders={(trekLeaders as TrekLeader[]) || []}
       initialRegistrations={(registrations as Registration[]) || []}
       initialVolunteerRegistrations={

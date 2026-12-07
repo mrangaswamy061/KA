@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import {
   getAuthenticatedStaffProfile,
   hasSupabaseConfigMismatch,
@@ -90,6 +91,7 @@ export async function PATCH(request: Request) {
     }
     list[idx].updated_at = new Date().toISOString();
     writeLocalDb(db);
+    revalidatePublicContent();
     return NextResponse.json({ item: list[idx] });
   }
 
@@ -111,5 +113,6 @@ export async function PATCH(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  revalidatePublicContent();
   return NextResponse.json({ item: data });
 }

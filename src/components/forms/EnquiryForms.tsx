@@ -40,13 +40,13 @@ export function ContactEnquiryForm() {
     return (
       <div
         role="status"
-        className="rounded-xl bg-[#FFFDF8] border border-[#244B3C]/30 p-8 space-y-3"
+        className="rounded-xl bg-[#FFFFFF] border border-[#3E6B48]/40 p-8 space-y-3"
       >
-        <CheckCircle2 className="h-7 w-7 text-[#244B3C]" aria-hidden="true" />
-        <h3 className="font-editorial text-2xl font-semibold text-[#18372D]">
+        <CheckCircle2 className="h-7 w-7 text-[#3E6B48]" aria-hidden="true" />
+        <h3 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
           Message Sent
         </h3>
-        <p className="text-sm text-[#262B27]/80">
+        <p className="text-sm text-[#1E2421]/80">
           Thank you for reaching out to Kaggadu Adventures. Our team will get back to you soon.
         </p>
       </div>
@@ -56,10 +56,10 @@ export function ContactEnquiryForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 sm:p-8 space-y-5"
+      className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-8 space-y-5"
       noValidate
     >
-      <h2 className="font-editorial text-2xl font-semibold text-[#18372D]">
+      <h2 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
         Send an Enquiry
       </h2>
 
@@ -75,7 +75,7 @@ export function ContactEnquiryForm() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
-          <label htmlFor="contact-name" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="contact-name" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Full Name <span className="text-red-600">*</span>
           </label>
           <input
@@ -84,11 +84,11 @@ export function ContactEnquiryForm() {
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
         <div>
-          <label htmlFor="contact-email" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="contact-email" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Email <span className="text-red-600">*</span>
           </label>
           <input
@@ -97,11 +97,11 @@ export function ContactEnquiryForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
         <div>
-          <label htmlFor="contact-mobile" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="contact-mobile" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Mobile Number <span className="text-red-600">*</span>
           </label>
           <input
@@ -110,11 +110,11 @@ export function ContactEnquiryForm() {
             required
             value={mobile}
             onChange={(e) => setMobile(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="contact-subject" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="contact-subject" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Subject <span className="text-red-600">*</span>
           </label>
           <input
@@ -123,11 +123,11 @@ export function ContactEnquiryForm() {
             required
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="contact-message" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="contact-message" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Message <span className="text-red-600">*</span>
           </label>
           <textarea
@@ -136,7 +136,7 @@ export function ContactEnquiryForm() {
             required
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
       </div>
@@ -144,7 +144,7 @@ export function ContactEnquiryForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex items-center justify-center gap-2 rounded-md bg-[#244B3C] px-6 py-3 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-60 transition-colors"
+        className="inline-flex items-center justify-center gap-2 rounded-md bg-[#D96B27] px-6 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-60 transition-colors"
       >
         {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         Submit Enquiry
@@ -198,13 +198,13 @@ export function CollaborationEnquiryForm() {
     return (
       <div
         role="status"
-        className="rounded-xl bg-[#FFFDF8] border border-[#244B3C]/30 p-8 space-y-3"
+        className="rounded-xl bg-[#FFFFFF] border border-[#3E6B48]/40 p-8 space-y-3"
       >
-        <CheckCircle2 className="h-7 w-7 text-[#244B3C]" aria-hidden="true" />
-        <h3 className="font-editorial text-2xl font-semibold text-[#18372D]">
+        <CheckCircle2 className="h-7 w-7 text-[#3E6B48]" aria-hidden="true" />
+        <h3 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
           Collaboration Proposal Submitted
         </h3>
-        <p className="text-sm text-[#262B27]/80">
+        <p className="text-sm text-[#1E2421]/80">
           Thank you for reaching out on behalf of <strong>{organisation}</strong>. Our partnerships team will review your message and respond shortly.
         </p>
       </div>
@@ -214,10 +214,10 @@ export function CollaborationEnquiryForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 sm:p-8 space-y-5"
+      className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-8 space-y-5"
       noValidate
     >
-      <h2 className="font-editorial text-2xl font-semibold text-[#18372D]">
+      <h2 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
         Organisation Enquiry Form
       </h2>
 
@@ -233,7 +233,7 @@ export function CollaborationEnquiryForm() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="collab-name" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="collab-name" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Your Name <span className="text-red-600">*</span>
           </label>
           <input
@@ -242,11 +242,11 @@ export function CollaborationEnquiryForm() {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
         <div>
-          <label htmlFor="collab-org" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="collab-org" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Organisation / Institution <span className="text-red-600">*</span>
           </label>
           <input
@@ -255,11 +255,11 @@ export function CollaborationEnquiryForm() {
             required
             value={organisation}
             onChange={(e) => setOrganisation(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
         <div>
-          <label htmlFor="collab-email" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="collab-email" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Email <span className="text-red-600">*</span>
           </label>
           <input
@@ -268,11 +268,11 @@ export function CollaborationEnquiryForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
         <div>
-          <label htmlFor="collab-mobile" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="collab-mobile" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Mobile Number <span className="text-red-600">*</span>
           </label>
           <input
@@ -281,18 +281,18 @@ export function CollaborationEnquiryForm() {
             required
             value={mobile}
             onChange={(e) => setMobile(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="collab-type" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="collab-type" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Collaboration Type <span className="text-red-600">*</span>
           </label>
           <select
             id="collab-type"
             value={collaborationType}
             onChange={(e) => setCollaborationType(e.target.value)}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           >
             <option value="Corporate Outdoor Retreat">Corporate Outdoor Retreat</option>
             <option value="School / College Nature Program">School / College Nature Program</option>
@@ -302,7 +302,7 @@ export function CollaborationEnquiryForm() {
           </select>
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="collab-message" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="collab-message" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Message <span className="text-red-600">*</span>
           </label>
           <textarea
@@ -312,7 +312,7 @@ export function CollaborationEnquiryForm() {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Share group size, preferred dates, and collaboration goals..."
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
       </div>
@@ -320,7 +320,7 @@ export function CollaborationEnquiryForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex items-center justify-center gap-2 rounded-md bg-[#244B3C] px-6 py-3 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-60 transition-colors"
+        className="inline-flex items-center justify-center gap-2 rounded-md bg-[#D96B27] px-6 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-60 transition-colors"
       >
         {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         Submit Partnership Enquiry

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { hasSupabaseConfigMismatch } from "@/lib/services/admin-auth";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
@@ -105,6 +106,7 @@ export async function POST(request: Request) {
         updated_at: now,
       });
       writeLocalDb(db);
+      revalidatePublicContent();
 
       const safeName = escapeHtml(input.fullName);
       const safeTitle = escapeHtml(event.title);
@@ -221,6 +223,8 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    revalidatePublicContent();
 
     const safeName = escapeHtml(input.fullName);
     const safeTitle = escapeHtml(event.title);

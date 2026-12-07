@@ -138,35 +138,35 @@ function AdminLoginForm() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F4ED] flex flex-col items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-[#F4F5F2] flex flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <Link href="/" className="inline-flex items-center gap-2.5 text-[#18372D]">
+          <Link href="/" className="inline-flex items-center gap-2.5 text-[#1B2E2B]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/kaggadu-logo.png"
               alt="Kaggadu Adventures"
-              className="h-11 w-11 rounded-full object-cover bg-white border border-[#E9E9E2] shadow-sm"
+              className="h-11 w-11 rounded-full object-cover bg-[#FFFFFF] border border-[#CBD5CE] shadow-sm"
             />
             <span className="font-editorial text-2xl font-semibold">
               Kaggadu Adventures
             </span>
           </Link>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#8C735A] font-semibold">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#3E6B48] font-semibold">
             Staff & Admin Portal
           </p>
         </div>
 
-        <div className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 sm:p-8 space-y-5">
-          <h1 className="font-editorial text-2xl font-semibold text-[#18372D]">
+        <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-8 space-y-5 shadow-xs">
+          <h1 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
             {mode === "login" ? "Sign In to Dashboard" : "Reset Password"}
           </h1>
 
-          <div className="rounded-md border border-[#A8B8A0] bg-[#A8B8A0]/15 px-4 py-3 text-xs text-[#18372D] flex items-start gap-2">
-            <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#244B3C]" aria-hidden="true" />
+          <div className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2] px-4 py-3 text-xs text-[#1B2E2B] flex items-start gap-2">
+            <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#3E6B48]" aria-hidden="true" />
             <div>
               <p className="font-semibold">Staff & Administrator Sign-In</p>
-              <p className="mt-0.5 text-[#262B27]/80">
+              <p className="mt-0.5 text-[#1E2421]/80">
                 Enter your assigned administrator ID or staff email and password to manage Kaggadu Adventures.
               </p>
             </div>
@@ -185,9 +185,9 @@ function AdminLoginForm() {
           {notice && (
             <div
               role="status"
-              className="rounded-md border border-[#244B3C]/30 bg-[#A8B8A0]/20 px-4 py-3 text-sm text-[#18372D] flex items-start gap-2"
+              className="rounded-md border border-[#3E6B48]/40 bg-[#3E6B48]/10 px-4 py-3 text-sm text-[#1B2E2B] flex items-start gap-2"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[#3E6B48]" aria-hidden="true" />
               <span>{notice}</span>
             </div>
           )}
@@ -197,7 +197,7 @@ function AdminLoginForm() {
             className="space-y-4"
           >
             <div>
-              <label htmlFor="admin-email" className="block text-sm font-medium text-[#18372D] mb-1">
+              <label htmlFor="admin-email" className="block text-sm font-medium text-[#1B2E2B] mb-1">
                 Admin ID / Email
               </label>
               <input
@@ -208,13 +208,13 @@ function AdminLoginForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter Admin ID or email"
-                className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+                className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
               />
             </div>
 
             {mode === "login" && (
               <div>
-                <label htmlFor="admin-password" className="block text-sm font-medium text-[#18372D] mb-1">
+                <label htmlFor="admin-password" className="block text-sm font-medium text-[#1B2E2B] mb-1">
                   Password
                 </label>
                 <input
@@ -225,7 +225,7 @@ function AdminLoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+                  className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
                 />
               </div>
             )}
@@ -233,14 +233,14 @@ function AdminLoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#244B3C] px-5 py-3 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-60 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#D96B27] px-5 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-60 transition-colors"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {mode === "login" ? "Sign In" : "Send Reset Link"}
             </button>
           </form>
 
-          <div className="flex items-center justify-between pt-2 text-xs text-[#244B3C]">
+          <div className="flex items-center justify-between pt-2 text-xs text-[#3E6B48]">
             <button
               type="button"
               onClick={() => {
@@ -253,7 +253,7 @@ function AdminLoginForm() {
             >
               {mode === "login" ? "Forgot password?" : "Back to Sign In"}
             </button>
-            <Link href="/" className="text-[#8C735A] hover:underline">
+            <Link href="/" className="text-[#52615B] hover:underline">
               Return to Website
             </Link>
           </div>
@@ -265,7 +265,7 @@ function AdminLoginForm() {
 
 export default function AdminLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F6F4ED]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F4F5F2]" />}>
       <AdminLoginForm />
     </Suspense>
   );

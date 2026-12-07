@@ -5,6 +5,7 @@ import {
   getPublishedAdventures,
   getWebsiteSettings,
 } from "@/lib/services/public-data";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { AdventureDetailView } from "@/components/adventure-cards/AdventureDetailView";
 
 export const revalidate = 60;
@@ -23,11 +24,12 @@ export async function generateMetadata({
   const result = await getPublishedAdventureBySlug("trek", slug);
   if (!result) return { title: "Trek Not Found" };
 
-  return {
+  return buildPageMetadata({
     title: result.adventure.title,
-    description: result.adventure.short_description,
-    alternates: { canonical: `/treks/${slug}` },
-  };
+    description: result.adventure.short_description || result.adventure.description,
+    canonicalPath: `/treks/${slug}`,
+    imageUrl: result.adventure.cover_image_url || "/images/category-treks.jpg",
+  });
 }
 
 export default async function TrekDetailPage({

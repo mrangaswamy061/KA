@@ -5,6 +5,7 @@ import {
   getPublishedAdventures,
   getWebsiteSettings,
 } from "@/lib/services/public-data";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { AdventureDetailView } from "@/components/adventure-cards/AdventureDetailView";
 
 export const revalidate = 60;
@@ -23,11 +24,12 @@ export async function generateMetadata({
   const result = await getPublishedAdventureBySlug("camping", slug);
   if (!result) return { title: "Camping Not Found" };
 
-  return {
+  return buildPageMetadata({
     title: result.adventure.title,
-    description: result.adventure.short_description,
-    alternates: { canonical: `/camping/${slug}` },
-  };
+    description: result.adventure.short_description || result.adventure.description,
+    canonicalPath: `/camping/${slug}`,
+    imageUrl: result.adventure.cover_image_url || "/images/category-camping.jpg",
+  });
 }
 
 export default async function CampingDetailPage({

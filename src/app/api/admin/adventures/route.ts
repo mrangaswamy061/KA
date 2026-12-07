@@ -5,6 +5,7 @@ import {
   hasSupabaseConfigMismatch,
 } from "@/lib/services/admin-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { executeWithOptionalColumnFallback } from "@/lib/supabase/schema-fallback";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import { parseOptionalNumber, safeSlug } from "@/lib/utils/format";
 
@@ -23,6 +24,7 @@ const PATCH_NULLABLE_STRING_FIELDS = [
   "duration",
   "elevation",
   "age_requirement",
+  "fitness_requirements",
   "safety_guidelines",
   "facilities",
   "accommodation_info",
@@ -106,6 +108,7 @@ export async function POST(request: Request) {
       elevation: (body.elevation as string) || null,
       price,
       age_requirement: (body.age_requirement as string) || null,
+      fitness_requirements: (body.fitness_requirements as string) || null,
       highlights: Array.isArray(body.highlights) ? body.highlights : [],
       itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
       inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
@@ -137,40 +140,43 @@ export async function POST(request: Request) {
     ? `${baseSlug}-${Date.now().toString(36)}`
     : baseSlug;
 
-  const { data, error } = await supabase
-    .from("adventures")
-    .insert({
-      category: body.category || "trek",
-      title,
-      slug: finalSlug,
-      short_description: body.short_description || "",
-      description: body.description || "",
-      location: body.location || "",
-      difficulty: body.difficulty || null,
-      distance: body.distance || null,
-      duration: body.duration || null,
-      elevation: body.elevation || null,
-      price,
-      age_requirement: body.age_requirement || null,
-      highlights: Array.isArray(body.highlights) ? body.highlights : [],
-      itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
-      inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
-      exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
-      safety_guidelines: body.safety_guidelines || null,
-      facilities: body.facilities || null,
-      accommodation_info: body.accommodation_info || null,
-      travel_arrangements: body.travel_arrangements || null,
-      supervision_info: body.supervision_info || null,
-      cover_image_url: body.cover_image_url || null,
-      cover_image_alt: body.cover_image_alt || null,
-      is_published: Boolean(body.is_published),
-    })
-    .select("*")
-    .single();
+  const insertPayload: Record<string, unknown> = {
+    category: body.category || "trek",
+    title,
+    slug: finalSlug,
+    short_description: body.short_description || "",
+    description: body.description || "",
+    location: body.location || "",
+    difficulty: body.difficulty || null,
+    distance: body.distance || null,
+    duration: body.duration || null,
+    elevation: body.elevation || null,
+    price,
+    age_requirement: body.age_requirement || null,
+    fitness_requirements: body.fitness_requirements || null,
+    highlights: Array.isArray(body.highlights) ? body.highlights : [],
+    itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
+    inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
+    exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
+    safety_guidelines: body.safety_guidelines || null,
+    facilities: body.facilities || null,
+    accommodation_info: body.accommodation_info || null,
+    travel_arrangements: body.travel_arrangements || null,
+    supervision_info: body.supervision_info || null,
+    cover_image_url: body.cover_image_url || null,
+    cover_image_alt: body.cover_image_alt || null,
+    is_published: Boolean(body.is_published),
+  };
+
+  const { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
+    insertPayload,
+    async (safePayload) =>
+      supabase.from("adventures").insert(safePayload).select("*").single()
+  );
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   revalidatePublicContent();
-  return NextResponse.json({ item: data }, { status: 201 });
+  return NextResponse.json({ item: data, omittedColumns }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
@@ -258,16 +264,20 @@ export async function PATCH(request: Request) {
     }
   }
 
-  const { data, error } = await supabase
-    .from("adventures")
-    .update(updates)
-    .eq("id", body.id)
-    .select("*")
-    .single();
+  const { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
+    updates,
+    async (safeUpdates) =>
+      supabase
+        .from("adventures")
+        .update(safeUpdates)
+        .eq("id", body.id)
+        .select("*")
+        .single()
+  );
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   revalidatePublicContent();
-  return NextResponse.json({ item: data });
+  return NextResponse.json({ item: data, omittedColumns });
 }
 
 export async function DELETE(request: Request) {

@@ -2,6 +2,11 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { PUBLIC_DATA_CACHE_TAG } from "@/lib/cache/revalidate";
 import { readLocalDb } from "@/lib/db/local-store";
+import { filterUpcomingEvents } from "@/lib/events/weekend";
+import {
+  attachEventBookingCounts,
+  hydrateEventsWithBookingDetails,
+} from "@/lib/services/event-enrichment";
 import { createPublicSupabaseClient } from "@/lib/supabase/server";
 import { getIstTodayDateString } from "@/lib/utils/format";
 import type {
@@ -101,7 +106,7 @@ const fetchCachedAdventureBySlug = unstable_cache(
 
     if (error || !adventure) return null;
 
-    const [{ data: gallery }, { data: upcomingEvents }] = await Promise.all([
+    const [{ data: gallery }, { data: rawEvents }] = await Promise.all([
       supabase
         .from("event_images")
         .select("*")
@@ -115,10 +120,14 @@ const fetchCachedAdventureBySlug = unstable_cache(
         .order("start_date", { ascending: true }),
     ]);
 
+    const upcomingEvents = await attachEventBookingCounts(
+      (rawEvents as EventRecord[]) || []
+    );
+
     return {
       adventure: adventure as Adventure,
       gallery: (gallery as EventImage[]) || [],
-      upcomingEvents: (upcomingEvents as EventRecord[]) || [],
+      upcomingEvents,
     };
   },
   ["public-adventure-by-slug"],
@@ -126,11 +135,7 @@ const fetchCachedAdventureBySlug = unstable_cache(
 );
 
 const fetchCachedEvents = unstable_cache(
-  async (
-    category: string,
-    upcomingFromDate: string,
-    limit: number
-  ): Promise<EventRecord[]> => {
+  async (category: string): Promise<EventRecord[]> => {
     const supabase = createPublicSupabaseClient();
     if (!supabase) return [];
 
@@ -143,16 +148,10 @@ const fetchCachedEvents = unstable_cache(
     if (category) {
       query = query.eq("category", category);
     }
-    if (upcomingFromDate) {
-      query = query.gte("start_date", upcomingFromDate);
-    }
-    if (limit > 0) {
-      query = query.limit(limit);
-    }
 
     const { data, error } = await query;
     if (error || !data) return [];
-    return data as EventRecord[];
+    return hydrateEventsWithBookingDetails(data as EventRecord[]);
   },
   ["public-events"],
   { tags: [PUBLIC_DATA_CACHE_TAG], revalidate: PUBLIC_CACHE_REVALIDATE_SECONDS }
@@ -174,14 +173,17 @@ const fetchCachedEventBySlug = unstable_cache(
 
     if (error || !event) return null;
 
-    const { data: gallery } = await supabase
-      .from("event_images")
-      .select("*")
-      .eq("event_id", event.id)
-      .order("sort_order", { ascending: true });
+    const [{ data: gallery }, hydratedList] = await Promise.all([
+      supabase
+        .from("event_images")
+        .select("*")
+        .eq("event_id", event.id)
+        .order("sort_order", { ascending: true }),
+      hydrateEventsWithBookingDetails([event as EventRecord]),
+    ]);
 
     return {
-      event: event as EventRecord,
+      event: hydratedList[0] ?? (event as EventRecord),
       gallery: (gallery as EventImage[]) || [],
     };
   },
@@ -252,6 +254,7 @@ export const getPublishedAdventureBySlug = cache(
     gallery: EventImage[];
     upcomingEvents: EventRecord[];
   } | null> => {
+    const today = getIstTodayDateString();
     if (!createPublicSupabaseClient()) {
       const db = readLocalDb();
       const adventure = db.adventures.find(
@@ -261,41 +264,48 @@ export const getPublishedAdventureBySlug = cache(
       const gallery = db.event_images
         .filter((i) => i.adventure_id === adventure.id)
         .sort((a, b) => a.sort_order - b.sort_order);
-      const upcomingEvents = db.events
-        .filter(
-          (e) =>
-            e.adventure_id === adventure.id &&
-            PUBLIC_EVENT_STATUSES.includes(e.status)
-        )
-        .sort((a, b) => a.start_date.localeCompare(b.start_date));
+      const rawEvents = db.events.filter(
+        (e) =>
+          e.adventure_id === adventure.id &&
+          PUBLIC_EVENT_STATUSES.includes(e.status)
+      );
+      const upcomingEvents = await attachEventBookingCounts(
+        filterUpcomingEvents(rawEvents, today)
+      );
       return { adventure, gallery, upcomingEvents };
     }
 
-    return fetchCachedAdventureBySlug(category, slug);
+    const res = await fetchCachedAdventureBySlug(category, slug);
+    if (!res) return null;
+    return {
+      ...res,
+      upcomingEvents: filterUpcomingEvents(res.upcomingEvents, today),
+    };
   }
 );
 
 const getPublishedEventsByKey = cache(
   async (
     category: string,
-    upcomingFromDate: string,
+    upcomingOnly: boolean,
     limit: number
   ): Promise<EventRecord[]> => {
+    let items: EventRecord[];
     if (!createPublicSupabaseClient()) {
-      let items = readLocalDb().events.filter((e) =>
+      const raw = readLocalDb().events.filter((e) =>
         PUBLIC_EVENT_STATUSES.includes(e.status)
       );
-      if (category) {
-        items = items.filter((e) => e.category === category);
-      }
-      if (upcomingFromDate) {
-        items = items.filter((e) => e.start_date >= upcomingFromDate);
-      }
+      const byCategory = category ? raw.filter((e) => e.category === category) : raw;
+      items = await hydrateEventsWithBookingDetails(byCategory);
       items.sort((a, b) => a.start_date.localeCompare(b.start_date));
-      return limit > 0 ? items.slice(0, limit) : items;
+    } else {
+      items = await fetchCachedEvents(category);
     }
 
-    return fetchCachedEvents(category, upcomingFromDate, limit);
+    const filtered = upcomingOnly
+      ? filterUpcomingEvents(items, getIstTodayDateString())
+      : items;
+    return limit > 0 ? filtered.slice(0, limit) : filtered;
   }
 );
 
@@ -306,7 +316,7 @@ export async function getPublishedEvents(options?: {
 }): Promise<EventRecord[]> {
   return getPublishedEventsByKey(
     options?.category ?? "",
-    options?.upcomingOnly ? getIstTodayDateString() : "",
+    Boolean(options?.upcomingOnly),
     options?.limit ?? 0
   );
 }
@@ -324,7 +334,8 @@ export const getPublishedEventBySlug = cache(
       const gallery = db.event_images
         .filter((i) => i.event_id === event.id)
         .sort((a, b) => a.sort_order - b.sort_order);
-      return { event, gallery };
+      const hydratedList = await hydrateEventsWithBookingDetails([event]);
+      return { event: hydratedList[0] ?? event, gallery };
     }
 
     return fetchCachedEventBySlug(slug);

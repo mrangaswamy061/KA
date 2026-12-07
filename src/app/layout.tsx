@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, Inter, Noto_Sans_Kannada } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import { getSiteBaseUrl } from "@/lib/seo/metadata";
 import { getWebsiteSettings } from "@/lib/services/public-data";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ConditionalFooter } from "@/components/layout/ConditionalFooter";
@@ -29,13 +30,7 @@ const notoKannada = Noto_Sans_Kannada({
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getWebsiteSettings();
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000");
+  const siteUrl = getSiteBaseUrl();
 
   return {
     metadataBase: new URL(siteUrl),
@@ -52,7 +47,13 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: settings.site_name,
       title: settings.seo_default_title,
       description: settings.seo_default_description,
-      images: settings.hero_image_url ? [settings.hero_image_url] : undefined,
+      images: [settings.hero_image_url || "/images/hero-western-ghats.jpg"],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: settings.seo_default_title,
+      description: settings.seo_default_description,
+      images: [settings.hero_image_url || "/images/hero-western-ghats.jpg"],
     },
   };
 }
@@ -72,7 +73,7 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       className={`${playfair.variable} ${inter.variable} ${notoKannada.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F6F4ED] text-[#262B27]">
+      <body className="min-h-full flex flex-col bg-[#F4F5F2] text-[#1E2421] overflow-x-clip">
         <NavigationProgress />
         {gaId && (
           <>

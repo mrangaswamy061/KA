@@ -4,7 +4,9 @@ import {
   getAuthenticatedStaffProfile,
   hasSupabaseConfigMismatch,
 } from "@/lib/services/admin-auth";
+import { attachEventBookingCounts } from "@/lib/services/event-enrichment";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { executeWithOptionalColumnFallback } from "@/lib/supabase/schema-fallback";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import {
   normalizeOptionalDeadline,
@@ -12,7 +14,7 @@ import {
   parseOptionalNumber,
   safeSlug,
 } from "@/lib/utils/format";
-import type { EventCategory, EventStatus } from "@/types/database";
+import type { EventCategory, EventRecord, EventStatus } from "@/types/database";
 
 const DIRECT_STRING_FIELDS = [
   "category",
@@ -35,6 +37,16 @@ const NULLABLE_FIELDS = [
   "registration_instructions",
   "cover_image_url",
   "cover_image_alt",
+  "difficulty",
+  "duration",
+  "fitness_requirements",
+] as const;
+
+const ARRAY_FIELDS = [
+  "highlights",
+  "itinerary",
+  "inclusions",
+  "exclusions",
 ] as const;
 
 export async function GET() {
@@ -49,9 +61,10 @@ export async function GET() {
 
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
-    return NextResponse.json({
-      items: readLocalDb().events.sort((a, b) => a.start_date.localeCompare(b.start_date)),
-    });
+    const items = await attachEventBookingCounts(
+      readLocalDb().events.sort((a, b) => a.start_date.localeCompare(b.start_date))
+    );
+    return NextResponse.json({ items });
   }
 
   const { data, error } = await supabase
@@ -60,7 +73,8 @@ export async function GET() {
     .order("start_date", { ascending: true });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ items: data || [] });
+  const items = await attachEventBookingCounts((data as EventRecord[]) || []);
+  return NextResponse.json({ items });
 }
 
 export async function POST(request: Request) {
@@ -134,6 +148,13 @@ export async function POST(request: Request) {
       registration_instructions: (body.registration_instructions as string) || null,
       cover_image_url: (body.cover_image_url as string) || null,
       cover_image_alt: (body.cover_image_alt as string) || null,
+      difficulty: (body.difficulty as string) || null,
+      duration: (body.duration as string) || null,
+      fitness_requirements: (body.fitness_requirements as string) || null,
+      highlights: Array.isArray(body.highlights) ? body.highlights : [],
+      itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
+      inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
+      exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
       created_at: now,
       updated_at: now,
     };
@@ -153,37 +174,46 @@ export async function POST(request: Request) {
     ? `${baseSlug}-${Date.now().toString(36)}`
     : baseSlug;
 
-  const { data, error } = await supabase
-    .from("events")
-    .insert({
-      adventure_id: body.adventure_id || null,
-      category: body.category || "trek",
-      title,
-      slug: finalSlug,
-      short_description: body.short_description || "",
-      description: body.description || "",
-      location: body.location || "",
-      map_url: body.map_url || null,
-      latitude,
-      longitude,
-      start_date: startDate,
-      end_date: body.end_date || null,
-      start_time: parsedStartTime.value,
-      end_time: parsedEndTime.value,
-      price,
-      max_participants: maxParticipants,
-      registration_deadline: normalizedDeadline,
-      status: body.status || "draft",
-      registration_instructions: body.registration_instructions || null,
-      cover_image_url: body.cover_image_url || null,
-      cover_image_alt: body.cover_image_alt || null,
-    })
-    .select("*")
-    .single();
+  const insertPayload: Record<string, unknown> = {
+    adventure_id: body.adventure_id || null,
+    category: body.category || "trek",
+    title,
+    slug: finalSlug,
+    short_description: body.short_description || "",
+    description: body.description || "",
+    location: body.location || "",
+    map_url: body.map_url || null,
+    latitude,
+    longitude,
+    start_date: startDate,
+    end_date: body.end_date || null,
+    start_time: parsedStartTime.value,
+    end_time: parsedEndTime.value,
+    price,
+    max_participants: maxParticipants,
+    registration_deadline: normalizedDeadline,
+    status: body.status || "draft",
+    registration_instructions: body.registration_instructions || null,
+    cover_image_url: body.cover_image_url || null,
+    cover_image_alt: body.cover_image_alt || null,
+    difficulty: body.difficulty || null,
+    duration: body.duration || null,
+    fitness_requirements: body.fitness_requirements || null,
+    highlights: Array.isArray(body.highlights) ? body.highlights : [],
+    itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
+    inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
+    exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
+  };
+
+  const { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
+    insertPayload,
+    async (safePayload) =>
+      supabase.from("events").insert(safePayload).select("*").single()
+  );
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   revalidatePublicContent();
-  return NextResponse.json({ item: data }, { status: 201 });
+  return NextResponse.json({ item: data, omittedColumns }, { status: 201 });
 }
 
 export async function PATCH(request: Request) {
@@ -225,6 +255,9 @@ export async function PATCH(request: Request) {
   }
   for (const key of NULLABLE_FIELDS) {
     if (key in body) updates[key] = body[key] === "" ? null : body[key];
+  }
+  for (const key of ARRAY_FIELDS) {
+    if (key in body && Array.isArray(body[key])) updates[key] = body[key];
   }
   if ("start_time" in updates) {
     const parsedTime = normalizeOptionalTime(updates.start_time);
@@ -293,16 +326,20 @@ export async function PATCH(request: Request) {
     }
   }
 
-  const { data, error } = await supabase
-    .from("events")
-    .update(updates)
-    .eq("id", body.id)
-    .select("*")
-    .single();
+  const { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
+    updates,
+    async (safeUpdates) =>
+      supabase
+        .from("events")
+        .update(safeUpdates)
+        .eq("id", body.id)
+        .select("*")
+        .single()
+  );
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   revalidatePublicContent();
-  return NextResponse.json({ item: data });
+  return NextResponse.json({ item: data, omittedColumns });
 }
 
 export async function DELETE(request: Request) {

@@ -56,6 +56,7 @@ export interface Adventure {
   elevation: string | null;
   price: number | null;
   age_requirement: string | null;
+  fitness_requirements?: string | null;
   highlights: string[];
   itinerary: ItineraryDay[];
   inclusions: string[];
@@ -98,6 +99,14 @@ export interface EventRecord {
   created_at: string;
   updated_at: string;
   registered_count?: number;
+  difficulty?: string | null;
+  duration?: string | null;
+  fitness_requirements?: string | null;
+  highlights?: string[];
+  itinerary?: ItineraryDay[];
+  inclusions?: string[];
+  exclusions?: string[];
+  adventure?: Adventure | null;
 }
 
 export interface EventImage {

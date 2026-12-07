@@ -8,18 +8,18 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="pt-28 pb-20 bg-[#F6F4ED]">
+    <div className="pt-28 pb-20 bg-[#F4F5F2]">
       <article className="mx-auto max-w-[820px] px-4 sm:px-6 lg:px-8 space-y-6">
-        <h1 className="font-editorial text-4xl font-semibold text-[#18372D]">
+        <h1 className="font-editorial text-4xl font-semibold text-[#1B2E2B]">
           Privacy Policy
         </h1>
-        <p className="text-sm text-[#8C735A]">
+        <p className="text-sm text-[#3E6B48]">
           Kaggadu Adventures — Participant & Visitor Privacy Notice
         </p>
 
-        <div className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 sm:p-8 space-y-5 text-sm sm:text-base text-[#262B27]/85 leading-relaxed">
+        <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-8 space-y-5 text-sm sm:text-base text-[#1E2421]/85 leading-relaxed">
           <section className="space-y-2">
-            <h2 className="font-editorial text-xl font-semibold text-[#18372D]">
+            <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
               1. Information We Collect
             </h2>
             <p>
@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-editorial text-xl font-semibold text-[#18372D]">
+            <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
               2. How We Use Your Information
             </h2>
             <p>
@@ -37,7 +37,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-editorial text-xl font-semibold text-[#18372D]">
+            <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
               3. Access & Security
             </h2>
             <p>
@@ -46,7 +46,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-editorial text-xl font-semibold text-[#18372D]">
+            <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
               4. Contact & Data Requests
             </h2>
             <p>

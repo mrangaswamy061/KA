@@ -1,4 +1,10 @@
-import type { EventCategory, EventRecord, EventStatus } from "@/types/database";
+import type {
+  Adventure,
+  EventCategory,
+  EventRecord,
+  EventStatus,
+  ItineraryDay,
+} from "@/types/database";
 
 const ACTIVE_UPCOMING_STATUSES: ReadonlySet<EventStatus> = new Set([
   "published",
@@ -46,6 +52,165 @@ function formatUtcDate(date: Date): string {
 }
 
 /**
+ * Returns true if an event has ended or is no longer active for upcoming public listings.
+ */
+export function isEventExpired(
+  event: Pick<EventRecord, "start_date" | "end_date" | "status">,
+  today: string
+): boolean {
+  if (!ACTIVE_UPCOMING_STATUSES.has(event.status)) return true;
+  const effectiveEnd = event.end_date || event.start_date;
+  return !effectiveEnd || effectiveEnd < today;
+}
+
+/**
+ * Filters active non-expired upcoming events sorted chronologically by start date.
+ */
+export function filterUpcomingEvents(
+  events: EventRecord[],
+  today: string
+): EventRecord[] {
+  return events
+    .filter((ev) => !isEventExpired(ev, today))
+    .sort((a, b) => a.start_date.localeCompare(b.start_date));
+}
+
+export interface SeatAvailabilityInfo {
+  hasCapacityLimit: boolean;
+  maxParticipants: number | null;
+  bookedCount: number | null;
+  remainingSeats: number | null;
+  isFull: boolean;
+  label: string | null;
+}
+
+/**
+ * Computes real remaining seats solely from configured max_participants and server-counted bookings.
+ * Returns null label when no capacity limit exists so UI never displays fabricated availability.
+ */
+export function getEventSeatAvailability(
+  event: Pick<EventRecord, "max_participants" | "registered_count" | "status">
+): SeatAvailabilityInfo {
+  const maxParticipants =
+    typeof event.max_participants === "number" && event.max_participants > 0
+      ? event.max_participants
+      : null;
+  const bookedCount =
+    typeof event.registered_count === "number" && event.registered_count >= 0
+      ? event.registered_count
+      : null;
+
+  if (event.status === "fully_booked") {
+    return {
+      hasCapacityLimit: maxParticipants !== null,
+      maxParticipants,
+      bookedCount,
+      remainingSeats: 0,
+      isFull: true,
+      label: "Fully Booked",
+    };
+  }
+
+  if (maxParticipants !== null && bookedCount !== null) {
+    const remaining = Math.max(0, maxParticipants - bookedCount);
+    const isFull = remaining === 0;
+    return {
+      hasCapacityLimit: true,
+      maxParticipants,
+      bookedCount,
+      remainingSeats: remaining,
+      isFull,
+      label: isFull
+        ? "Fully Booked"
+        : `${remaining} of ${maxParticipants} seat${remaining === 1 ? "" : "s"} left`,
+    };
+  }
+
+  if (maxParticipants !== null) {
+    return {
+      hasCapacityLimit: true,
+      maxParticipants,
+      bookedCount: null,
+      remainingSeats: null,
+      isFull: false,
+      label: `Max ${maxParticipants} seats`,
+    };
+  }
+
+  return {
+    hasCapacityLimit: false,
+    maxParticipants: null,
+    bookedCount,
+    remainingSeats: null,
+    isFull: false,
+    label: null,
+  };
+}
+
+export interface ResolvedEventBookingDetails {
+  difficulty: string | null;
+  duration: string | null;
+  fitnessRequirements: string | null;
+  ageRequirement: string | null;
+  safetyGuidelines: string | null;
+  highlights: string[];
+  inclusions: string[];
+  exclusions: string[];
+  itinerary: ItineraryDay[];
+}
+
+/**
+ * Resolves event booking metadata, inheriting missing fields cleanly from its linked Adventure.
+ */
+export function resolveEventBookingDetails(
+  event: EventRecord,
+  linkedAdventure?: Adventure | null
+): ResolvedEventBookingDetails {
+  const adv = linkedAdventure ?? event.adventure ?? null;
+  return {
+    difficulty: event.difficulty || adv?.difficulty || null,
+    duration: event.duration || adv?.duration || null,
+    fitnessRequirements:
+      event.fitness_requirements || adv?.fitness_requirements || null,
+    ageRequirement: adv?.age_requirement || null,
+    safetyGuidelines: adv?.safety_guidelines || null,
+    highlights:
+      event.highlights && event.highlights.length > 0
+        ? event.highlights
+        : adv?.highlights || [],
+    inclusions:
+      event.inclusions && event.inclusions.length > 0
+        ? event.inclusions
+        : adv?.inclusions || [],
+    exclusions:
+      event.exclusions && event.exclusions.length > 0
+        ? event.exclusions
+        : adv?.exclusions || [],
+    itinerary:
+      event.itinerary && event.itinerary.length > 0
+        ? event.itinerary
+        : adv?.itinerary || [],
+  };
+}
+
+/**
+ * Builds a lookup map from adventure_id to its earliest upcoming non-expired event.
+ */
+export function getNextUpcomingEventByAdventureId(
+  events: EventRecord[],
+  today: string
+): Map<string, EventRecord> {
+  const upcoming = filterUpcomingEvents(events, today);
+  const map = new Map<string, EventRecord>();
+  for (const ev of upcoming) {
+    if (ev.adventure_id && !map.has(ev.adventure_id)) {
+      map.set(ev.adventure_id, ev);
+    }
+  }
+  return map;
+}
+
+/**
  * Returns true when an event date span overlaps a Saturday (6) or Sunday (0).
  */
 export function isWeekendEvent(
@@ -79,11 +244,7 @@ export function pickUpcomingWeekendEvents(
   limit = 3
 ): EventRecord[] {
   const upcoming = events
-    .filter((ev) => {
-      if (!ACTIVE_UPCOMING_STATUSES.has(ev.status)) return false;
-      const effectiveEnd = ev.end_date || ev.start_date;
-      return effectiveEnd >= today;
-    })
+    .filter((ev) => !isEventExpired(ev, today))
     .sort((a, b) => {
       const aWeekend = isWeekendEvent(a.start_date, a.end_date) ? 0 : 1;
       const bWeekend = isWeekendEvent(b.start_date, b.end_date) ? 0 : 1;

@@ -89,9 +89,9 @@ export function NavigationProgress() {
   return (
     <div
       aria-hidden="true"
-      className="fixed top-0 inset-x-0 z-[100] h-0.5 bg-[#A8B8A0]/40 pointer-events-none overflow-hidden"
+      className="fixed top-0 inset-x-0 z-[100] h-0.5 bg-[#CBD5CE]/50 pointer-events-none overflow-hidden"
     >
-      <div className="h-full w-2/5 bg-[#244B3C] animate-pulse" />
+      <div className="h-full w-2/5 bg-[#D96B27] animate-pulse" />
     </div>
   );
 }

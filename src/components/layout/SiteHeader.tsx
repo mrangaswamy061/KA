@@ -131,21 +131,21 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   const navLinkClass = (active: boolean) =>
     `hdr-nav-link text-sm font-medium transition-colors relative py-1 ${
       active
-        ? "text-[#244B3C]"
-        : "text-[#262B27]/80 hover:text-[#244B3C]"
+        ? "text-[#1B2E2B] font-semibold"
+        : "text-[#1E2421]/80 hover:text-[#3E6B48]"
     }`;
 
   const activeUnderline = (
     <span
       aria-hidden="true"
-      className="hdr-underline absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#244B3C]"
+      className="hdr-underline absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#D96B27]"
     />
   );
 
   return (
     <header
       data-at-top={atTopClosed ? "true" : "false"}
-      className="kaggadu-site-header fixed top-0 inset-x-0 z-50 transition-colors duration-300 bg-[#F6F4ED]/95 backdrop-blur-sm text-[#262B27] border-b border-[#E9E9E2]"
+      className="kaggadu-site-header fixed top-0 inset-x-0 z-50 transition-colors duration-300 bg-[#FFFFFF]/95 backdrop-blur-md text-[#1E2421] border-b border-[#CBD5CE]/80"
     >
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <div className="flex h-20 items-center justify-between gap-4">
@@ -160,10 +160,10 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
               <img
                 src={settings.logo_url}
                 alt={settings.site_name}
-                className="h-11 w-11 rounded-full object-cover bg-white border border-[#E9E9E2]/60 shadow-sm"
+                className="h-11 w-11 rounded-full object-cover bg-[#FFFFFF] border border-[#CBD5CE] shadow-sm"
               />
             ) : (
-              <span className="hdr-logo-fallback flex h-10 w-10 items-center justify-center rounded-full border border-[#244B3C]/20 bg-[#244B3C] text-[#FFFDF8] transition-colors">
+              <span className="hdr-logo-fallback flex h-10 w-10 items-center justify-center rounded-full border border-[#CBD5CE] bg-[#1B2E2B] text-[#FFFFFF] transition-colors">
                 <Mountain className="h-5 w-5" aria-hidden="true" />
               </span>
             )}
@@ -171,7 +171,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
               <span className="font-editorial text-lg font-semibold tracking-tight">
                 {settings.site_name}
               </span>
-              <span className="hdr-tagline text-[10px] uppercase tracking-[0.2em] text-[#8C735A]">
+              <span className="hdr-tagline text-[10px] uppercase tracking-[0.2em] text-[#3E6B48]">
                 {settings.tagline}
               </span>
             </div>
@@ -214,7 +214,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                   aria-expanded={treksOpen}
                   aria-haspopup="true"
                   aria-label="Toggle Treks sub-menu"
-                  className="hdr-nav-link p-1 rounded transition-colors text-[#262B27]/80 hover:text-[#244B3C]"
+                  className="hdr-nav-link p-1 rounded transition-colors text-[#1E2421]/80 hover:text-[#3E6B48]"
                 >
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform ${
@@ -227,7 +227,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
 
               {treksOpen && (
                 <div className="absolute left-0 top-full pt-2 w-48 z-50">
-                  <div className="rounded-lg border border-[#E9E9E2] bg-[#FFFDF8] py-1.5 shadow-lg text-[#262B27]">
+                  <div className="rounded-lg border border-[#CBD5CE] bg-[#FFFFFF] py-1.5 shadow-lg text-[#1E2421]">
                     {TREK_SUB_ITEMS.map((sub) => {
                       const subActive =
                         pathname === sub.href ||
@@ -239,8 +239,8 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                           onClick={() => setTreksOpen(false)}
                           className={`block px-4 py-2 text-sm font-medium transition-colors ${
                             subActive
-                              ? "bg-[#244B3C] text-[#FFFDF8]"
-                              : "hover:bg-[#F6F4ED] hover:text-[#244B3C]"
+                              ? "bg-[#1B2E2B] text-[#FFFFFF]"
+                              : "hover:bg-[#F4F5F2] hover:text-[#3E6B48]"
                           }`}
                         >
                           {sub.label}
@@ -283,7 +283,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
             </Link>
             <Link
               href="/events"
-              className="hdr-cta inline-flex items-center justify-center rounded-md px-4 py-2.5 text-sm font-semibold transition-colors bg-[#244B3C] text-[#FFFDF8] hover:bg-[#18372D]"
+              className="hdr-cta inline-flex items-center justify-center rounded-md px-4 py-2.5 text-sm font-semibold transition-colors bg-[#D96B27] text-[#FFFFFF] hover:bg-[#BF591B] shadow-xs"
             >
               Book an Adventure
             </Link>
@@ -293,7 +293,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center rounded-md p-2 focus-visible:outline-2"
+            className="lg:hidden inline-flex items-center justify-center rounded-md p-2 min-h-[44px] min-w-[44px] focus-visible:outline-2"
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
@@ -307,7 +307,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
       {mobileOpen && (
         <div
           id="mobile-nav-drawer"
-          className="lg:hidden bg-[#F6F4ED] text-[#262B27] border-t border-[#E9E9E2] px-4 py-6 space-y-4"
+          className="lg:hidden max-h-[calc(100dvh-5rem)] overflow-y-auto bg-[#FFFFFF] text-[#1E2421] border-t border-[#CBD5CE] px-4 py-6 space-y-4 shadow-lg"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col space-y-2">
             <Link
@@ -315,22 +315,22 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
               onClick={() => setMobileOpen(false)}
               className={`rounded-md px-3 py-2.5 text-base font-medium transition-colors ${
                 pathname === "/"
-                  ? "bg-[#244B3C] text-[#FFFDF8]"
-                  : "text-[#262B27] hover:bg-[#E9E9E2]/60"
+                  ? "bg-[#1B2E2B] text-[#FFFFFF]"
+                  : "text-[#1E2421] hover:bg-[#F4F5F2]"
               }`}
             >
               Home
             </Link>
 
             <div className="space-y-1">
-              <div className="flex items-center justify-between rounded-md hover:bg-[#E9E9E2]/60">
+              <div className="flex items-center justify-between rounded-md hover:bg-[#F4F5F2]">
                 <Link
                   href="/treks"
                   onClick={() => setMobileOpen(false)}
                   className={`flex-1 rounded-md px-3 py-2.5 text-base font-medium transition-colors ${
                     isTreksSectionActive
-                      ? "text-[#244B3C] font-semibold"
-                      : "text-[#262B27]"
+                      ? "text-[#3E6B48] font-semibold"
+                      : "text-[#1E2421]"
                   }`}
                 >
                   Treks
@@ -340,7 +340,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                   onClick={() => setMobileTreksOpen((prev) => !prev)}
                   aria-expanded={mobileTreksOpen}
                   aria-label="Toggle Treks sub-menu"
-                  className="px-3 py-2.5 text-[#262B27]"
+                  className="px-3 py-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#1E2421]"
                 >
                   <ChevronDown
                     className={`h-4 w-4 transition-transform ${
@@ -351,7 +351,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                 </button>
               </div>
               {mobileTreksOpen && (
-                <div className="pl-4 space-y-1 border-l border-[#E9E9E2] ml-3">
+                <div className="pl-4 space-y-1 border-l border-[#CBD5CE] ml-3">
                   {TREK_SUB_ITEMS.map((sub) => {
                     const subActive =
                       pathname === sub.href ||
@@ -361,10 +361,10 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                         key={sub.href}
                         href={sub.href}
                         onClick={() => setMobileOpen(false)}
-                        className={`block rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                        className={`block rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
                           subActive
-                            ? "bg-[#244B3C] text-[#FFFDF8]"
-                            : "text-[#262B27]/85 hover:bg-[#E9E9E2]/60"
+                            ? "bg-[#1B2E2B] text-[#FFFFFF]"
+                            : "text-[#1E2421]/85 hover:bg-[#F4F5F2]"
                         }`}
                       >
                         {sub.label}
@@ -387,8 +387,8 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                   onClick={() => setMobileOpen(false)}
                   className={`rounded-md px-3 py-2.5 text-base font-medium transition-colors ${
                     active
-                      ? "bg-[#244B3C] text-[#FFFDF8]"
-                      : "text-[#262B27] hover:bg-[#E9E9E2]/60"
+                      ? "bg-[#1B2E2B] text-[#FFFFFF]"
+                      : "text-[#1E2421] hover:bg-[#F4F5F2]"
                   }`}
                 >
                   {item.label}
@@ -398,23 +398,23 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
             <Link
               href="/events"
               onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2.5 text-base font-medium text-[#262B27] hover:bg-[#E9E9E2]/60"
+              className="rounded-md px-3 py-2.5 text-base font-medium text-[#1E2421] hover:bg-[#F4F5F2]"
             >
               Upcoming Events
             </Link>
             <Link
               href="/contact"
               onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2.5 text-base font-medium text-[#262B27] hover:bg-[#E9E9E2]/60"
+              className="rounded-md px-3 py-2.5 text-base font-medium text-[#1E2421] hover:bg-[#F4F5F2]"
             >
               Contact Us
             </Link>
           </nav>
-          <div className="pt-2 border-t border-[#E9E9E2]">
+          <div className="pt-2 border-t border-[#CBD5CE]">
             <Link
               href="/events"
               onClick={() => setMobileOpen(false)}
-              className="block w-full text-center rounded-md bg-[#244B3C] px-4 py-3 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D]"
+              className="block w-full text-center rounded-md bg-[#D96B27] px-4 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B]"
             >
               Book an Adventure
             </Link>

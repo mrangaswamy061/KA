@@ -1,50 +1,52 @@
 import type { Metadata } from "next";
 import { Mail, Phone, MapPin, ExternalLink, Star } from "lucide-react";
 import { getWebsiteSettings } from "@/lib/services/public-data";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { ContactEnquiryForm } from "@/components/forms/EnquiryForms";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Contact Us",
   description:
     "Get in touch with Kaggadu Adventures for trek enquiries, custom group departures, kids programs, or volunteer opportunities.",
-  alternates: { canonical: "/contact" },
-};
+  canonicalPath: "/contact",
+  imageUrl: "/images/hero-western-ghats.jpg",
+});
 
 export default async function ContactPage() {
   const settings = await getWebsiteSettings();
 
   return (
-    <div className="pt-28 pb-20 bg-[#F6F4ED]">
+    <div className="pt-28 pb-20 bg-[#F4F5F2]">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#8C735A]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3E6B48]">
             Get in Touch
           </p>
-          <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#18372D]">
+          <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#1B2E2B]">
             Contact Us
           </h1>
-          <p className="text-base text-[#262B27]/80 leading-relaxed">
+          <p className="text-base text-[#1E2421]/80 leading-relaxed">
             Have a question about an upcoming trek, camping trip, kids’ program, or group departure? Reach out using the form or connect with us directly.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 sm:p-8 space-y-5">
-              <h2 className="font-editorial text-2xl font-semibold text-[#18372D]">
+            <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-8 space-y-5">
+              <h2 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
                 Direct Contact
               </h2>
-              <ul className="space-y-4 text-sm text-[#262B27]/85">
+              <ul className="space-y-4 text-sm text-[#1E2421]/85">
                 <li className="flex items-start gap-3">
-                  <MapPin className="h-4 w-4 text-[#8C735A] mt-0.5" aria-hidden="true" />
+                  <MapPin className="h-4 w-4 text-[#3E6B48] mt-0.5" aria-hidden="true" />
                   <span>{settings.office_location}</span>
                 </li>
                 {settings.contact_phone && (
                   <li className="flex items-center gap-3">
-                    <Phone className="h-4 w-4 text-[#8C735A]" aria-hidden="true" />
+                    <Phone className="h-4 w-4 text-[#3E6B48]" aria-hidden="true" />
                     <a href={`tel:${settings.contact_phone}`} className="hover:underline">
                       Primary: {settings.contact_phone}
                     </a>
@@ -52,7 +54,7 @@ export default async function ContactPage() {
                 )}
                 {settings.secondary_phone && (
                   <li className="flex items-center gap-3">
-                    <Phone className="h-4 w-4 text-[#8C735A]" aria-hidden="true" />
+                    <Phone className="h-4 w-4 text-[#3E6B48]" aria-hidden="true" />
                     <a href={`tel:${settings.secondary_phone}`} className="hover:underline">
                       Secondary: {settings.secondary_phone}
                     </a>
@@ -60,7 +62,7 @@ export default async function ContactPage() {
                 )}
                 {settings.contact_email && (
                   <li className="flex items-center gap-3">
-                    <Mail className="h-4 w-4 text-[#8C735A]" aria-hidden="true" />
+                    <Mail className="h-4 w-4 text-[#3E6B48]" aria-hidden="true" />
                     <a
                       href={
                         settings.contact_email.includes("@")
@@ -77,7 +79,7 @@ export default async function ContactPage() {
                 )}
                 {settings.instagram_url && (
                   <li className="flex items-center gap-3">
-                    <ExternalLink className="h-4 w-4 text-[#8C735A]" aria-hidden="true" />
+                    <ExternalLink className="h-4 w-4 text-[#3E6B48]" aria-hidden="true" />
                     <a
                       href={settings.instagram_url}
                       target="_blank"
@@ -90,7 +92,7 @@ export default async function ContactPage() {
                 )}
                 {settings.google_review_url && (
                   <li className="flex items-center gap-3">
-                    <Star className="h-4 w-4 text-[#8C735A]" aria-hidden="true" />
+                    <Star className="h-4 w-4 text-[#D96B27]" aria-hidden="true" />
                     <a
                       href={settings.google_review_url}
                       target="_blank"
@@ -103,7 +105,7 @@ export default async function ContactPage() {
                 )}
               </ul>
 
-              <div className="pt-4 border-t border-[#E9E9E2]">
+              <div className="pt-4 border-t border-[#CBD5CE]">
                 <WhatsAppButton
                   whatsappNumber={settings.whatsapp_number}
                   label="CHAT ON WHATSAPP"

@@ -12,6 +12,8 @@ interface EventRegistrationFormProps {
   isVolunteer?: boolean;
   isOpenForRegistration: boolean;
   statusLabel: string;
+  remainingSeats?: number | null;
+  seatLabel?: string | null;
   whatsappNumber?: string | null;
 }
 
@@ -22,13 +24,25 @@ export function EventRegistrationForm({
   isVolunteer = false,
   isOpenForRegistration,
   statusLabel,
+  remainingSeats = null,
+  seatLabel = null,
   whatsappNumber,
 }: EventRegistrationFormProps) {
   const [fullName, setFullName] = useState("");
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
   const [participantsInput, setParticipantsInput] = useState("1");
-  const maxParticipantsAllowed = isVolunteer ? 20 : 30;
+  const baseLimit = isVolunteer ? 20 : 30;
+  const maxParticipantsAllowed =
+    typeof remainingSeats === "number" && remainingSeats > 0
+      ? Math.min(baseLimit, remainingSeats)
+      : baseLimit;
+  const isEffectiveOpen =
+    isOpenForRegistration && (remainingSeats === null || remainingSeats > 0);
+  const effectiveStatusLabel =
+    isOpenForRegistration && remainingSeats === 0
+      ? "fully booked"
+      : statusLabel;
   const parsedParticipants = Number(participantsInput);
   const participantsCount =
     Number.isInteger(parsedParticipants) && parsedParticipants >= 1
@@ -87,17 +101,17 @@ export function EventRegistrationForm({
     }
   }
 
-  if (!isOpenForRegistration) {
+  if (!isEffectiveOpen) {
     return (
-      <div className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 space-y-4">
+      <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 space-y-4">
         <div className="flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-[#8C735A] shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertCircle className="h-5 w-5 text-[#D96B27] shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <h3 className="font-editorial text-xl font-semibold text-[#18372D]">
-              Online Registration Unavailable ({statusLabel})
+            <h3 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+              Online Registration Unavailable ({effectiveStatusLabel})
             </h3>
-            <p className="text-sm text-[#262B27]/80 mt-1">
-              This event is currently marked as <strong>{statusLabel}</strong>. You can still reach out via WhatsApp for waitlist or upcoming batch details.
+            <p className="text-sm text-[#1E2421]/80 mt-1">
+              This event is currently marked as <strong>{effectiveStatusLabel}</strong>. You can still reach out via WhatsApp for waitlist or upcoming batch details.
             </p>
           </div>
         </div>
@@ -114,29 +128,29 @@ export function EventRegistrationForm({
     return (
       <div
         role="status"
-        className="rounded-xl bg-[#FFFDF8] border border-[#244B3C]/30 p-6 sm:p-8 space-y-5"
+        className="rounded-xl bg-[#FFFFFF] border border-[#3E6B48]/40 p-6 sm:p-8 space-y-5"
       >
         <div className="flex items-start gap-3">
-          <CheckCircle2 className="h-6 w-6 text-[#244B3C] shrink-0 mt-0.5" aria-hidden="true" />
+          <CheckCircle2 className="h-6 w-6 text-[#3E6B48] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
-            <h3 className="font-editorial text-2xl font-semibold text-[#18372D]">
+            <h3 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
               Registration Received
             </h3>
-            <p className="text-sm text-[#262B27]/80">
+            <p className="text-sm text-[#1E2421]/80">
               Your {isVolunteer ? "volunteer registration" : "registration"} for{" "}
               <strong>{eventTitle}</strong> has been saved.
             </p>
           </div>
         </div>
 
-        <div className="rounded-lg bg-[#F6F4ED] border border-[#E9E9E2] p-4">
-          <p className="text-xs uppercase tracking-wider text-[#8C735A] font-semibold">
+        <div className="rounded-lg bg-[#F4F5F2] border border-[#CBD5CE] p-4">
+          <p className="text-xs uppercase tracking-wider text-[#3E6B48] font-semibold">
             Registration Reference
           </p>
-          <p className="font-mono text-xl font-bold text-[#18372D] mt-1">
+          <p className="font-mono text-xl font-bold text-[#1B2E2B] mt-1">
             {confirmation.referenceCode}
           </p>
-          <p className="text-xs text-[#262B27]/70 mt-1">
+          <p className="text-xs text-[#1E2421]/75 mt-1">
             {confirmation.emailSent
               ? "A confirmation email has been sent to your email address."
               : "Please save this reference code. Our team will contact you shortly."}
@@ -144,7 +158,7 @@ export function EventRegistrationForm({
         </div>
 
         <div className="pt-2 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#8C735A]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#3E6B48]">
             Optional WhatsApp Follow-Up
           </p>
           <WhatsAppButton
@@ -164,14 +178,21 @@ export function EventRegistrationForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-xl bg-[#FFFDF8] border border-[#E9E9E2] p-6 sm:p-8 space-y-5"
+      className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-8 space-y-5"
       noValidate
     >
-      <div className="space-y-1">
-        <h3 className="font-editorial text-2xl font-semibold text-[#18372D]">
-          {isVolunteer ? "Register as Volunteer" : "Register Online"}
-        </h3>
-        <p className="text-sm text-[#262B27]/75">
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
+            {isVolunteer ? "Register as Volunteer" : "Book & Register Online"}
+          </h3>
+          {seatLabel && (
+            <span className="inline-flex items-center rounded-full bg-[#3E6B48]/12 border border-[#3E6B48]/30 px-2.5 py-0.5 text-xs font-semibold text-[#1B2E2B]">
+              {seatLabel}
+            </span>
+          )}
+        </div>
+        <p className="text-sm text-[#1E2421]/75">
           {eventTitle} • {eventDate}
         </p>
       </div>
@@ -188,7 +209,7 @@ export function EventRegistrationForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
-          <label htmlFor="reg-full-name" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="reg-full-name" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Full Name <span className="text-red-600">*</span>
           </label>
           <input
@@ -198,12 +219,12 @@ export function EventRegistrationForm({
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your full name"
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
 
         <div>
-          <label htmlFor="reg-mobile" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="reg-mobile" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Mobile Number (India) <span className="text-red-600">*</span>
           </label>
           <input
@@ -213,12 +234,12 @@ export function EventRegistrationForm({
             value={mobile}
             onChange={(e) => setMobile(e.target.value)}
             placeholder="10-digit mobile number"
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
 
         <div>
-          <label htmlFor="reg-email" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="reg-email" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Email Address <span className="text-red-600">*</span>
           </label>
           <input
@@ -228,12 +249,12 @@ export function EventRegistrationForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
 
         <div>
-          <label htmlFor="reg-count" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="reg-count" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Number of Participants <span className="text-red-600">*</span>
           </label>
           <input
@@ -252,13 +273,13 @@ export function EventRegistrationForm({
                 setParticipantsInput(String(maxParticipantsAllowed));
               }
             }}
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
 
         {!isVolunteer && (
           <div>
-            <label htmlFor="reg-emergency" className="block text-sm font-medium text-[#18372D] mb-1">
+            <label htmlFor="reg-emergency" className="block text-sm font-medium text-[#1B2E2B] mb-1">
               Emergency Contact
             </label>
             <input
@@ -267,13 +288,13 @@ export function EventRegistrationForm({
               value={emergencyContact}
               onChange={(e) => setEmergencyContact(e.target.value)}
               placeholder="Name & phone number"
-              className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+              className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
             />
           </div>
         )}
 
         <div className="sm:col-span-2">
-          <label htmlFor="reg-message" className="block text-sm font-medium text-[#18372D] mb-1">
+          <label htmlFor="reg-message" className="block text-sm font-medium text-[#1B2E2B] mb-1">
             Message / Dietary or Medical Notes
           </label>
           <textarea
@@ -282,7 +303,7 @@ export function EventRegistrationForm({
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Any questions or notes for our trek leaders..."
-            className="w-full rounded-md border border-[#E9E9E2] bg-[#F6F4ED]/50 px-3.5 py-2.5 text-sm text-[#262B27] focus:border-[#244B3C] focus:outline-none"
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3.5 py-2.5 text-sm text-[#1E2421] focus:border-[#3E6B48] focus:outline-none"
           />
         </div>
       </div>
@@ -294,15 +315,15 @@ export function EventRegistrationForm({
           required
           checked={consentAccepted}
           onChange={(e) => setConsentAccepted(e.target.checked)}
-          className="mt-1 h-4 w-4 rounded border-[#E9E9E2] text-[#244B3C] focus:ring-[#244B3C]"
+          className="mt-1 h-4 w-4 rounded border-[#CBD5CE] text-[#D96B27] focus:ring-[#D96B27]"
         />
-        <label htmlFor="reg-consent" className="text-xs text-[#262B27]/80 leading-relaxed">
+        <label htmlFor="reg-consent" className="text-xs text-[#1E2421]/80 leading-relaxed">
           I agree to the{" "}
-          <Link href="/terms-and-conditions" className="underline text-[#244B3C] font-medium">
+          <Link href="/terms-and-conditions" className="underline text-[#3E6B48] font-medium">
             Terms & Conditions
           </Link>{" "}
           and{" "}
-          <Link href="/privacy-policy" className="underline text-[#244B3C] font-medium">
+          <Link href="/privacy-policy" className="underline text-[#3E6B48] font-medium">
             Privacy Policy
           </Link>{" "}
           and consent to Kaggadu Adventures contacting me regarding this registration.
@@ -312,7 +333,7 @@ export function EventRegistrationForm({
       <button
         type="submit"
         disabled={submitting}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#244B3C] px-6 py-3.5 text-sm font-semibold text-[#FFFDF8] hover:bg-[#18372D] disabled:opacity-60 transition-colors"
+        className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[#D96B27] px-6 py-3.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-60 transition-colors shadow-xs"
       >
         {submitting ? (
           <>

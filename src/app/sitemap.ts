@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getSiteBaseUrl } from "@/lib/seo/metadata";
 import {
   getPublishedAdventures,
   getPublishedEvents,
@@ -8,13 +9,7 @@ import {
 export const revalidate = 60;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000");
+  const baseUrl = getSiteBaseUrl();
 
   const staticRoutes = [
     "",
@@ -38,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [adventures, events, leaders] = await Promise.all([
     getPublishedAdventures(),
-    getPublishedEvents(),
+    getPublishedEvents({ upcomingOnly: true }),
     getPublishedTrekLeaders(),
   ]);
 
@@ -60,7 +55,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}${ev.category === "volunteer" ? "/volunteers" : "/events"}/${ev.slug}`,
     lastModified: new Date(ev.updated_at),
     changeFrequency: "daily" as const,
-    priority: 0.8,
+    priority: 0.85,
   }));
 
   const leaderRoutes = leaders.map((l) => ({

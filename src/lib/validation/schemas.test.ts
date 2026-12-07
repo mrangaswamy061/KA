@@ -29,12 +29,22 @@ import {
   verifyLocalSessionToken,
 } from "../auth/local-token.ts";
 import {
+  filterUpcomingEvents,
   getEventCoverImageUrl,
+  getEventSeatAvailability,
   getNextWeekendRange,
+  isEventExpired,
   isWeekendEvent,
   pickUpcomingWeekendEvents,
+  resolveEventBookingDetails,
 } from "../events/weekend.ts";
-import type { EventRecord } from "../../types/database.ts";
+import { extractMissingOptionalColumn } from "../supabase/schema-fallback.ts";
+import {
+  buildAdventureJsonLd,
+  buildEventJsonLd,
+  buildPageMetadata,
+} from "../seo/metadata.ts";
+import type { Adventure, EventRecord, WebsiteSettings } from "../../types/database.ts";
 import { hasSupabaseAdminKey } from "../supabase/admin.ts";
 
 test("normalizeIndianMobile handles +91 and 0 prefixes", () => {
@@ -316,4 +326,207 @@ test("isLocalAdminLoginEnabled handles local, hybrid, and Vercel environments", 
       else process.env[k] = prev[k];
     }
   }
+});
+
+test("isEventExpired and filterUpcomingEvents auto-hide expired and completed events", () => {
+  const sample = (
+    id: string,
+    start_date: string,
+    end_date: string | null,
+    status: EventRecord["status"]
+  ): EventRecord => ({
+    id,
+    adventure_id: null,
+    category: "trek",
+    title: id,
+    slug: id,
+    short_description: "",
+    description: "",
+    location: "",
+    map_url: null,
+    latitude: null,
+    longitude: null,
+    start_date,
+    end_date,
+    start_time: null,
+    end_time: null,
+    price: 2500,
+    max_participants: 20,
+    registration_deadline: null,
+    status,
+    registration_instructions: null,
+    cover_image_url: null,
+    cover_image_alt: null,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  });
+
+  const events = [
+    sample("past", "2026-12-05", "2026-12-06", "published"),
+    sample("ongoing-today", "2026-12-06", "2026-12-07", "published"),
+    sample("completed", "2026-12-12", "2026-12-13", "completed"),
+    sample("future", "2026-12-19", "2026-12-20", "published"),
+  ];
+
+  assert.equal(isEventExpired(events[0], "2026-12-07"), true);
+  assert.equal(isEventExpired(events[1], "2026-12-07"), false);
+  assert.equal(isEventExpired(events[2], "2026-12-07"), true);
+
+  const upcoming = filterUpcomingEvents(events, "2026-12-07");
+  assert.deepEqual(
+    upcoming.map((e) => e.id),
+    ["ongoing-today", "future"]
+  );
+});
+
+test("getEventSeatAvailability and resolveEventBookingDetails avoid fabricated defaults", () => {
+  assert.deepEqual(
+    getEventSeatAvailability({
+      max_participants: 20,
+      registered_count: 14,
+      status: "published",
+    }),
+    {
+      hasCapacityLimit: true,
+      maxParticipants: 20,
+      bookedCount: 14,
+      remainingSeats: 6,
+      isFull: false,
+      label: "6 of 20 seats left",
+    }
+  );
+
+  assert.equal(
+    getEventSeatAvailability({
+      max_participants: null,
+      registered_count: undefined,
+      status: "published",
+    }).label,
+    null
+  );
+
+  const linkedAdventure: Adventure = {
+    id: "adv-1",
+    category: "trek",
+    title: "Kudremukh",
+    slug: "kudremukh",
+    short_description: "",
+    description: "",
+    location: "Chikmagalur",
+    difficulty: "Moderate",
+    distance: "20 km",
+    duration: "2 Days / 1 Night",
+    elevation: "1,894 m",
+    price: 3499,
+    age_requirement: "14+",
+    fitness_requirements: "Basic cardio stamina",
+    highlights: ["Shola trails"],
+    itinerary: [{ day: "Day 1", title: "Summit", description: "Peak hike" }],
+    inclusions: ["Forest permit"],
+    exclusions: ["Personal gear"],
+    safety_guidelines: "Wear grip shoes",
+    facilities: null,
+    accommodation_info: null,
+    travel_arrangements: null,
+    supervision_info: null,
+    cover_image_url: null,
+    cover_image_alt: null,
+    is_published: true,
+    created_at: "2026-12-01T00:00:00Z",
+    updated_at: "2026-12-01T00:00:00Z",
+  };
+
+  const resolved = resolveEventBookingDetails(
+    {
+      id: "ev-1",
+      adventure_id: "adv-1",
+      category: "trek",
+      title: "Kudremukh Batch",
+      slug: "kudremukh-batch",
+      short_description: "",
+      description: "",
+      location: "Chikmagalur",
+      map_url: null,
+      latitude: null,
+      longitude: null,
+      start_date: "2026-12-12",
+      end_date: "2026-12-13",
+      start_time: null,
+      end_time: null,
+      price: 3499,
+      max_participants: 20,
+      registration_deadline: null,
+      status: "published",
+      registration_instructions: null,
+      cover_image_url: null,
+      cover_image_alt: null,
+      created_at: "2026-12-01T00:00:00Z",
+      updated_at: "2026-12-01T00:00:00Z",
+    },
+    linkedAdventure
+  );
+  assert.equal(resolved.difficulty, "Moderate");
+  assert.equal(resolved.duration, "2 Days / 1 Night");
+  assert.equal(resolved.fitnessRequirements, "Basic cardio stamina");
+  assert.deepEqual(resolved.inclusions, ["Forest permit"]);
+  assert.equal(resolved.itinerary.length, 1);
+
+  assert.equal(
+    extractMissingOptionalColumn(
+      "Could not find the 'fitness_requirements' column of 'adventures' in the schema cache"
+    ),
+    "fitness_requirements"
+  );
+  assert.equal(extractMissingOptionalColumn("Unknown error"), null);
+
+  const meta = buildPageMetadata({
+    title: "Treks",
+    description: "Explore treks",
+    canonicalPath: "/treks",
+    imageUrl: "/images/category-treks.jpg",
+  });
+  assert.equal(meta.alternates?.canonical, "/treks");
+  assert.equal(meta.openGraph?.title, "Treks");
+
+  const settings = {
+    site_name: "Kaggadu Adventures",
+    office_location: "Western Ghats",
+    seo_default_description: "Discover Western Ghats",
+    instagram_url: "",
+    google_review_url: "",
+    contact_phone: "7760013106",
+    contact_email: "kaggadu.com",
+  } as WebsiteSettings;
+
+  const tripLd = buildAdventureJsonLd(linkedAdventure, [], settings, "https://www.kaggadu.com");
+  assert.ok(Array.isArray(tripLd["@graph"]));
+
+  const eventLd = buildEventJsonLd(
+    {
+      ...linkedAdventure,
+      adventure_id: "adv-1",
+      map_url: null,
+      latitude: null,
+      longitude: null,
+      start_date: "2026-12-12",
+      end_date: "2026-12-13",
+      start_time: null,
+      end_time: null,
+      max_participants: 20,
+      registration_deadline: null,
+      status: "published",
+      registration_instructions: null,
+    } as EventRecord,
+    settings,
+    "https://www.kaggadu.com",
+    {
+      hasCapacityLimit: true,
+      maxParticipants: 20,
+      bookedCount: 5,
+      remainingSeats: 15,
+      isFull: false,
+      label: "15 of 20 seats left",
+    }
+  );
+  assert.ok(Array.isArray(eventLd["@graph"]));
 });
