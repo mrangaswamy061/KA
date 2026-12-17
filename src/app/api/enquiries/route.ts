@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { hasSupabaseConfigMismatch } from "@/lib/services/admin-auth";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import { contactEnquirySchema } from "@/lib/validation/schemas";
 import { escapeHtml } from "@/lib/utils/format";
 import { sendNotificationEmail } from "@/lib/email/mailer";
+import { syncContactsExcelSheet } from "@/lib/excel/contacts-sheet";
 
 export async function POST(request: Request) {
   try {
@@ -46,14 +47,17 @@ export async function POST(request: Request) {
       });
       writeLocalDb(db);
 
-      if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-        await sendNotificationEmail({
-          to: process.env.ADMIN_NOTIFICATION_EMAIL,
-          subject: `New Website Enquiry: ${input.subject}`,
-          text: `From: ${input.fullName} (${input.mobile}, ${normalizedEmail})\n\n${input.message}`,
-          html: `<p><strong>New Enquiry: ${escapeHtml(input.subject)}</strong></p><p>From: ${escapeHtml(input.fullName)} (${escapeHtml(input.mobile)}, ${escapeHtml(normalizedEmail)})</p><p>${escapeHtml(input.message)}</p>`,
-        });
-      }
+      after(async () => {
+        await syncContactsExcelSheet();
+        if (process.env.ADMIN_NOTIFICATION_EMAIL) {
+          await sendNotificationEmail({
+            to: process.env.ADMIN_NOTIFICATION_EMAIL,
+            subject: `New Website Enquiry: ${input.subject}`,
+            text: `From: ${input.fullName} (${input.mobile}, ${normalizedEmail})\n\n${input.message}`,
+            html: `<p><strong>New Enquiry: ${escapeHtml(input.subject)}</strong></p><p>From: ${escapeHtml(input.fullName)} (${escapeHtml(input.mobile)}, ${escapeHtml(normalizedEmail)})</p><p>${escapeHtml(input.message)}</p>`,
+          });
+        }
+      });
 
       return NextResponse.json({ success: true }, { status: 201 });
     }
@@ -74,14 +78,17 @@ export async function POST(request: Request) {
       );
     }
 
-    if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-      await sendNotificationEmail({
-        to: process.env.ADMIN_NOTIFICATION_EMAIL,
-        subject: `New Website Enquiry: ${input.subject}`,
-        text: `From: ${input.fullName} (${input.mobile}, ${normalizedEmail})\n\n${input.message}`,
-        html: `<p><strong>New Enquiry: ${escapeHtml(input.subject)}</strong></p><p>From: ${escapeHtml(input.fullName)} (${escapeHtml(input.mobile)}, ${escapeHtml(normalizedEmail)})</p><p>${escapeHtml(input.message)}</p>`,
-      });
-    }
+    after(async () => {
+      await syncContactsExcelSheet();
+      if (process.env.ADMIN_NOTIFICATION_EMAIL) {
+        await sendNotificationEmail({
+          to: process.env.ADMIN_NOTIFICATION_EMAIL,
+          subject: `New Website Enquiry: ${input.subject}`,
+          text: `From: ${input.fullName} (${input.mobile}, ${normalizedEmail})\n\n${input.message}`,
+          html: `<p><strong>New Enquiry: ${escapeHtml(input.subject)}</strong></p><p>From: ${escapeHtml(input.fullName)} (${escapeHtml(input.mobile)}, ${escapeHtml(normalizedEmail)})</p><p>${escapeHtml(input.message)}</p>`,
+        });
+      }
+    });
 
     return NextResponse.json({ success: true }, { status: 201 });
   } catch {

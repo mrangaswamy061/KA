@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Mountain, Mail, Phone, ExternalLink, MessageCircle, Star } from "lucide-react";
+import { Mountain, Mail, Phone, ExternalLink, MessageCircle, Star, Globe } from "lucide-react";
 import type { WebsiteSettings } from "@/types/database";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp/links";
 
@@ -102,11 +102,6 @@ export function SiteFooter({ settings }: { settings: WebsiteSettings }) {
                   Contact Us
                 </Link>
               </li>
-              <li>
-                <Link href="/admin/login" className="hover:text-[#FFFFFF] transition-colors">
-                  Admin Login
-                </Link>
-              </li>
             </ul>
           </div>
 
@@ -153,19 +148,23 @@ export function SiteFooter({ settings }: { settings: WebsiteSettings }) {
               )}
               {settings.contact_email && (
                 <li>
-                  <a
-                    href={
-                      settings.contact_email.includes("@")
-                        ? `mailto:${settings.contact_email}`
-                        : `https://${settings.contact_email.replace(/^https?:\/\//, "")}`
-                    }
-                    target={settings.contact_email.includes("@") ? undefined : "_blank"}
-                    rel={settings.contact_email.includes("@") ? undefined : "noopener noreferrer"}
-                    className="inline-flex items-center gap-2 hover:text-[#FFFFFF] transition-colors"
-                  >
-                    <Mail className="h-4 w-4 text-[#CBD5CE]" aria-hidden="true" />
-                    <span>{settings.contact_email}</span>
-                  </a>
+                    <a
+                      href={
+                        settings.contact_email.includes("@")
+                          ? `mailto:${settings.contact_email}`
+                          : `https://${settings.contact_email.replace(/^https?:\/\//, "")}`
+                      }
+                      target={settings.contact_email.includes("@") ? undefined : "_blank"}
+                      rel={settings.contact_email.includes("@") ? undefined : "noopener noreferrer"}
+                      className="inline-flex items-center gap-2 hover:text-[#FFFFFF] transition-colors"
+                    >
+                      {settings.contact_email.includes("@") ? (
+                        <Mail className="h-4 w-4 text-[#CBD5CE]" aria-hidden="true" />
+                      ) : (
+                        <Globe className="h-4 w-4 text-[#CBD5CE]" aria-hidden="true" />
+                      )}
+                      <span>{settings.contact_email}</span>
+                    </a>
                 </li>
               )}
               {settings.instagram_url && (
@@ -220,12 +219,6 @@ export function SiteFooter({ settings }: { settings: WebsiteSettings }) {
             </Link>
             <Link href="/terms-and-conditions" className="hover:text-[#FFFFFF] transition-colors">
               Terms & Conditions
-            </Link>
-            <Link
-              href="/admin/login"
-              className="inline-flex items-center justify-center rounded-md border border-[#CBD5CE]/40 bg-[#3E6B48]/40 px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#D96B27] hover:border-[#D96B27] transition-colors"
-            >
-              Admin
             </Link>
           </div>
         </div>

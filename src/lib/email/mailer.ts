@@ -36,6 +36,7 @@ export async function sendNotificationEmail(
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
+        signal: AbortSignal.timeout(2500),
         headers: {
           Authorization: `Bearer ${resendKey}`,
           "Content-Type": "application/json",
@@ -74,6 +75,9 @@ export async function sendNotificationEmail(
         host: smtpHost,
         port: Number(process.env.SMTP_PORT || 587),
         secure: process.env.SMTP_SECURE === "true",
+        connectionTimeout: 2500,
+        greetingTimeout: 2500,
+        socketTimeout: 3000,
         auth: {
           user: smtpUser,
           pass: smtpPass,

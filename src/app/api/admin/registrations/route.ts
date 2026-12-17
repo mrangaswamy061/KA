@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import {
   getAuthenticatedStaffProfile,
@@ -6,6 +6,7 @@ import {
 } from "@/lib/services/admin-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { readLocalDb, writeLocalDb } from "@/lib/db/local-store";
+import { syncContactsExcelSheet } from "@/lib/excel/contacts-sheet";
 import type { RegistrationStatus } from "@/types/database";
 
 const VALID_STATUSES: RegistrationStatus[] = [
@@ -92,6 +93,7 @@ export async function PATCH(request: Request) {
     list[idx].updated_at = new Date().toISOString();
     writeLocalDb(db);
     revalidatePublicContent();
+    after(() => syncContactsExcelSheet());
     return NextResponse.json({ item: list[idx] });
   }
 
@@ -114,5 +116,6 @@ export async function PATCH(request: Request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   revalidatePublicContent();
+  after(() => syncContactsExcelSheet());
   return NextResponse.json({ item: data });
 }

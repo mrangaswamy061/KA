@@ -1,4 +1,5 @@
-import { CheckCircle2, ChevronDown, Route, ShieldAlert, XCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, ChevronDown, Route, ShieldAlert, XCircle } from "lucide-react";
 import type { ItineraryDay } from "@/types/database";
 
 interface TripSpecsAccordionProps {
@@ -7,6 +8,8 @@ interface TripSpecsAccordionProps {
   exclusions?: string[];
   itinerary?: ItineraryDay[];
   variant?: "light" | "dark";
+  bookHref?: string;
+  bookLabel?: string;
 }
 
 /**
@@ -19,6 +22,8 @@ export function TripSpecsAccordion({
   exclusions = [],
   itinerary = [],
   variant = "light",
+  bookHref,
+  bookLabel = "Book Adventure",
 }: TripSpecsAccordionProps) {
   const hasContent =
     Boolean(fitnessRequirements?.trim()) ||
@@ -102,7 +107,7 @@ export function TripSpecsAccordion({
         )}
 
         {itinerary.length > 0 && (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <p className={headingClass}>Itinerary Preview</p>
             <ul className="space-y-1">
               {itinerary.slice(0, 3).map((step, i) => (
@@ -111,6 +116,17 @@ export function TripSpecsAccordion({
                 </li>
               ))}
             </ul>
+            {bookHref && (
+              <div className="pt-1.5">
+                <Link
+                  href={bookHref}
+                  className="inline-flex items-center gap-1 rounded-md bg-[#D96B27] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] hover:bg-[#BF591B] transition-colors"
+                >
+                  {bookLabel}
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </div>

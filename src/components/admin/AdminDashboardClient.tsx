@@ -1939,7 +1939,7 @@ export function AdminDashboardClient({
     showToast("ok", "Website settings saved.");
   }
 
-  // CSV Downloads
+  // CSV & Excel Downloads
   function downloadCsv(filename: string, csvText: string) {
     const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -1948,6 +1948,32 @@ export function AdminDashboardClient({
     a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function downloadExcelWorkbook() {
+    if (submittingAction === "excel-export") return;
+    setSubmittingAction("excel-export");
+    try {
+      const res = await fetch("/api/admin/contacts-excel", {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        showToast("err", "Unable to export Excel workbook.");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "kaggadu-contacts.xlsx";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("ok", "Excel contacts sheet downloaded.");
+    } catch {
+      showToast("err", "Network error exporting Excel sheet.");
+    } finally {
+      setSubmittingAction(null);
+    }
   }
 
   const filteredRegistrations = useMemo(() => {
@@ -2059,9 +2085,22 @@ export function AdminDashboardClient({
           {/* OVERVIEW */}
           {activeTab === "overview" && (
             <div className="space-y-6">
-              <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
-                Dashboard Overview
-              </h1>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+                  Dashboard Overview
+                </h1>
+                <button
+                  type="button"
+                  disabled={submittingAction === "excel-export"}
+                  onClick={downloadExcelWorkbook}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2E2B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] disabled:opacity-60 transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {submittingAction === "excel-export"
+                    ? "Exporting..."
+                    : "Download Contacts Excel (.xlsx)"}
+                </button>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {(
                   [
@@ -2689,34 +2728,45 @@ export function AdminDashboardClient({
               </div>
 
               <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
                   Volunteer Registrations
                 </h1>
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadCsv(
-                      "kaggadu-volunteers.csv",
-                      toCsv(
-                        ["Reference", "Event", "Name", "Mobile", "Email", "Count", "Status"],
-                        volRegs.map((r) => [
-                          r.reference_code,
-                          r.event?.title || "",
-                          r.full_name,
-                          r.mobile,
-                          r.email,
-                          r.participants_count,
-                          r.status,
-                        ])
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={submittingAction === "excel-export"}
+                    onClick={downloadExcelWorkbook}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2E2B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] disabled:opacity-60 transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Export Excel (.xlsx)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadCsv(
+                        "kaggadu-volunteers.csv",
+                        toCsv(
+                          ["Reference", "Event", "Name", "Mobile", "Email", "Count", "Status"],
+                          volRegs.map((r) => [
+                            r.reference_code,
+                            r.event?.title || "",
+                            r.full_name,
+                            r.mobile,
+                            r.email,
+                            r.participants_count,
+                            r.status,
+                          ])
+                        )
                       )
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Export CSV
-                </button>
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Export CSV
+                  </button>
+                </div>
               </div>
               <div className="space-y-3">
                 {volRegs.length === 0 ? (
@@ -2975,42 +3025,53 @@ export function AdminDashboardClient({
                 <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
                   Registrations
                 </h1>
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadCsv(
-                      "kaggadu-registrations.csv",
-                      toCsv(
-                        [
-                          "Reference",
-                          "Event",
-                          "Name",
-                          "Mobile",
-                          "Email",
-                          "Participants",
-                          "Emergency Contact",
-                          "Status",
-                          "Created At",
-                        ],
-                        filteredRegistrations.map((r) => [
-                          r.reference_code,
-                          r.event?.title || "",
-                          r.full_name,
-                          r.mobile,
-                          r.email,
-                          r.participants_count,
-                          r.emergency_contact || "",
-                          r.status,
-                          r.created_at,
-                        ])
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={submittingAction === "excel-export"}
+                    onClick={downloadExcelWorkbook}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2E2B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] disabled:opacity-60 transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Export Excel (.xlsx)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadCsv(
+                        "kaggadu-registrations.csv",
+                        toCsv(
+                          [
+                            "Reference",
+                            "Event",
+                            "Name",
+                            "Mobile",
+                            "Email",
+                            "Participants",
+                            "Emergency Contact",
+                            "Status",
+                            "Created At",
+                          ],
+                          filteredRegistrations.map((r) => [
+                            r.reference_code,
+                            r.event?.title || "",
+                            r.full_name,
+                            r.mobile,
+                            r.email,
+                            r.participants_count,
+                            r.emergency_contact || "",
+                            r.status,
+                            r.created_at,
+                          ])
+                        )
                       )
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Export CSV
-                </button>
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Export CSV
+                  </button>
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-3">
@@ -3090,43 +3151,56 @@ export function AdminDashboardClient({
                 <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
                   General & Collaboration Enquiries
                 </h1>
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadCsv(
-                      "kaggadu-enquiries.csv",
-                      toCsv(
-                        ["Type", "Name", "Organisation", "Mobile", "Email", "Subject/Type", "Status", "Message"],
-                        [
-                          ...enquiries.map((e) => [
-                            "General",
-                            e.full_name,
-                            "",
-                            e.mobile,
-                            e.email,
-                            e.subject || "",
-                            e.status,
-                            e.message,
-                          ]),
-                          ...collaborations.map((c) => [
-                            "Collaboration",
-                            c.name,
-                            c.organisation,
-                            c.mobile,
-                            c.email,
-                            c.collaboration_type,
-                            c.status,
-                            c.message,
-                          ]),
-                        ]
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={submittingAction === "excel-export"}
+                    onClick={downloadExcelWorkbook}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2E2B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] disabled:opacity-60 transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    {submittingAction === "excel-export"
+                      ? "Exporting..."
+                      : "Export Excel (.xlsx)"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadCsv(
+                        "kaggadu-enquiries.csv",
+                        toCsv(
+                          ["Type", "Name", "Organisation", "Mobile", "Email", "Subject/Type", "Status", "Message"],
+                          [
+                            ...enquiries.map((e) => [
+                              "General",
+                              e.full_name,
+                              "",
+                              e.mobile,
+                              e.email,
+                              e.subject || "",
+                              e.status,
+                              e.message,
+                            ]),
+                            ...collaborations.map((c) => [
+                              "Collaboration",
+                              c.name,
+                              c.organisation,
+                              c.mobile,
+                              c.email,
+                              c.collaboration_type,
+                              c.status,
+                              c.message,
+                            ]),
+                          ]
+                        )
                       )
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Export CSV
-                </button>
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Export CSV
+                  </button>
+                </div>
               </div>
 
               <input

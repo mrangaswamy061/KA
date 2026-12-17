@@ -23,6 +23,13 @@ export interface LocalMediaItem {
   created_at: string;
 }
 
+export interface StoredAdminSession {
+  id: string;
+  email: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
 export interface LocalDatabase {
   adventures: Adventure[];
   events: EventRecord[];
@@ -34,6 +41,7 @@ export interface LocalDatabase {
   collaboration_enquiries: CollaborationEnquiry[];
   website_settings: WebsiteSettings;
   media_items?: LocalMediaItem[];
+  admin_sessions?: StoredAdminSession[];
 }
 
 const SEED_DIR = path.join(process.cwd(), "data");
@@ -115,6 +123,9 @@ function normalizeDb(parsed: Partial<LocalDatabase>): LocalDatabase {
     ...createInitialDb(),
     ...parsed,
     media_items: Array.isArray(parsed.media_items) ? parsed.media_items : [],
+    admin_sessions: Array.isArray(parsed.admin_sessions)
+      ? parsed.admin_sessions
+      : [],
     website_settings: {
       ...createDefaultSettings(),
       ...(parsed.website_settings || {}),

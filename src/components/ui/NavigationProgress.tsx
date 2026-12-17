@@ -69,7 +69,7 @@ export function NavigationProgress() {
 
       showTimerRef.current = setTimeout(() => {
         setPendingFromPath(currentPath);
-      }, 90);
+      }, 20);
 
       resetTimerRef.current = setTimeout(() => {
         setPendingFromPath(null);
@@ -89,7 +89,7 @@ export function NavigationProgress() {
   return (
     <div
       aria-hidden="true"
-      className="fixed top-0 inset-x-0 z-[100] h-0.5 bg-[#CBD5CE]/50 pointer-events-none overflow-hidden"
+      className="fixed top-0 inset-x-0 z-[100] h-[3px] bg-[#CBD5CE]/60 pointer-events-none overflow-hidden"
     >
       <div className="h-full w-2/5 bg-[#D96B27] animate-pulse" />
     </div>

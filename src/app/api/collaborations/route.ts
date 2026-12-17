@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { hasSupabaseConfigMismatch } from "@/lib/services/admin-auth";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import { collaborationEnquirySchema } from "@/lib/validation/schemas";
 import { escapeHtml } from "@/lib/utils/format";
 import { sendNotificationEmail } from "@/lib/email/mailer";
+import { syncContactsExcelSheet } from "@/lib/excel/contacts-sheet";
 
 export async function POST(request: Request) {
   try {
@@ -47,14 +48,17 @@ export async function POST(request: Request) {
       });
       writeLocalDb(db);
 
-      if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-        await sendNotificationEmail({
-          to: process.env.ADMIN_NOTIFICATION_EMAIL,
-          subject: `New Collaboration Enquiry: ${input.organisation}`,
-          text: `Name: ${input.name}\nOrganisation: ${input.organisation}\nType: ${input.collaborationType}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\n\n${input.message}`,
-          html: `<p><strong>Collaboration Enquiry from ${escapeHtml(input.organisation)}</strong></p><p>${escapeHtml(input.name)} (${escapeHtml(input.collaborationType)})</p><p>${escapeHtml(input.message)}</p>`,
-        });
-      }
+      after(async () => {
+        await syncContactsExcelSheet();
+        if (process.env.ADMIN_NOTIFICATION_EMAIL) {
+          await sendNotificationEmail({
+            to: process.env.ADMIN_NOTIFICATION_EMAIL,
+            subject: `New Collaboration Enquiry: ${input.organisation}`,
+            text: `Name: ${input.name}\nOrganisation: ${input.organisation}\nType: ${input.collaborationType}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\n\n${input.message}`,
+            html: `<p><strong>Collaboration Enquiry from ${escapeHtml(input.organisation)}</strong></p><p>${escapeHtml(input.name)} (${escapeHtml(input.collaborationType)})</p><p>${escapeHtml(input.message)}</p>`,
+          });
+        }
+      });
 
       return NextResponse.json({ success: true }, { status: 201 });
     }
@@ -76,14 +80,17 @@ export async function POST(request: Request) {
       );
     }
 
-    if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-      await sendNotificationEmail({
-        to: process.env.ADMIN_NOTIFICATION_EMAIL,
-        subject: `New Collaboration Enquiry: ${input.organisation}`,
-        text: `Name: ${input.name}\nOrganisation: ${input.organisation}\nType: ${input.collaborationType}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\n\n${input.message}`,
-        html: `<p><strong>Collaboration Enquiry from ${escapeHtml(input.organisation)}</strong></p><p>${escapeHtml(input.name)} (${escapeHtml(input.collaborationType)})</p><p>${escapeHtml(input.message)}</p>`,
-      });
-    }
+    after(async () => {
+      await syncContactsExcelSheet();
+      if (process.env.ADMIN_NOTIFICATION_EMAIL) {
+        await sendNotificationEmail({
+          to: process.env.ADMIN_NOTIFICATION_EMAIL,
+          subject: `New Collaboration Enquiry: ${input.organisation}`,
+          text: `Name: ${input.name}\nOrganisation: ${input.organisation}\nType: ${input.collaborationType}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\n\n${input.message}`,
+          html: `<p><strong>Collaboration Enquiry from ${escapeHtml(input.organisation)}</strong></p><p>${escapeHtml(input.name)} (${escapeHtml(input.collaborationType)})</p><p>${escapeHtml(input.message)}</p>`,
+        });
+      }
+    });
 
     return NextResponse.json({ success: true }, { status: 201 });
   } catch {

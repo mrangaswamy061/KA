@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 
 export const LOCAL_SESSION_COOKIE = "kaggadu_local_session";
+export const ADMIN_SLOT_COOKIE = "kaggadu_admin_slot";
+export const REMEMBER_ADMIN_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
+export const SESSION_ADMIN_MAX_AGE_SECONDS = 60 * 60 * 24; // 1 day
 
 export function isLocalAdminLoginEnabled(): boolean {
   const hasSupabase = Boolean(
@@ -57,12 +60,17 @@ export function verifyLocalAdminCredentials(
   return emailMatch && passMatch;
 }
 
-export function signLocalSessionToken(email: string): string {
+export function signLocalSessionToken(
+  email: string,
+  sessionId?: string,
+  ttlSeconds = REMEMBER_ADMIN_MAX_AGE_SECONDS
+): string {
   const payload = Buffer.from(
     JSON.stringify({
       email,
       role: "admin",
-      exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
+      sid: sessionId || null,
+      exp: Date.now() + ttlSeconds * 1000,
     })
   ).toString("base64url");
 
@@ -76,7 +84,7 @@ export function signLocalSessionToken(email: string): string {
 
 export function verifyLocalSessionToken(
   token: string | undefined
-): { email: string; role: "admin" } | null {
+): { email: string; role: "admin"; sessionId: string | null } | null {
   if (!token || !token.includes(".")) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
@@ -95,9 +103,13 @@ export function verifyLocalSessionToken(
   try {
     const decoded = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8")
-    ) as { email: string; role: "admin"; exp: number };
+    ) as { email: string; role: "admin"; sid?: string | null; exp: number };
     if (!decoded.exp || decoded.exp < Date.now()) return null;
-    return { email: decoded.email, role: "admin" };
+    return {
+      email: decoded.email,
+      role: "admin",
+      sessionId: decoded.sid || null,
+    };
   } catch {
     return null;
   }

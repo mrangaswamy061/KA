@@ -28,6 +28,7 @@ import {
   serializeJsonLd,
 } from "@/lib/seo/metadata";
 import { formatEventDate, formatINR, getIstTodayDateString } from "@/lib/utils/format";
+import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp/links";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 
 const FALLBACK_IMAGES: Record<AdventureCategory, string> = {
@@ -286,6 +287,46 @@ export function AdventureDetailView({
                       </p>
                     </div>
                   ))}
+                </div>
+
+                <div className="pt-5 border-t border-[#CBD5CE]/80 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs sm:text-sm text-[#52615B]">
+                    Ready to join this itinerary? Reserve your slot online or enquire on WhatsApp.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {(() => {
+                      const waUrl = buildWhatsAppEnquiryUrl({
+                        whatsappNumber: settings.whatsapp_number,
+                        eventName: adventure.title,
+                        eventDate: primaryEvent
+                          ? formatEventDate(primaryEvent.start_date, primaryEvent.end_date)
+                          : undefined,
+                      });
+                      return waUrl ? (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center rounded-md border border-[#3E6B48] bg-[#FFFFFF] px-4 py-2.5 text-xs font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] transition-colors"
+                        >
+                          WhatsApp Enquiry
+                        </a>
+                      ) : null;
+                    })()}
+                    <Link
+                      href={
+                        primaryEvent
+                          ? `${
+                              primaryEvent.category === "volunteer" ? "/volunteers" : "/events"
+                            }/${primaryEvent.slug}#register`
+                          : "#adventure-book"
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#D96B27] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] transition-colors shadow-xs"
+                    >
+                      Book Adventure
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
               </section>
             )}

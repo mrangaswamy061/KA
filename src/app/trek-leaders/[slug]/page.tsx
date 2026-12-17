@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Sparkles } from "lucide-react";
+import { SafeImage } from "@/components/ui/SafeImage";
 import {
   getPublishedTrekLeaderBySlug,
   getPublishedTrekLeaders,
@@ -66,12 +66,14 @@ export default async function TrekLeaderDetailPage({
         <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           <div className="md:col-span-5 relative aspect-[4/5] overflow-hidden rounded-lg bg-[#CBD5CE]/40">
             {leader.avatar_url ? (
-              <Image
+              <SafeImage
                 src={leader.avatar_url}
+                fallbackSrc="/images/intro-trail.jpg"
                 alt={leader.avatar_alt || leader.full_name}
                 fill
+                priority
                 sizes="(max-width: 768px) 100vw, 40vw"
-                className="object-cover"
+                className="object-cover object-[50%_18%]"
               />
             ) : (
               <div className="flex h-full items-center justify-center text-[#3E6B48]">

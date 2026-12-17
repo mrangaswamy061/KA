@@ -15,11 +15,16 @@ import {
 } from "lucide-react";
 import type { EventCategory, EventRecord } from "@/types/database";
 import {
+  filterUpcomingEvents,
   getEventSeatAvailability,
   resolveEventBookingDetails,
 } from "@/lib/events/weekend";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp/links";
-import { formatEventDate, formatINR } from "@/lib/utils/format";
+import {
+  formatEventDate,
+  formatINR,
+  getIstTodayDateString,
+} from "@/lib/utils/format";
 import { TripSpecsAccordion } from "@/components/adventure-cards/TripSpecsAccordion";
 
 const CATEGORY_LABELS: Record<EventCategory, string> = {
@@ -49,25 +54,30 @@ export function EventCalendar({
   events: EventRecord[];
   whatsappNumber?: string | null;
 }) {
+  const activeUpcomingEvents = useMemo(() => {
+    const todayIst = getIstTodayDateString();
+    return filterUpcomingEvents(events, todayIst);
+  }, [events]);
+
   const initialDate = useMemo(() => {
-    if (events.length > 0) {
-      const first = new Date(`${events[0].start_date}T00:00:00`);
+    if (activeUpcomingEvents.length > 0) {
+      const first = new Date(`${activeUpcomingEvents[0].start_date}T00:00:00`);
       if (!Number.isNaN(first.getTime())) {
         return new Date(first.getFullYear(), first.getMonth(), 1);
       }
     }
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
-  }, [events]);
+  }, [activeUpcomingEvents]);
 
   const [currentMonth, setCurrentMonth] = useState<Date>(initialDate);
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | "all">("all");
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
 
   const filteredEvents = useMemo(() => {
-    if (selectedCategory === "all") return events;
-    return events.filter((e) => e.category === selectedCategory);
-  }, [events, selectedCategory]);
+    if (selectedCategory === "all") return activeUpcomingEvents;
+    return activeUpcomingEvents.filter((e) => e.category === selectedCategory);
+  }, [activeUpcomingEvents, selectedCategory]);
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, EventRecord[]>();
@@ -153,94 +163,123 @@ export function EventCalendar({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Monthly Grid */}
-        <div className="lg:col-span-7 rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-5 sm:p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
-              {monthLabel}
-            </h3>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentMonth(new Date(year, month - 1, 1));
-                  setSelectedDateKey(null);
-                }}
-                aria-label="Previous month"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#CBD5CE] text-[#1E2421] hover:bg-[#F4F5F2]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentMonth(new Date(year, month + 1, 1));
-                  setSelectedDateKey(null);
-                }}
-                aria-label="Next month"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#CBD5CE] text-[#1E2421] hover:bg-[#F4F5F2]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+        {/* Monthly Grid & Legend */}
+        <div className="lg:col-span-6 xl:col-span-6 lg:sticky lg:top-24 space-y-4">
+          <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-5 sm:p-6 shadow-xs">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
+                {monthLabel}
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentMonth(new Date(year, month - 1, 1));
+                    setSelectedDateKey(null);
+                  }}
+                  aria-label="Previous month"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#CBD5CE] text-[#1E2421] hover:bg-[#F4F5F2]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentMonth(new Date(year, month + 1, 1));
+                    setSelectedDateKey(null);
+                  }}
+                  aria-label="Next month"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#CBD5CE] text-[#1E2421] hover:bg-[#F4F5F2]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wider text-[#3E6B48] mb-2">
+              {WEEKDAYS.map((day) => (
+                <div key={day} className="py-2">
+                  {day}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
+              {Array.from({ length: firstDayOfMonth }).map((_, i) => (
+                <div key={`empty-${i}`} className="h-12 sm:h-14" aria-hidden="true" />
+              ))}
+              {Array.from({ length: daysInMonth }).map((_, idx) => {
+                const dayNum = idx + 1;
+                const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(
+                  dayNum
+                ).padStart(2, "0")}`;
+                const dayEvents = eventsByDate.get(dateKey) || [];
+                const hasEvents = dayEvents.length > 0;
+                const isSelected = selectedDateKey === dateKey;
+
+                return (
+                  <button
+                    key={dateKey}
+                    type="button"
+                    onClick={() =>
+                      setSelectedDateKey(isSelected ? null : dateKey)
+                    }
+                    aria-label={`${dayNum} ${monthLabel}${
+                      hasEvents ? `, ${dayEvents.length} event(s)` : ""
+                    }`}
+                    className={`relative flex flex-col items-center justify-center h-12 sm:h-14 rounded-lg text-sm font-medium transition-colors ${
+                      isSelected
+                        ? "bg-[#1B2E2B] text-[#FFFFFF]"
+                        : hasEvents
+                        ? "bg-[#3E6B48]/15 text-[#1B2E2B] hover:bg-[#3E6B48]/25 font-semibold"
+                        : "text-[#1E2421] hover:bg-[#F4F5F2]"
+                    }`}
+                  >
+                    <span>{dayNum}</span>
+                    {hasEvents && (
+                      <span
+                        aria-hidden="true"
+                        className="mt-1 h-1.5 w-1.5 rounded-full bg-[#D96B27]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wider text-[#3E6B48] mb-2">
-            {WEEKDAYS.map((day) => (
-              <div key={day} className="py-2">
-                {day}
+          <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-5 space-y-3 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#1E2421]/80">
+              <div className="flex flex-wrap items-center gap-4">
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-3 w-3 rounded bg-[#3E6B48]/20 border border-[#3E6B48]/40 inline-block" aria-hidden="true" />
+                  <span>Scheduled departure</span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#D96B27] inline-block" aria-hidden="true" />
+                  <span>Active event dot</span>
+                </span>
               </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5">
-            {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-              <div key={`empty-${i}`} className="h-12 sm:h-14" aria-hidden="true" />
-            ))}
-            {Array.from({ length: daysInMonth }).map((_, idx) => {
-              const dayNum = idx + 1;
-              const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(
-                dayNum
-              ).padStart(2, "0")}`;
-              const dayEvents = eventsByDate.get(dateKey) || [];
-              const hasEvents = dayEvents.length > 0;
-              const isSelected = selectedDateKey === dateKey;
-
-              return (
-                <button
-                  key={dateKey}
-                  type="button"
-                  onClick={() =>
-                    setSelectedDateKey(isSelected ? null : dateKey)
-                  }
-                  aria-label={`${dayNum} ${monthLabel}${
-                    hasEvents ? `, ${dayEvents.length} event(s)` : ""
-                  }`}
-                  className={`relative flex flex-col items-center justify-center h-12 sm:h-14 rounded-lg text-sm font-medium transition-colors ${
-                    isSelected
-                      ? "bg-[#1B2E2B] text-[#FFFFFF]"
-                      : hasEvents
-                      ? "bg-[#3E6B48]/15 text-[#1B2E2B] hover:bg-[#3E6B48]/25 font-semibold"
-                      : "text-[#1E2421] hover:bg-[#F4F5F2]"
-                  }`}
-                >
-                  <span>{dayNum}</span>
-                  {hasEvents && (
-                    <span
-                      aria-hidden="true"
-                      className={`mt-1 h-1.5 w-1.5 rounded-full ${
-                        isSelected ? "bg-[#D96B27]" : "bg-[#D96B27]"
-                      }`}
-                    />
-                  )}
-                </button>
-              );
-            })}
+              <span className="font-semibold text-[#1B2E2B]">
+                {filteredEvents.length} upcoming {filteredEvents.length === 1 ? "batch" : "batches"}
+              </span>
+            </div>
+            <div className="pt-3 border-t border-[#CBD5CE]/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-[#52615B]">
+                Planning a private, family, or corporate departure date?
+              </span>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-1 font-semibold text-[#D96B27] hover:underline"
+              >
+                Request Custom Date <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
 
         {/* Upcoming / Selected Date Events Sidebar */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-6 xl:col-span-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
               {selectedDateKey
@@ -355,6 +394,8 @@ export function EventCalendar({
                       inclusions={details.inclusions}
                       exclusions={details.exclusions}
                       itinerary={details.itinerary}
+                      bookHref={ev.status === "published" ? `${eventHref}#register` : eventHref}
+                      bookLabel={ev.status === "published" ? "Book Adventure" : "View Details"}
                     />
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#CBD5CE]/70">

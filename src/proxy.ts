@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  ADMIN_SLOT_COOKIE,
   LOCAL_SESSION_COOKIE,
   isLocalAdminLoginEnabled,
   verifyLocalSessionToken,
@@ -75,6 +76,16 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAdminDashboard && user) {
+    const slotSession = verifyLocalSessionToken(
+      request.cookies.get(ADMIN_SLOT_COOKIE)?.value
+    );
+    if (!slotSession?.sessionId) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/admin/login";
+      loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")

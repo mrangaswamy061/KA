@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { getPublishedTrekLeaders } from "@/lib/services/public-data";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  GuideStandardsPanel,
+  TrekLeaderCard,
+} from "@/components/sections/EditorialPanels";
 
 export const revalidate = 60;
 
@@ -43,55 +45,31 @@ export default async function TrekLeadersPage() {
               Verified trek leader profiles will appear here once published by the Kaggadu Adventures team.
             </p>
           </div>
+        ) : leaders.length === 1 ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="lg:col-span-7 flex">
+              <TrekLeaderCard
+                leader={leaders[0]}
+                variant="horizontal"
+                headingLevel="h2"
+              />
+            </div>
+            <div className="lg:col-span-5 flex">
+              <GuideStandardsPanel />
+            </div>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div
+            className={`grid grid-cols-1 gap-8 ${
+              leaders.length === 2 ? "md:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"
+            }`}
+          >
             {leaders.map((leader) => (
-              <article
+              <TrekLeaderCard
                 key={leader.id}
-                className="flex flex-col overflow-hidden rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] transition-colors hover:border-[#3E6B48]"
-              >
-                <div className="relative aspect-[4/3] bg-[#CBD5CE]/40">
-                  {leader.avatar_url ? (
-                    <Image
-                      src={leader.avatar_url}
-                      alt={leader.avatar_alt || leader.full_name}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center bg-[#CBD5CE]/30 text-[#3E6B48]">
-                      <Sparkles className="h-8 w-8" aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
-                  <div className="space-y-2">
-                    <h2 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
-                      {leader.full_name}
-                    </h2>
-                    {leader.specialisation && (
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#3E6B48]">
-                        {leader.specialisation}
-                      </p>
-                    )}
-                    {leader.experience && (
-                      <p className="text-xs font-medium text-[#1B2E2B]">
-                        Experience: {leader.experience}
-                      </p>
-                    )}
-                    <p className="text-sm text-[#1E2421]/80 line-clamp-3">
-                      {leader.bio}
-                    </p>
-                  </div>
-                  <Link
-                    href={`/trek-leaders/${leader.slug}`}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#3E6B48] hover:underline"
-                  >
-                    View Profile <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
+                leader={leader}
+                headingLevel="h2"
+              />
             ))}
           </div>
         )}

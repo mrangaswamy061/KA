@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Mail, Phone, MapPin, ExternalLink, Star } from "lucide-react";
+import { Mail, Phone, MapPin, ExternalLink, Star, Globe } from "lucide-react";
 import { getWebsiteSettings } from "@/lib/services/public-data";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { ContactEnquiryForm } from "@/components/forms/EnquiryForms";
@@ -62,7 +62,11 @@ export default async function ContactPage() {
                 )}
                 {settings.contact_email && (
                   <li className="flex items-center gap-3">
-                    <Mail className="h-4 w-4 text-[#3E6B48]" aria-hidden="true" />
+                    {settings.contact_email.includes("@") ? (
+                      <Mail className="h-4 w-4 text-[#3E6B48]" aria-hidden="true" />
+                    ) : (
+                      <Globe className="h-4 w-4 text-[#3E6B48]" aria-hidden="true" />
+                    )}
                     <a
                       href={
                         settings.contact_email.includes("@")

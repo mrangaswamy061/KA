@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { hasSupabaseConfigMismatch } from "@/lib/services/admin-auth";
@@ -10,6 +10,7 @@ import {
   isDeadlinePassed,
 } from "@/lib/utils/format";
 import { sendNotificationEmail } from "@/lib/email/mailer";
+import { syncContactsExcelSheet } from "@/lib/excel/contacts-sheet";
 
 export async function POST(request: Request) {
   try {
@@ -114,24 +115,31 @@ export async function POST(request: Request) {
 
       const safeName = escapeHtml(input.fullName);
       const safeTitle = escapeHtml(event.title);
-      const emailResult = await sendNotificationEmail({
-        to: normalizedEmail,
-        subject: `Volunteer Registration Received: ${event.title} (${referenceCode})`,
-        text: `Hello ${input.fullName},\n\nThank you for volunteering for ${event.title} (${event.start_date}).\nReference Code: ${referenceCode}\n\n— Kaggadu Adventures`,
-        html: `<p>Hello ${safeName},</p><p>Thank you for registering as a volunteer for <strong>${safeTitle}</strong> (${escapeHtml(event.start_date)}).</p><p><strong>Reference Code:</strong> ${referenceCode}</p><p>— Kaggadu Adventures</p>`,
+      const hasEmailProvider = Boolean(
+        process.env.RESEND_API_KEY ||
+          (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+      );
+
+      after(async () => {
+        await syncContactsExcelSheet();
+        await sendNotificationEmail({
+          to: normalizedEmail,
+          subject: `Volunteer Registration Received: ${event.title} (${referenceCode})`,
+          text: `Hello ${input.fullName},\n\nThank you for volunteering for ${event.title} (${event.start_date}).\nReference Code: ${referenceCode}\n\n— Kaggadu Adventures`,
+          html: `<p>Hello ${safeName},</p><p>Thank you for registering as a volunteer for <strong>${safeTitle}</strong> (${escapeHtml(event.start_date)}).</p><p><strong>Reference Code:</strong> ${referenceCode}</p><p>— Kaggadu Adventures</p>`,
+        });
+        if (process.env.ADMIN_NOTIFICATION_EMAIL) {
+          await sendNotificationEmail({
+            to: process.env.ADMIN_NOTIFICATION_EMAIL,
+            subject: `New Volunteer Registration: ${event.title} (${referenceCode})`,
+            text: `Name: ${input.fullName}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\nParticipants: ${input.participantsCount}\nRef: ${referenceCode}`,
+            html: `<p><strong>New Volunteer Registration</strong></p><ul><li>Event: ${safeTitle}</li><li>Ref: ${referenceCode}</li><li>Name: ${safeName}</li><li>Mobile: ${escapeHtml(input.mobile)}</li><li>Email: ${escapeHtml(normalizedEmail)}</li><li>Participants: ${input.participantsCount}</li></ul>`,
+          });
+        }
       });
 
-      if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-        await sendNotificationEmail({
-          to: process.env.ADMIN_NOTIFICATION_EMAIL,
-          subject: `New Volunteer Registration: ${event.title} (${referenceCode})`,
-          text: `Name: ${input.fullName}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\nParticipants: ${input.participantsCount}\nRef: ${referenceCode}`,
-          html: `<p><strong>New Volunteer Registration</strong></p><ul><li>Event: ${safeTitle}</li><li>Ref: ${referenceCode}</li><li>Name: ${safeName}</li><li>Mobile: ${escapeHtml(input.mobile)}</li><li>Email: ${escapeHtml(normalizedEmail)}</li><li>Participants: ${input.participantsCount}</li></ul>`,
-        });
-      }
-
       return NextResponse.json(
-        { success: true, referenceCode, emailSent: emailResult.sent },
+        { success: true, referenceCode, emailSent: hasEmailProvider },
         { status: 201 }
       );
     }
@@ -233,24 +241,31 @@ export async function POST(request: Request) {
 
     const safeName = escapeHtml(input.fullName);
     const safeTitle = escapeHtml(event.title);
-    const emailResult = await sendNotificationEmail({
-      to: normalizedEmail,
-      subject: `Volunteer Registration Received: ${event.title} (${referenceCode})`,
-      text: `Hello ${input.fullName},\n\nThank you for volunteering for ${event.title} (${event.start_date}).\nReference Code: ${referenceCode}\n\n— Kaggadu Adventures`,
-      html: `<p>Hello ${safeName},</p><p>Thank you for registering as a volunteer for <strong>${safeTitle}</strong> (${escapeHtml(event.start_date)}).</p><p><strong>Reference Code:</strong> ${referenceCode}</p><p>— Kaggadu Adventures</p>`,
+    const hasEmailProvider = Boolean(
+      process.env.RESEND_API_KEY ||
+        (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+    );
+
+    after(async () => {
+      await syncContactsExcelSheet();
+      await sendNotificationEmail({
+        to: normalizedEmail,
+        subject: `Volunteer Registration Received: ${event.title} (${referenceCode})`,
+        text: `Hello ${input.fullName},\n\nThank you for volunteering for ${event.title} (${event.start_date}).\nReference Code: ${referenceCode}\n\n— Kaggadu Adventures`,
+        html: `<p>Hello ${safeName},</p><p>Thank you for registering as a volunteer for <strong>${safeTitle}</strong> (${escapeHtml(event.start_date)}).</p><p><strong>Reference Code:</strong> ${referenceCode}</p><p>— Kaggadu Adventures</p>`,
+      });
+      if (process.env.ADMIN_NOTIFICATION_EMAIL) {
+        await sendNotificationEmail({
+          to: process.env.ADMIN_NOTIFICATION_EMAIL,
+          subject: `New Volunteer Registration: ${event.title} (${referenceCode})`,
+          text: `Name: ${input.fullName}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\nParticipants: ${input.participantsCount}\nRef: ${referenceCode}`,
+          html: `<p><strong>New Volunteer Registration</strong></p><ul><li>Event: ${safeTitle}</li><li>Ref: ${referenceCode}</li><li>Name: ${safeName}</li><li>Mobile: ${escapeHtml(input.mobile)}</li><li>Email: ${escapeHtml(normalizedEmail)}</li><li>Participants: ${input.participantsCount}</li></ul>`,
+        });
+      }
     });
 
-    if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-      await sendNotificationEmail({
-        to: process.env.ADMIN_NOTIFICATION_EMAIL,
-        subject: `New Volunteer Registration: ${event.title} (${referenceCode})`,
-        text: `Name: ${input.fullName}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\nParticipants: ${input.participantsCount}\nRef: ${referenceCode}`,
-        html: `<p><strong>New Volunteer Registration</strong></p><ul><li>Event: ${safeTitle}</li><li>Ref: ${referenceCode}</li><li>Name: ${safeName}</li><li>Mobile: ${escapeHtml(input.mobile)}</li><li>Email: ${escapeHtml(normalizedEmail)}</li><li>Participants: ${input.participantsCount}</li></ul>`,
-      });
-    }
-
     return NextResponse.json(
-      { success: true, referenceCode, emailSent: emailResult.sent },
+      { success: true, referenceCode, emailSent: hasEmailProvider },
       { status: 201 }
     );
   } catch {

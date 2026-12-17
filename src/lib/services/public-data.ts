@@ -2,6 +2,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { PUBLIC_DATA_CACHE_TAG } from "@/lib/cache/revalidate";
 import { readLocalDb } from "@/lib/db/local-store";
+import { syncConductedEventsToDraft } from "@/lib/events/auto-archive";
 import { filterUpcomingEvents } from "@/lib/events/weekend";
 import {
   attachEventBookingCounts,
@@ -290,6 +291,7 @@ const getPublishedEventsByKey = cache(
     upcomingOnly: boolean,
     limit: number
   ): Promise<EventRecord[]> => {
+    await syncConductedEventsToDraft({ revalidate: false });
     let items: EventRecord[];
     if (!createPublicSupabaseClient()) {
       const raw = readLocalDb().events.filter((e) =>

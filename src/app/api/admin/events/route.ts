@@ -5,6 +5,7 @@ import {
   hasSupabaseConfigMismatch,
 } from "@/lib/services/admin-auth";
 import { attachEventBookingCounts } from "@/lib/services/event-enrichment";
+import { syncConductedEventsToDraft } from "@/lib/events/auto-archive";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { executeWithOptionalColumnFallback } from "@/lib/supabase/schema-fallback";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
@@ -58,6 +59,8 @@ export async function GET() {
       { status: 503 }
     );
   }
+
+  await syncConductedEventsToDraft({ force: true, revalidate: true });
 
   const supabase = createAdminSupabaseClient();
   if (!supabase) {

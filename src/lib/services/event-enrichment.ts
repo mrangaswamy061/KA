@@ -87,8 +87,9 @@ export async function hydrateEventsWithBookingDetails(
   );
   const publicClient = createPublicSupabaseClient();
 
-  let adventureById = new Map<string, Adventure>();
-  if (adventureIds.length > 0) {
+  const adventurePromise: Promise<Map<string, Adventure>> = (async () => {
+    const map = new Map<string, Adventure>();
+    if (adventureIds.length === 0) return map;
     if (publicClient) {
       const { data: advs } = await publicClient
         .from("adventures")
@@ -96,19 +97,22 @@ export async function hydrateEventsWithBookingDetails(
         .in("id", adventureIds)
         .eq("is_published", true);
       if (advs) {
-        adventureById = new Map((advs as Adventure[]).map((a) => [a.id, a]));
+        return new Map((advs as Adventure[]).map((a) => [a.id, a]));
       }
-    } else {
-      const db = readLocalDb();
-      adventureById = new Map(
-        db.adventures
-          .filter((a) => a.is_published && adventureIds.includes(a.id))
-          .map((a) => [a.id, a])
-      );
+      return map;
     }
-  }
+    const db = readLocalDb();
+    return new Map(
+      db.adventures
+        .filter((a) => a.is_published && adventureIds.includes(a.id))
+        .map((a) => [a.id, a])
+    );
+  })();
 
-  const counted = await attachEventBookingCounts(events);
+  const [adventureById, counted] = await Promise.all([
+    adventurePromise,
+    attachEventBookingCounts(events),
+  ]);
   return counted.map((ev) => ({
     ...ev,
     adventure: ev.adventure_id ? adventureById.get(ev.adventure_id) ?? null : null,

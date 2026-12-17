@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
   MapPin,
   Calendar,
   Clock,
-  Sparkles,
   Star,
   MessageCircle,
   Phone,
   Users,
+  ShieldCheck,
+  Compass,
+  Leaf,
 } from "lucide-react";
+import {
+  ConservationCommitmentsPanel,
+  GuideStandardsPanel,
+  TrekLeaderCard,
+  VolunteerEventCard,
+} from "@/components/sections/EditorialPanels";
+import { SafeImage } from "@/components/ui/SafeImage";
 import {
   buildOrganizationJsonLd,
   buildPageMetadata,
@@ -44,6 +52,7 @@ export const revalidate = 60;
 const ADVENTURE_CATEGORIES = [
   {
     key: "treks",
+    eyebrow: "Peaks & Ridges",
     title: "TREKS",
     description: "Explore mountain trails, peaks and hidden landscapes.",
     href: "/treks",
@@ -52,6 +61,7 @@ const ADVENTURE_CATEGORIES = [
   },
   {
     key: "trips",
+    eyebrow: "Coastal & Heritage",
     title: "TRIPS",
     description:
       "Discover beautiful destinations, coastal escapes and unforgettable journeys.",
@@ -61,6 +71,7 @@ const ADVENTURE_CATEGORIES = [
   },
   {
     key: "camping",
+    eyebrow: "Forest & Stargazing",
     title: "CAMPING",
     description:
       "Experience peaceful nights, campfires and the beauty of the outdoors.",
@@ -70,12 +81,36 @@ const ADVENTURE_CATEGORIES = [
   },
   {
     key: "kids",
+    eyebrow: "Ages 7–14",
     title: "FOR KIDS",
     description:
       "Introduce children to nature through guided outdoor learning and adventure programs.",
     href: "/kids",
     image: "/images/category-kids.jpg",
     alt: "Children exploring a forest stream with a nature guide",
+  },
+];
+
+const TRUST_HIGHLIGHTS = [
+  {
+    icon: ShieldCheck,
+    title: "Safety-First Batches",
+    detail: "Certified guides, permits & first-aid support",
+  },
+  {
+    icon: Users,
+    title: "Small Curated Groups",
+    detail: "Personal attention & unhurried trail pace",
+  },
+  {
+    icon: Compass,
+    title: "Local Trail Expertise",
+    detail: "Deep Western Ghats & Malnad familiarity",
+  },
+  {
+    icon: Leaf,
+    title: "Leave No Trace",
+    detail: "Eco-conscious trails & cleanup drives",
   },
 ];
 
@@ -207,8 +242,9 @@ export default async function HomePage() {
         data-home-hero="true"
         className="relative min-h-[82vh] flex items-end pb-16 sm:pb-24 pt-24 sm:pt-28 overflow-hidden bg-[#1B2E2B]"
       >
-        <Image
-          src={settings.hero_image_url || "/images/hero-western-ghats.jpg"}
+        <SafeImage
+          src={settings.hero_image_url}
+          fallbackSrc="/images/hero-western-ghats.jpg"
           alt="Trekkers overlooking lush green Western Ghats mountain ridges"
           fill
           priority
@@ -221,10 +257,10 @@ export default async function HomePage() {
         />
 
         <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6 animate-editorial-in">
-          <div className="max-w-3xl space-y-3.5 text-[#FFFFFF]">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[#CBD5CE]/35 bg-[#1B2E2B]/70 px-3.5 py-1 text-xs font-medium uppercase tracking-[0.2em] text-[#F4F5F2]">
-              <MapPin className="h-3.5 w-3.5 text-[#D96B27]" aria-hidden="true" />
-              {settings.office_location}
+          <div className="max-w-3xl space-y-4 text-[#FFFFFF]">
+            <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#CBD5CE]/35 bg-[#1B2E2B]/75 backdrop-blur-xs px-3.5 py-1 text-[11px] sm:text-xs font-medium uppercase tracking-[0.14em] sm:tracking-[0.2em] text-[#F4F5F2]">
+              <MapPin className="h-3.5 w-3.5 text-[#D96B27] shrink-0" aria-hidden="true" />
+              <span className="truncate">{settings.office_location}</span>
             </p>
             <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.05]">
               {settings.hero_title}
@@ -242,7 +278,7 @@ export default async function HomePage() {
               </a>
               <a
                 href="#upcoming-calendar"
-                className="inline-flex items-center gap-2 rounded-md border border-[#FFFFFF]/65 bg-transparent px-5 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#FFFFFF]/10 transition-colors"
+                className="inline-flex items-center gap-2 rounded-md border border-[#FFFFFF]/75 bg-[#1B2E2B]/55 backdrop-blur-xs px-5 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#1B2E2B]/80 transition-colors"
               >
                 UPCOMING EVENTS
               </a>
@@ -251,7 +287,7 @@ export default async function HomePage() {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-md border border-[#3E6B48] bg-[#3E6B48]/90 px-5 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] transition-colors"
+                  className="inline-flex items-center gap-2 rounded-md border border-[#3E6B48] bg-[#3E6B48]/95 px-5 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] transition-colors"
                 >
                   <MessageCircle className="h-4 w-4 text-[#FFFFFF]" aria-hidden="true" />
                   WHATSAPP US
@@ -285,10 +321,12 @@ export default async function HomePage() {
                       className="rounded-xl overflow-hidden border border-[#CBD5CE]/25 bg-[#1B2E2B]/85 backdrop-blur-md flex flex-col text-[#FFFFFF]"
                     >
                       <div className="relative h-28 w-full bg-[#3E6B48]/40">
-                        <Image
+                        <SafeImage
                           src="/images/hero-western-ghats.jpg"
+                          fallbackSrc="/images/hero-western-ghats.jpg"
                           alt={`Upcoming weekend departure slot ${idx + 1}`}
                           fill
+                          loading="eager"
                           sizes="(max-width: 768px) 100vw, 33vw"
                           className="object-cover opacity-80"
                         />
@@ -337,10 +375,12 @@ export default async function HomePage() {
                     className="group rounded-xl overflow-hidden border border-[#CBD5CE]/25 bg-[#1B2E2B]/88 backdrop-blur-md flex flex-col text-[#FFFFFF] hover:border-[#D96B27] transition-colors"
                   >
                     <Link href={href} className="relative h-28 w-full bg-[#3E6B48]/40 overflow-hidden block">
-                      <Image
+                      <SafeImage
                         src={coverUrl}
+                        fallbackSrc={getEventCoverImageUrl(ev.category, null)}
                         alt={ev.cover_image_alt || ev.title}
                         fill
+                        loading="eager"
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
@@ -390,6 +430,8 @@ export default async function HomePage() {
                           inclusions={details.inclusions}
                           exclusions={details.exclusions}
                           itinerary={details.itinerary}
+                          bookHref={ev.status === "published" ? `${href}#register` : href}
+                          bookLabel={ev.status === "published" ? "Book Adventure" : "View Details"}
                         />
                       </div>
                       <div className="pt-2 border-t border-[#FFFFFF]/15 flex flex-wrap items-center justify-between gap-2">
@@ -431,25 +473,36 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* TRUST & QUALITY BAR */}
+      <section aria-label="Kaggadu Adventures Standards" className="bg-[#FFFFFF] border-b border-[#CBD5CE]/80">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {TRUST_HIGHLIGHTS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4F5F2] border border-[#CBD5CE] text-[#3E6B48]">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-[#1B2E2B]">{item.title}</p>
+                    <p className="text-xs text-[#52615B] leading-snug">{item.detail}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* SECTION 02 — TREKKING DETAILS & BENEFITS (KANNADA & ENGLISH) */}
-      <section className="py-20 sm:py-28 bg-[#F4F5F2]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-5">
-              <div className="relative aspect-square w-full overflow-hidden rounded-xl border border-[#CBD5CE] bg-[#CBD5CE]/30 shadow-sm">
-                <Image
-                  src={settings.intro_image_url || "/images/intro-trail.jpg"}
-                  alt="Trekkers watching golden sunrise over misty Western Ghats mountain ridges"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 42vw"
-                  className="object-cover object-center"
-                />
-              </div>
-            </div>
-            <div className="lg:col-span-7 space-y-6">
-              {/* Dual Trail Moss & Sunrise Orange Accent + Bilingual Tags */}
+      <section className="py-16 sm:py-24 bg-[#F4F5F2]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+          {/* Top Row: Editorial Intro + Sunrise Trail Photo */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-5">
               <div className="space-y-3">
-                <div className="flex h-1.5 w-32 rounded-full overflow-hidden shadow-xs" aria-hidden="true">
+                <div className="flex h-1.5 w-28 rounded-full overflow-hidden shadow-xs" aria-hidden="true">
                   <span className="w-1/2 bg-[#3E6B48]" />
                   <span className="w-1/2 bg-[#D96B27]" />
                 </div>
@@ -463,55 +516,20 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <h2 className="font-editorial text-2xl sm:text-4xl font-semibold text-[#1B2E2B] leading-tight">
-                  <span className="underline decoration-[#D96B27] decoration-4 underline-offset-4">
-                    Why Trek With Kaggadu Adventures
-                  </span>
+              <div className="space-y-2.5">
+                <h2 className="font-editorial text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold text-[#1B2E2B] leading-[1.15]">
+                  Why Trek With Kaggadu Adventures
                 </h2>
                 <p className="font-kannada text-lg sm:text-xl font-bold text-[#3E6B48] leading-snug">
                   ಪ್ರಕೃತಿಯೊಂದಿಗೆ ನಡೆಯಿರಿ — ಚಾರಣದ ವಿವರ ಮತ್ತು ಪ್ರಯೋಜನಗಳು
                 </p>
               </div>
 
-              {/* Separate Point-Wise Kannada & English Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {BENEFIT_LANGUAGE_BLOCKS.map((block) => (
-                  <div
-                    key={block.key}
-                    className={`rounded-xl border p-5 shadow-xs space-y-4 ${block.cardClass}`}
-                  >
-                    <div
-                      className={`pb-2.5 border-b ${block.headerBorderClass}`}
-                    >
-                      <h3
-                        className={`${block.isKannada ? "font-kannada " : ""}${block.headingClass}`}
-                      >
-                        {block.heading}
-                      </h3>
-                    </div>
-                    <ol className={`space-y-3 ${block.isKannada ? "font-kannada" : ""}`}>
-                      {block.points.map((pt) => (
-                        <li key={pt.num} className="flex items-start gap-2.5">
-                          <span
-                            className={`mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold shrink-0 ${block.numBadgeClass}`}
-                          >
-                            {pt.num}
-                          </span>
-                          <div className="space-y-0.5">
-                            <p className="text-sm font-bold text-[#1B2E2B]">{pt.title}</p>
-                            <p className={`text-xs sm:text-sm leading-relaxed ${block.detailClass}`}>
-                              {pt.detail}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                ))}
-              </div>
+              <p className="text-sm sm:text-base text-[#1E2421]/80 leading-relaxed max-w-xl">
+                {settings.intro_body}
+              </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+              <div className="pt-1 flex flex-wrap items-center gap-3">
                 <Link
                   href="/treks"
                   className="inline-flex items-center gap-2 rounded-md bg-[#D96B27] px-6 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] transition-colors shadow-xs"
@@ -527,6 +545,83 @@ export default async function HomePage() {
                 </Link>
               </div>
             </div>
+
+            <div className="lg:col-span-6">
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#CBD5CE] bg-[#CBD5CE]/30 shadow-sm">
+                <SafeImage
+                  src={settings.intro_image_url}
+                  fallbackSrc="/images/intro-trail.jpg"
+                  alt="Trekkers watching golden sunrise over misty Western Ghats mountain ridges"
+                  fill
+                  loading="eager"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover object-center"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#1B2E2B]/55 via-transparent to-transparent"
+                />
+                <p className="absolute bottom-4 left-4 right-4 text-xs font-medium uppercase tracking-[0.18em] text-[#F4F5F2]">
+                  {settings.supporting_tagline}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Row: Full-Width Kannada & English Point-Wise Benefit Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            {BENEFIT_LANGUAGE_BLOCKS.map((block) => (
+              <div
+                key={block.key}
+                className={`rounded-2xl border overflow-hidden shadow-xs flex flex-col ${block.cardClass}`}
+              >
+                <div
+                  className={`h-1.5 w-full ${
+                    block.isKannada ? "bg-[#3E6B48]" : "bg-[#D96B27]"
+                  }`}
+                  aria-hidden="true"
+                />
+                <div className="p-6 sm:p-8 space-y-5 flex-1">
+                  <div
+                    className={`pb-3 border-b flex items-center justify-between gap-3 ${block.headerBorderClass}`}
+                  >
+                    <h3
+                      className={`${block.isKannada ? "font-kannada " : ""}text-lg sm:text-xl font-bold text-[#1B2E2B]`}
+                    >
+                      {block.heading}
+                    </h3>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
+                        block.isKannada
+                          ? "bg-[#3E6B48]/12 text-[#3E6B48]"
+                          : "bg-[#D96B27]/12 text-[#D96B27]"
+                      }`}
+                    >
+                      {block.isKannada ? "ಕನ್ನಡ" : "English"}
+                    </span>
+                  </div>
+                  <ol className={`space-y-4 ${block.isKannada ? "font-kannada" : ""}`}>
+                    {block.points.map((pt) => (
+                      <li key={pt.num} className="flex items-start gap-3">
+                        <span
+                          className={`mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold shrink-0 ${block.numBadgeClass}`}
+                        >
+                          {pt.num}
+                        </span>
+                        <div className="space-y-0.5">
+                          <p className="text-sm sm:text-[15px] font-bold text-[#1B2E2B]">
+                            {pt.title}
+                          </p>
+                          <p className={`text-xs sm:text-sm leading-relaxed ${block.detailClass}`}>
+                            {pt.detail}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -550,16 +645,21 @@ export default async function HomePage() {
             {ADVENTURE_CATEGORIES.map((cat) => (
               <article
                 key={cat.key}
-                className="group flex flex-col overflow-hidden rounded-xl bg-[#F4F5F2] border border-[#CBD5CE] transition-colors hover:border-[#3E6B48]"
+                className="group flex flex-col overflow-hidden rounded-xl bg-[#F4F5F2] border border-[#CBD5CE] transition-all hover:border-[#3E6B48] hover:shadow-md"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#CBD5CE]/40">
-                  <Image
+                  <SafeImage
                     src={cat.image}
+                    fallbackSrc={cat.image}
                     alt={cat.alt}
                     fill
+                    loading="eager"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
+                  <span className="absolute top-3 left-3 rounded-full bg-[#1B2E2B]/85 backdrop-blur-xs px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F4F5F2]">
+                    {cat.eyebrow}
+                  </span>
                 </div>
                 <div className="flex flex-1 flex-col justify-between p-6 space-y-4">
                   <div className="space-y-2">
@@ -638,10 +738,12 @@ export default async function HomePage() {
           {volunteerEvents.length === 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-xl bg-[#F4F5F2] border border-[#CBD5CE] p-6 sm:p-10">
               <div className="lg:col-span-5 relative aspect-[4/3] overflow-hidden rounded-lg">
-                <Image
+                <SafeImage
                   src="/images/volunteer-cleanup.jpg"
+                  fallbackSrc="/images/volunteer-cleanup.jpg"
                   alt="Volunteers planting saplings and cleaning forest trails"
                   fill
+                  loading="eager"
                   sizes="(max-width: 1024px) 100vw, 40vw"
                   className="object-cover"
                 />
@@ -669,55 +771,23 @@ export default async function HomePage() {
                 </div>
               </div>
             </div>
+          ) : volunteerEvents.length === 1 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-7 flex">
+                <VolunteerEventCard event={volunteerEvents[0]} variant="horizontal" />
+              </div>
+              <div className="lg:col-span-5 flex">
+                <ConservationCommitmentsPanel />
+              </div>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div
+              className={`grid grid-cols-1 gap-6 ${
+                volunteerEvents.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"
+              }`}
+            >
               {volunteerEvents.map((ev) => (
-                <article
-                  key={ev.id}
-                  className="flex flex-col overflow-hidden rounded-xl bg-[#F4F5F2] border border-[#CBD5CE]"
-                >
-                  <div className="relative aspect-[4/3] bg-[#CBD5CE]/40">
-                    <Image
-                      src={ev.cover_image_url || "/images/volunteer-cleanup.jpg"}
-                      alt={ev.cover_image_alt || ev.title}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between p-6 space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-xs font-medium text-[#3E6B48]">
-                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{formatEventDate(ev.start_date, ev.end_date)}</span>
-                      </div>
-                      <h3 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
-                        {ev.title}
-                      </h3>
-                      <p className="text-xs text-[#1E2421]/75 flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-[#3E6B48]" aria-hidden="true" />
-                        {ev.location}
-                      </p>
-                      <p className="text-sm text-[#1E2421]/80 line-clamp-3">
-                        {ev.short_description}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      <Link
-                        href={`/volunteers/${ev.slug}`}
-                        className="inline-flex items-center justify-center rounded-md border border-[#3E6B48] px-3.5 py-2 text-xs font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] transition-colors"
-                      >
-                        View Details
-                      </Link>
-                      <Link
-                        href={`/volunteers/${ev.slug}#register`}
-                        className="inline-flex items-center justify-center rounded-md bg-[#D96B27] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#BF591B] transition-colors"
-                      >
-                        Register as Volunteer
-                      </Link>
-                    </div>
-                  </div>
-                </article>
+                <VolunteerEventCard key={ev.id} event={ev} />
               ))}
             </div>
           )}
@@ -761,55 +831,23 @@ export default async function HomePage() {
                 View Trek Leaders <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
+          ) : trekLeaders.length === 1 ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+              <div className="lg:col-span-7 flex">
+                <TrekLeaderCard leader={trekLeaders[0]} variant="horizontal" />
+              </div>
+              <div className="lg:col-span-5 flex">
+                <GuideStandardsPanel />
+              </div>
+            </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div
+              className={`grid grid-cols-1 gap-8 ${
+                trekLeaders.length === 2 ? "md:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"
+              }`}
+            >
               {trekLeaders.slice(0, 6).map((leader) => (
-                <article
-                  key={leader.id}
-                  className="flex flex-col overflow-hidden rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] transition-colors hover:border-[#3E6B48]"
-                >
-                  <div className="relative aspect-[4/3] bg-[#CBD5CE]/40">
-                    {leader.avatar_url ? (
-                      <Image
-                        src={leader.avatar_url}
-                        alt={leader.avatar_alt || leader.full_name}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center bg-[#CBD5CE]/30 text-[#3E6B48]">
-                        <Sparkles className="h-8 w-8" aria-hidden="true" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
-                    <div className="space-y-2">
-                      <h3 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
-                        {leader.full_name}
-                      </h3>
-                      {leader.specialisation && (
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#3E6B48]">
-                          {leader.specialisation}
-                        </p>
-                      )}
-                      {leader.experience && (
-                        <p className="text-xs text-[#1B2E2B] font-medium">
-                          Experience: {leader.experience}
-                        </p>
-                      )}
-                      <p className="text-sm text-[#1E2421]/80 line-clamp-3">
-                        {leader.bio}
-                      </p>
-                    </div>
-                    <Link
-                      href={`/trek-leaders/${leader.slug}`}
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#3E6B48] hover:underline pt-2"
-                    >
-                      View Profile <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </article>
+                <TrekLeaderCard key={leader.id} leader={leader} />
               ))}
             </div>
           )}
@@ -865,12 +903,6 @@ export default async function HomePage() {
               Explore Adventures
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 rounded-md border border-[#FFFFFF]/60 px-6 py-3.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#FFFFFF]/10 transition-colors"
-            >
-              Contact Us
-            </Link>
             {whatsappUrl && (
               <a
                 href={whatsappUrl}
@@ -882,25 +914,38 @@ export default async function HomePage() {
                 Enquire on WhatsApp
               </a>
             )}
-            {settings.contact_phone && (
-              <a
-                href={`tel:${settings.contact_phone}`}
-                className="inline-flex items-center gap-2 rounded-md border border-[#CBD5CE]/40 px-5 py-3.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#FFFFFF]/10 transition-colors"
-              >
-                <Phone className="h-4 w-4 text-[#CBD5CE]" aria-hidden="true" />
-                Call {settings.contact_phone}
-              </a>
-            )}
-            {settings.secondary_phone && (
-              <a
-                href={`tel:${settings.secondary_phone}`}
-                className="inline-flex items-center gap-2 rounded-md border border-[#CBD5CE]/40 px-5 py-3.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#FFFFFF]/10 transition-colors"
-              >
-                <Phone className="h-4 w-4 text-[#CBD5CE]" aria-hidden="true" />
-                Call {settings.secondary_phone}
-              </a>
-            )}
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-2 rounded-md border border-[#FFFFFF]/60 px-6 py-3.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#FFFFFF]/10 transition-colors"
+            >
+              Contact Us
+            </Link>
           </div>
+          {(settings.contact_phone || settings.secondary_phone) && (
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs sm:text-sm text-[#CBD5CE]">
+              <span className="uppercase tracking-[0.16em] text-[11px] font-semibold text-[#CBD5CE]/80">
+                Direct Helpline:
+              </span>
+              {settings.contact_phone && (
+                <a
+                  href={`tel:${settings.contact_phone}`}
+                  className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF] hover:text-[#D96B27] transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#D96B27]" aria-hidden="true" />
+                  {settings.contact_phone}
+                </a>
+              )}
+              {settings.secondary_phone && (
+                <a
+                  href={`tel:${settings.secondary_phone}`}
+                  className="inline-flex items-center gap-1.5 font-medium text-[#FFFFFF] hover:text-[#D96B27] transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#D96B27]" aria-hidden="true" />
+                  {settings.secondary_phone}
+                </a>
+              )}
+            </div>
+          )}
         </div>
       </section>
     </div>

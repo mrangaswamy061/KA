@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import {
   Activity,
   ArrowLeft,
+  ArrowRight,
   Calendar,
   CheckCircle2,
   Clock,
@@ -275,6 +276,30 @@ export default async function EventDetailPage({
                       </p>
                     </div>
                   ))}
+                </div>
+                <div className="pt-4 border-t border-[#CBD5CE]/80 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs sm:text-sm text-[#52615B]">
+                    {isOpen
+                      ? "Ready to join this departure? Book your seat below."
+                      : "Registration is closed for this batch. Enquire for upcoming dates."}
+                  </p>
+                  {isOpen ? (
+                    <a
+                      href="#register"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#D96B27] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] transition-colors shadow-xs"
+                    >
+                      Book Adventure
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link
+                      href="/contact"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#1B2E2B] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] transition-colors"
+                    >
+                      Enquire for Next Dates
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  )}
                 </div>
               </div>
             )}

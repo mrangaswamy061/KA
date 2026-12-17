@@ -3,6 +3,7 @@ import { getAuthenticatedStaffProfile } from "@/lib/services/admin-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getWebsiteSettings } from "@/lib/services/public-data";
 import { attachEventBookingCounts } from "@/lib/services/event-enrichment";
+import { syncConductedEventsToDraft } from "@/lib/events/auto-archive";
 import { readLocalDb } from "@/lib/db/local-store";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import type {
@@ -22,6 +23,8 @@ export default async function AdminDashboardPage() {
   if (!profile) {
     redirect("/admin/login");
   }
+
+  await syncConductedEventsToDraft({ force: true, revalidate: false });
 
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
