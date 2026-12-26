@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --slate-pine: #1b2e2b;
-  --mist-off-white: #f4f5f2;
+  --slate-pine: #0f291e;
+  --mist-off-white: #faf9f6;
   --pure-white: #ffffff;
-  --sunrise-orange: #d96b27;
-  --sunrise-orange-hover: #bf591b;
-  --trail-moss: #3e6b48;
-  --trail-moss-dark: #2f5438;
-  --mist-grey: #cbd5ce;
-  --deep-slate: #1e2421;
-  --muted-slate: #52615b;
+  --sunrise-orange: #b8431d;
+  --sunrise-orange-hover: #963414;
+  --trail-moss: #0f291e;
+  --trail-moss-dark: #1a241f;
+  --mist-grey: #e5e5e5;
+  --deep-slate: #1a241f;
+  --muted-slate: #526058;
 }
 
 @theme inline {
@@ -33,6 +33,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
   overflow-x: clip;
 }
 
@@ -91,47 +92,127 @@ h4,
   }
 }
 
+@keyframes kaggaduCutoutAperture {
+  0%,
+  36% {
+    transform: scale(0);
+  }
+  48% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(16);
+  }
+}
+
+@keyframes kaggaduLogoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  24% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  52% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  76%,
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes kaggaduRingTrace {
+  0% {
+    stroke-dashoffset: 314;
+    opacity: 0.4;
+  }
+  36% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  54% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  76%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes kaggaduTextCutout {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(8px);
+  }
+  26%,
+  46% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0);
+  }
+  66%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 0 0);
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes kaggaduOverlayFade {
+  0%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .animate-editorial-in {
     animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+
+  .animate-cutout-overlay {
+    animation: kaggaduOverlayFade 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .animate-cutout-aperture {
+    transform-origin: 50% 50%;
+    animation: kaggaduCutoutAperture 1.45s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+  }
+
+  .animate-cutout-logo {
+    animation: kaggaduLogoPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .animate-cutout-ring {
+    animation: kaggaduRingTrace 1.3s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+
+  .animate-cutout-text {
+    animation: kaggaduTextCutout 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
 }
 
-/* Match transparent light-on-dark hero header on "/" via CSS so SSR & hydration never diverge */
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] {
-  background-color: transparent;
-  backdrop-filter: none;
-  color: #ffffff;
-  border-color: transparent;
+@media (prefers-reduced-motion: reduce) {
+  .kaggadu-cutout-root {
+    display: none !important;
+  }
 }
 
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-logo-fallback {
-  border-color: rgba(255, 255, 255, 0.4);
-  background-color: rgba(27, 46, 43, 0.72);
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-tagline {
-  color: rgba(244, 245, 242, 0.85);
-}
-
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-nav-link {
-  color: rgba(244, 245, 242, 0.88);
-}
-
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-nav-link:hover,
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-nav-link[data-active="true"] {
-  color: #ffffff;
-}
-
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-underline {
-  background-color: var(--sunrise-orange);
-}
-
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-cta {
-  background-color: var(--sunrise-orange);
-  color: #ffffff;
-}
-
-body:has([data-home-hero]) .kaggadu-site-header[data-at-top="true"] .hdr-cta:hover {
-  background-color: var(--sunrise-orange-hover);
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

@@ -58,6 +58,7 @@ export interface Adventure {
   age_requirement: string | null;
   fitness_requirements?: string | null;
   highlights: string[];
+  instagram_highlights_url?: string | null;
   itinerary: ItineraryDay[];
   inclusions: string[];
   exclusions: string[];
@@ -103,6 +104,7 @@ export interface EventRecord {
   duration?: string | null;
   fitness_requirements?: string | null;
   highlights?: string[];
+  instagram_highlights_url?: string | null;
   itinerary?: ItineraryDay[];
   inclusions?: string[];
   exclusions?: string[];
@@ -137,6 +139,7 @@ export interface TrekLeader {
 export interface Registration {
   id: string;
   reference_code: string;
+  batch_serial_number?: number | null;
   event_id: string;
   full_name: string;
   mobile: string;
@@ -149,12 +152,16 @@ export interface Registration {
   internal_notes: string | null;
   created_at: string;
   updated_at: string;
-  event?: Pick<EventRecord, "id" | "title" | "slug" | "start_date" | "category">;
+  event?: Pick<
+    EventRecord,
+    "id" | "title" | "slug" | "start_date" | "category" | "price"
+  >;
 }
 
 export interface VolunteerRegistration {
   id: string;
   reference_code: string;
+  batch_serial_number?: number | null;
   event_id: string;
   full_name: string;
   mobile: string;

@@ -5,6 +5,7 @@ import type {
   EventStatus,
   ItineraryDay,
 } from "@/types/database";
+import { extractItineraryFromDescription } from "../utils/format.ts";
 
 const ACTIVE_UPCOMING_STATUSES: ReadonlySet<EventStatus> = new Set([
   "published",
@@ -154,19 +155,31 @@ export interface ResolvedEventBookingDetails {
   ageRequirement: string | null;
   safetyGuidelines: string | null;
   highlights: string[];
+  instagramHighlightsUrl: string | null;
   inclusions: string[];
   exclusions: string[];
   itinerary: ItineraryDay[];
+  introDescription: string;
 }
 
 /**
- * Resolves event booking metadata, inheriting missing fields cleanly from its linked Adventure.
+ * Resolves event booking metadata, inheriting missing fields cleanly from its linked Adventure
+ * and extracting day-by-day itinerary points when written in the event description.
  */
 export function resolveEventBookingDetails(
   event: EventRecord,
   linkedAdventure?: Adventure | null
 ): ResolvedEventBookingDetails {
   const adv = linkedAdventure ?? event.adventure ?? null;
+  const structuredItinerary =
+    event.itinerary && event.itinerary.length > 0
+      ? event.itinerary
+      : adv?.itinerary || [];
+  const extracted =
+    structuredItinerary.length === 0
+      ? extractItineraryFromDescription(event.description || adv?.description)
+      : null;
+
   return {
     difficulty: event.difficulty || adv?.difficulty || null,
     duration: event.duration || adv?.duration || null,
@@ -178,6 +191,8 @@ export function resolveEventBookingDetails(
       event.highlights && event.highlights.length > 0
         ? event.highlights
         : adv?.highlights || [],
+    instagramHighlightsUrl:
+      event.instagram_highlights_url || adv?.instagram_highlights_url || null,
     inclusions:
       event.inclusions && event.inclusions.length > 0
         ? event.inclusions
@@ -187,9 +202,13 @@ export function resolveEventBookingDetails(
         ? event.exclusions
         : adv?.exclusions || [],
     itinerary:
-      event.itinerary && event.itinerary.length > 0
-        ? event.itinerary
-        : adv?.itinerary || [],
+      structuredItinerary.length > 0
+        ? structuredItinerary
+        : extracted?.itinerary || [],
+    introDescription:
+      extracted && extracted.itinerary.length > 0
+        ? extracted.introDescription
+        : event.description || event.short_description || "",
   };
 }
 

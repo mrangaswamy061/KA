@@ -8,6 +8,10 @@ import {
   attachEventBookingCounts,
   hydrateEventsWithBookingDetails,
 } from "@/lib/services/event-enrichment";
+import {
+  normalizeAdventureRecord,
+  normalizeEventRecord,
+} from "@/lib/events/instagram-highlights";
 import { createPublicSupabaseClient } from "@/lib/supabase/server";
 import { getIstTodayDateString } from "@/lib/utils/format";
 import type {
@@ -79,7 +83,7 @@ const fetchCachedAdventures = unstable_cache(
 
     const { data, error } = await query;
     if (error || !data) return [];
-    return data as Adventure[];
+    return (data as Adventure[]).map(normalizeAdventureRecord);
   },
   ["public-adventures"],
   { tags: [PUBLIC_DATA_CACHE_TAG], revalidate: PUBLIC_CACHE_REVALIDATE_SECONDS }
@@ -122,11 +126,11 @@ const fetchCachedAdventureBySlug = unstable_cache(
     ]);
 
     const upcomingEvents = await attachEventBookingCounts(
-      (rawEvents as EventRecord[]) || []
+      ((rawEvents as EventRecord[]) || []).map(normalizeEventRecord)
     );
 
     return {
-      adventure: adventure as Adventure,
+      adventure: normalizeAdventureRecord(adventure as Adventure),
       gallery: (gallery as EventImage[]) || [],
       upcomingEvents,
     };
@@ -239,7 +243,9 @@ export const getWebsiteSettings = cache(async (): Promise<WebsiteSettings> => {
 export const getPublishedAdventures = cache(
   async (category?: AdventureCategory): Promise<Adventure[]> => {
     if (!createPublicSupabaseClient()) {
-      const items = readLocalDb().adventures.filter((a) => a.is_published);
+      const items = readLocalDb()
+        .adventures.filter((a) => a.is_published)
+        .map(normalizeAdventureRecord);
       return category ? items.filter((a) => a.category === category) : items;
     }
     return fetchCachedAdventures(category ?? "");
@@ -271,9 +277,13 @@ export const getPublishedAdventureBySlug = cache(
           PUBLIC_EVENT_STATUSES.includes(e.status)
       );
       const upcomingEvents = await attachEventBookingCounts(
-        filterUpcomingEvents(rawEvents, today)
+        filterUpcomingEvents(rawEvents.map(normalizeEventRecord), today)
       );
-      return { adventure, gallery, upcomingEvents };
+      return {
+        adventure: normalizeAdventureRecord(adventure),
+        gallery,
+        upcomingEvents,
+      };
     }
 
     const res = await fetchCachedAdventureBySlug(category, slug);

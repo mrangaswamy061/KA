@@ -4,7 +4,14 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getWebsiteSettings } from "@/lib/services/public-data";
 import { attachEventBookingCounts } from "@/lib/services/event-enrichment";
 import { syncConductedEventsToDraft } from "@/lib/events/auto-archive";
+import {
+  normalizeAdventureRecord,
+  normalizeEventRecord,
+} from "@/lib/events/instagram-highlights";
+import { getSmsNotificationStatus } from "@/lib/notifications/sms";
+import { getNtfyNotificationStatus } from "@/lib/notifications/ntfy";
 import { readLocalDb } from "@/lib/db/local-store";
+import { attachBatchSerialNumbers } from "@/lib/utils/format";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 import type {
   Adventure,
@@ -30,22 +37,27 @@ export default async function AdminDashboardPage() {
   if (!supabase) {
     const db = readLocalDb();
     const eventById = new Map(db.events.map((e) => [e.id, e]));
-    const regsWithEvent: Registration[] = db.registrations.map((r) => ({
-      ...r,
-      event: eventById.get(r.event_id),
-    }));
-    const volRegsWithEvent: VolunteerRegistration[] =
+    const regsWithEvent: Registration[] = attachBatchSerialNumbers(
+      db.registrations.map((r) => ({
+        ...r,
+        event: eventById.get(r.event_id),
+      }))
+    );
+    const volRegsWithEvent: VolunteerRegistration[] = attachBatchSerialNumbers(
       db.volunteer_registrations.map((r) => ({
         ...r,
         event: eventById.get(r.event_id),
-      }));
+      }))
+    );
 
-    const initialEventsWithCounts = await attachEventBookingCounts(db.events);
+    const initialEventsWithCounts = await attachEventBookingCounts(
+      db.events.map(normalizeEventRecord)
+    );
 
     return (
       <AdminDashboardClient
         profile={profile}
-        initialAdventures={db.adventures}
+        initialAdventures={db.adventures.map(normalizeAdventureRecord)}
         initialEvents={initialEventsWithCounts}
         initialLeaders={db.trek_leaders}
         initialRegistrations={regsWithEvent}
@@ -53,6 +65,8 @@ export default async function AdminDashboardPage() {
         initialEnquiries={db.enquiries}
         initialCollaborations={db.collaboration_enquiries}
         initialSettings={db.website_settings}
+        smsStatus={getSmsNotificationStatus()}
+        ntfyStatus={getNtfyNotificationStatus()}
       />
     );
   }
@@ -72,7 +86,7 @@ export default async function AdminDashboardPage() {
     supabase.from("trek_leaders").select("*").order("sort_order", { ascending: true }),
     supabase
       .from("registrations")
-      .select("*, event:events(id, title, slug, start_date, category)")
+      .select("*, event:events(id, title, slug, start_date, category, price)")
       .order("created_at", { ascending: false }),
     supabase
       .from("volunteer_registrations")
@@ -87,22 +101,26 @@ export default async function AdminDashboardPage() {
   ]);
 
   const eventsWithCounts = await attachEventBookingCounts(
-    (events as EventRecord[]) || []
+    ((events as EventRecord[]) || []).map(normalizeEventRecord)
   );
 
   return (
     <AdminDashboardClient
       profile={profile}
-      initialAdventures={(adventures as Adventure[]) || []}
+      initialAdventures={((adventures as Adventure[]) || []).map(normalizeAdventureRecord)}
       initialEvents={eventsWithCounts}
       initialLeaders={(trekLeaders as TrekLeader[]) || []}
-      initialRegistrations={(registrations as Registration[]) || []}
-      initialVolunteerRegistrations={
+      initialRegistrations={attachBatchSerialNumbers(
+        (registrations as Registration[]) || []
+      )}
+      initialVolunteerRegistrations={attachBatchSerialNumbers(
         (volunteerRegistrations as VolunteerRegistration[]) || []
-      }
+      )}
       initialEnquiries={(enquiries as Enquiry[]) || []}
       initialCollaborations={(collaborations as CollaborationEnquiry[]) || []}
       initialSettings={settings}
+      smsStatus={getSmsNotificationStatus()}
+      ntfyStatus={getNtfyNotificationStatus()}
     />
   );
 }

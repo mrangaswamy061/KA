@@ -1,11 +1,12 @@
 "use client";
 
 import Image, { type ImageProps } from "next/image";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 interface SafeImageProps extends Omit<ImageProps, "src" | "onError" | "onLoad"> {
   src?: string | null;
   fallbackSrc: string;
+  showPlaceholder?: boolean;
 }
 
 /**
@@ -17,15 +18,33 @@ export function SafeImage({
   fallbackSrc,
   alt,
   className = "",
+  showPlaceholder = true,
   ...rest
 }: SafeImageProps) {
   const initialSrc = src?.trim() || fallbackSrc;
   const [imgSrc, setImgSrc] = useState(initialSrc);
   const [loaded, setLoaded] = useState(false);
+  const shouldShowPlaceholder = showPlaceholder && Boolean(rest.fill) && !loaded;
+
+  const handleImgRef = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (!img || !img.complete) return;
+      queueMicrotask(() => {
+        if (img.naturalWidth > 0) {
+          setLoaded(true);
+        } else if (imgSrc !== fallbackSrc) {
+          setImgSrc(fallbackSrc);
+        } else {
+          setLoaded(true);
+        }
+      });
+    },
+    [imgSrc, fallbackSrc]
+  );
 
   return (
     <>
-      {!loaded && (
+      {shouldShowPlaceholder && (
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-br from-[#CBD5CE]/50 via-[#E6ECE7] to-[#CBD5CE]/35 animate-pulse"
@@ -33,6 +52,7 @@ export function SafeImage({
       )}
       <Image
         {...rest}
+        ref={handleImgRef}
         src={imgSrc}
         alt={alt}
         onLoad={() => setLoaded(true)}
@@ -43,9 +63,7 @@ export function SafeImage({
             setLoaded(true);
           }
         }}
-        className={`${className} transition-opacity duration-300 ${
-          loaded ? "opacity-100" : "opacity-0"
-        }`}
+        className={className}
       />
     </>
   );

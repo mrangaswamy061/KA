@@ -8,18 +8,18 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="pt-28 pb-20 bg-[#F4F5F2]">
+    <div className="pt-28 pb-20 bg-[#FAF9F6]">
       <article className="mx-auto max-w-[820px] px-4 sm:px-6 lg:px-8 space-y-6">
-        <h1 className="font-editorial text-4xl font-semibold text-[#1B2E2B]">
+        <h1 className="font-editorial text-[clamp(2rem,4.5vw,2.75rem)] leading-[1.1] font-semibold text-[#0f291e]">
           Privacy Policy
         </h1>
-        <p className="text-sm text-[#3E6B48]">
+        <p className="text-sm text-[#0f291e] font-medium">
           Kaggadu Adventures — Participant & Visitor Privacy Notice
         </p>
 
-        <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-8 space-y-5 text-sm sm:text-base text-[#1E2421]/85 leading-relaxed">
+        <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-6 sm:p-8 space-y-5 text-sm sm:text-base text-[#1A241F]/85 leading-relaxed">
           <section className="space-y-2">
-            <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+            <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
               1. Information We Collect
             </h2>
             <p>
@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+            <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
               2. How We Use Your Information
             </h2>
             <p>
@@ -37,7 +37,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+            <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
               3. Access & Security
             </h2>
             <p>
@@ -46,7 +46,7 @@ export default function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+            <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
               4. Contact & Data Requests
             </h2>
             <p>

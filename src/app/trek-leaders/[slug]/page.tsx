@@ -49,7 +49,7 @@ export default async function TrekLeaderDetailPage({
   const leaderJsonLd = buildTrekLeaderJsonLd(leader, getSiteBaseUrl());
 
   return (
-    <div className="pt-24 pb-20 bg-[#F4F5F2]">
+    <div className="pt-20 sm:pt-24 pb-20 bg-[#FAF9F6]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(leaderJsonLd) }}
@@ -57,14 +57,14 @@ export default async function TrekLeaderDetailPage({
       <div className="mx-auto max-w-[1000px] px-4 sm:px-6 lg:px-8 space-y-8">
         <Link
           href="/trek-leaders"
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#3E6B48] hover:underline"
+          className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 text-sm font-medium text-[#0f291e] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Trek Leaders
         </Link>
 
-        <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          <div className="md:col-span-5 relative aspect-[4/5] overflow-hidden rounded-lg bg-[#CBD5CE]/40">
+        <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-6 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+          <div className="md:col-span-5 relative aspect-[4/5] overflow-hidden rounded-xl bg-[#1A241F]/10">
             {leader.avatar_url ? (
               <SafeImage
                 src={leader.avatar_url}
@@ -76,26 +76,26 @@ export default async function TrekLeaderDetailPage({
                 className="object-cover object-[50%_18%]"
               />
             ) : (
-              <div className="flex h-full items-center justify-center text-[#3E6B48]">
+              <div className="flex h-full items-center justify-center text-[#0f291e]">
                 <Sparkles className="h-10 w-10" aria-hidden="true" />
               </div>
             )}
           </div>
           <div className="md:col-span-7 space-y-4">
-            <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#1B2E2B]">
+            <h1 className="font-editorial text-[clamp(1.65rem,4.5vw,2.25rem)] leading-tight font-semibold text-[#0f291e]">
               {leader.full_name}
             </h1>
             {leader.specialisation && (
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3E6B48]">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b8431d]">
                 {leader.specialisation}
               </p>
             )}
             {leader.experience && (
-              <p className="text-sm font-semibold text-[#1B2E2B]">
+              <p className="text-sm font-semibold text-[#0f291e]">
                 Experience: {leader.experience}
               </p>
             )}
-            <p className="text-base text-[#1E2421]/85 whitespace-pre-line leading-relaxed">
+            <p className="text-base text-[#1A241F]/85 whitespace-pre-line leading-relaxed">
               {leader.bio}
             </p>
           </div>

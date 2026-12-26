@@ -26,16 +26,16 @@ export default async function KidsPage() {
   ]);
 
   return (
-    <div className="pt-28 pb-20 bg-[#F4F5F2]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-10">
+    <div className="pt-24 sm:pt-28 pb-16 sm:pb-20 bg-[#FAF9F6]">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#3E6B48]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0f291e]">
             Outdoor Learning & Nature Discovery
           </p>
-          <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#1B2E2B]">
+          <h1 className="font-editorial text-[clamp(2rem,4.5vw,3rem)] leading-[1.1] font-semibold text-[#0f291e]">
             For Kids
           </h1>
-          <p className="text-base text-[#1E2421]/80 leading-relaxed">
+          <p className="text-base text-[#526058] leading-relaxed">
             Introduce children to nature through guided outdoor learning and adventure programs with clear age eligibility and parent/guardian guidelines.
           </p>
         </div>

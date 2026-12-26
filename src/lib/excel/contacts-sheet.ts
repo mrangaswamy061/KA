@@ -4,6 +4,11 @@ import ExcelJS from "exceljs";
 import { readLocalDb } from "@/lib/db/local-store";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { uploadPrivateBytes } from "@/lib/supabase/private-storage";
+import {
+  attachBatchSerialNumbers,
+  calculateBookingPaymentSplit,
+  formatBatchSerial,
+} from "@/lib/utils/format";
 import type {
   CollaborationEnquiry,
   Enquiry,
@@ -59,14 +64,18 @@ export async function loadAllContactDatasets(): Promise<AllContactDatasets> {
     return {
       enquiries: db.enquiries,
       collaborations: db.collaboration_enquiries,
-      registrations: db.registrations.map((r) => ({
-        ...r,
-        event: eventById.get(r.event_id),
-      })),
-      volunteerRegistrations: db.volunteer_registrations.map((r) => ({
-        ...r,
-        event: eventById.get(r.event_id),
-      })),
+      registrations: attachBatchSerialNumbers(
+        db.registrations.map((r) => ({
+          ...r,
+          event: eventById.get(r.event_id),
+        }))
+      ),
+      volunteerRegistrations: attachBatchSerialNumbers(
+        db.volunteer_registrations.map((r) => ({
+          ...r,
+          event: eventById.get(r.event_id),
+        }))
+      ),
     };
   }
 
@@ -83,7 +92,7 @@ export async function loadAllContactDatasets(): Promise<AllContactDatasets> {
       .order("created_at", { ascending: false }),
     supabase
       .from("registrations")
-      .select("*, event:events(id, title, slug, start_date, category)")
+      .select("*, event:events(id, title, slug, start_date, category, price)")
       .order("created_at", { ascending: false }),
     supabase
       .from("volunteer_registrations")
@@ -94,8 +103,10 @@ export async function loadAllContactDatasets(): Promise<AllContactDatasets> {
   return {
     enquiries: (enquiries as Enquiry[]) || [],
     collaborations: (collaborations as CollaborationEnquiry[]) || [],
-    registrations: (registrations as Registration[]) || [],
-    volunteerRegistrations: (volunteerRegistrations as VolunteerRegistration[]) || [],
+    registrations: attachBatchSerialNumbers((registrations as Registration[]) || []),
+    volunteerRegistrations: attachBatchSerialNumbers(
+      (volunteerRegistrations as VolunteerRegistration[]) || []
+    ),
   };
 }
 
@@ -134,7 +145,11 @@ export async function buildContactsExcelBuffer(
     })),
     ...data.registrations.map((r) => ({
       source: "Event Registration",
-      reference: r.reference_code,
+      reference: `${
+        formatBatchSerial(r.batch_serial_number)
+          ? `${formatBatchSerial(r.batch_serial_number)} | `
+          : ""
+      }${r.reference_code}`,
       full_name: r.full_name,
       mobile: r.mobile,
       email: r.email,
@@ -146,7 +161,11 @@ export async function buildContactsExcelBuffer(
     })),
     ...data.volunteerRegistrations.map((v) => ({
       source: "Volunteer Registration",
-      reference: v.reference_code,
+      reference: `${
+        formatBatchSerial(v.batch_serial_number)
+          ? `${formatBatchSerial(v.batch_serial_number)} | `
+          : ""
+      }${v.reference_code}`,
       full_name: v.full_name,
       mobile: v.mobile,
       email: v.email,
@@ -203,6 +222,7 @@ export async function buildContactsExcelBuffer(
     workbook,
     "Event Registrations",
     [
+      { header: "Batch S.No", key: "batch_serial", width: 12 },
       { header: "Reference", key: "reference_code", width: 18 },
       { header: "Event", key: "event_title", width: 30 },
       { header: "Event Date", key: "event_date", width: 14 },
@@ -210,30 +230,44 @@ export async function buildContactsExcelBuffer(
       { header: "Mobile", key: "mobile", width: 16 },
       { header: "Email", key: "email", width: 28 },
       { header: "Participants", key: "participants_count", width: 13 },
+      { header: "Total Amount (INR)", key: "total_amount", width: 18 },
+      { header: "40% Advance (INR)", key: "advance_amount", width: 18 },
+      { header: "60% Pickup Balance (INR)", key: "balance_amount", width: 22 },
       { header: "Emergency Contact", key: "emergency_contact", width: 22 },
       { header: "Message", key: "message", width: 38 },
       { header: "Status", key: "status", width: 14 },
       { header: "Submitted At", key: "created_at", width: 24 },
     ],
-    data.registrations.map((r) => ({
-      reference_code: r.reference_code,
-      event_title: r.event?.title || r.event_id,
-      event_date: r.event?.start_date || "",
-      full_name: r.full_name,
-      mobile: r.mobile,
-      email: r.email,
-      participants_count: r.participants_count,
-      emergency_contact: r.emergency_contact || "",
-      message: r.message || "",
-      status: r.status,
-      created_at: r.created_at,
-    }))
+    data.registrations.map((r) => {
+      const split = calculateBookingPaymentSplit(
+        r.event?.price,
+        r.participants_count
+      );
+      return {
+        batch_serial: formatBatchSerial(r.batch_serial_number) || "",
+        reference_code: r.reference_code,
+        event_title: r.event?.title || r.event_id,
+        event_date: r.event?.start_date || "",
+        full_name: r.full_name,
+        mobile: r.mobile,
+        email: r.email,
+        participants_count: r.participants_count,
+        total_amount: split ? split.totalAmount : "",
+        advance_amount: split ? split.advanceAmount : "",
+        balance_amount: split ? split.balanceAmount : "",
+        emergency_contact: r.emergency_contact || "",
+        message: r.message || "",
+        status: r.status,
+        created_at: r.created_at,
+      };
+    })
   );
 
   addSheetWithRows(
     workbook,
     "Volunteer Registrations",
     [
+      { header: "Batch S.No", key: "batch_serial", width: 12 },
       { header: "Reference", key: "reference_code", width: 18 },
       { header: "Drive", key: "event_title", width: 30 },
       { header: "Date", key: "event_date", width: 14 },
@@ -246,6 +280,7 @@ export async function buildContactsExcelBuffer(
       { header: "Submitted At", key: "created_at", width: 24 },
     ],
     data.volunteerRegistrations.map((v) => ({
+      batch_serial: formatBatchSerial(v.batch_serial_number) || "",
       reference_code: v.reference_code,
       event_title: v.event?.title || v.event_id,
       event_date: v.event?.start_date || "",

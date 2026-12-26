@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, MapPin } from "lucide-react";
@@ -17,6 +16,7 @@ import {
 } from "@/lib/seo/metadata";
 import { formatEventDate } from "@/lib/utils/format";
 import { EventRegistrationForm } from "@/components/forms/EventRegistrationForm";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 
 export const revalidate = 60;
@@ -70,25 +70,26 @@ export default async function VolunteerDetailPage({
   );
 
   return (
-    <div className="pt-24 pb-20 bg-[#F4F5F2]">
+    <div className="pt-20 sm:pt-24 pb-20 bg-[#FAF9F6]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(volunteerJsonLd) }}
       />
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-10">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         <Link
           href="/volunteers"
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#3E6B48] hover:underline"
+          className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 text-sm font-medium text-[#0f291e] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Volunteers Program
         </Link>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-start">
           <div className="lg:col-span-7 space-y-6">
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#CBD5CE] bg-[#CBD5CE]/40">
-              <Image
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-black/5 bg-[#1A241F]/10 shadow-sm">
+              <SafeImage
                 src={event.cover_image_url || "/images/volunteer-cleanup.jpg"}
+                fallbackSrc="/images/volunteer-cleanup.jpg"
                 alt={event.cover_image_alt || event.title}
                 fill
                 priority
@@ -97,31 +98,33 @@ export default async function VolunteerDetailPage({
               />
             </div>
 
-            <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 sm:p-8 space-y-4">
-              <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#1B2E2B]">
+            <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-5 sm:p-8 space-y-4">
+              <h1 className="font-editorial text-[clamp(1.65rem,4.5vw,2.25rem)] leading-tight font-semibold text-[#0f291e]">
                 {event.title}
               </h1>
-              <div className="flex flex-wrap gap-4 text-sm text-[#3E6B48]">
+              <div className="flex flex-wrap gap-4 text-sm text-[#0f291e]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-4 w-4" aria-hidden="true" />
+                  <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {dateLabel}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
-                  {event.location}
+                  <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {event.location.replace(/,([^\s])/g, ", $1")}
                 </span>
               </div>
-              <p className="text-base text-[#1E2421]/85 whitespace-pre-line leading-relaxed">
+              <p className="text-base text-[#1A241F]/85 whitespace-pre-line leading-relaxed">
                 {event.description || event.short_description}
               </p>
             </div>
           </div>
 
-          <div id="register" className="lg:col-span-5 space-y-6">
+          <div id="register" className="lg:col-span-5 space-y-6 scroll-mt-24">
             <EventRegistrationForm
               eventId={event.id}
               eventTitle={event.title}
               eventDate={dateLabel}
+              price={event.price}
+              registrationInstructions={event.registration_instructions}
               isVolunteer
               isOpenForRegistration={isOpen}
               statusLabel={event.status.replace(/_/g, " ")}
@@ -130,7 +133,7 @@ export default async function VolunteerDetailPage({
               whatsappNumber={settings.whatsapp_number}
             />
             {isOpen && (
-              <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6">
+              <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-6">
                 <WhatsAppButton
                   whatsappNumber={settings.whatsapp_number}
                   eventName={event.title}

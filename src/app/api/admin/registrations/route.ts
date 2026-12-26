@@ -7,6 +7,7 @@ import {
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import { syncContactsExcelSheet } from "@/lib/excel/contacts-sheet";
+import { attachBatchSerialNumbers } from "@/lib/utils/format";
 import type { RegistrationStatus } from "@/types/database";
 
 const VALID_STATUSES: RegistrationStatus[] = [
@@ -36,18 +37,23 @@ export async function GET(request: Request) {
     const eventById = new Map(db.events.map((e) => [e.id, e]));
     const source = isVolunteer ? db.volunteer_registrations : db.registrations;
     return NextResponse.json({
-      items: source.map((r) => ({ ...r, event: eventById.get(r.event_id) })),
+      items: attachBatchSerialNumbers(
+        source.map((r) => ({ ...r, event: eventById.get(r.event_id) }))
+      ),
     });
   }
 
   const table = isVolunteer ? "volunteer_registrations" : "registrations";
+  const selectFields = isVolunteer
+    ? "*, event:events(id, title, slug, start_date)"
+    : "*, event:events(id, title, slug, start_date, category, price)";
   const { data, error } = await supabase
     .from(table)
-    .select("*, event:events(id, title, slug, start_date, category)")
+    .select(selectFields)
     .order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ items: data || [] });
+  return NextResponse.json({ items: attachBatchSerialNumbers(data || []) });
 }
 
 export async function PATCH(request: Request) {

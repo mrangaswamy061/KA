@@ -44,18 +44,20 @@ export const SEED_ADVENTURES: Adventure[] = [
       {
         day: "Day 0",
         title: "Overnight Departure",
-        description: "Evening departure toward Kalasa and Mullodi trailhead.",
+        description:
+          "Evening departure toward Kalasa and Mullodi trailhead\nOvernight transit with brief highway refreshment stops",
       },
       {
         day: "Day 1",
         title: "Kudremukh Peak Ascent",
         description:
-          "Reach Mullodi base, breakfast, ascend shola ridges to Kudremukh Peak, descend by dusk for campfire dinner.",
+          "Reach Mullodi base and freshen up\nHot Malnad breakfast and forest check-post briefing\nAscend shola grasslands and stream crossings to Kudremukh Peak\nDescend by dusk for campfire and dinner at homestay",
       },
       {
         day: "Day 2",
         title: "Waterfall Visit & Return",
-        description: "Morning waterfall visit, Malnad breakfast, and return journey.",
+        description:
+          "Morning visit to nearby cascading waterfall\nFresh Malnad breakfast and pack-up\nReturn journey with lunch en route",
       },
     ],
     inclusions: [
@@ -106,12 +108,14 @@ export const SEED_ADVENTURES: Adventure[] = [
       {
         day: "Day 1",
         title: "Hidlumane Falls & Summit",
-        description: "Base arrival, trail ascent via Hidlumane Falls, and summit sunset.",
+        description:
+          "Arrive at base village and enjoy breakfast\nForest trail ascent past cascading Hidlumane Falls\nSummit sunset views from Kodachadri Peak\nDinner and overnight homestay rest",
       },
       {
         day: "Day 2",
         title: "Nagara Fort & Return",
-        description: "Morning ridge views, Nagara Fort heritage visit, and return.",
+        description:
+          "Morning ridge views and breakfast\nExplore historic Nagara Fort heritage stop\nReturn journey",
       },
     ],
     inclusions: [
@@ -158,12 +162,14 @@ export const SEED_ADVENTURES: Adventure[] = [
       {
         day: "Day 1",
         title: "Five-Beach Coastal Trail",
-        description: "Cliff-top coastal walk from Belekan to Kudle Beach with sunset views.",
+        description:
+          "Arrive at Gokarna base and start from Belekan\nCliff-top coastal hike across Paradise, Half Moon, and Om beaches\nSunset relaxation at Kudle Beach\nDinner and coastal cottage stay",
       },
       {
         day: "Day 2",
         title: "Mirjan Fort & Return",
-        description: "Morning coastal breakfast, Mirjan Fort exploration, and return.",
+        description:
+          "Morning coastal breakfast\nExplore Mirjan Fort and Honnavar backwaters\nReturn journey",
       },
     ],
     inclusions: [
@@ -210,12 +216,14 @@ export const SEED_ADVENTURES: Adventure[] = [
       {
         day: "Day 1",
         title: "Campsite & Stargazing",
-        description: "Check-in, sunset ridge walk, campfire dinner, and stargazing.",
+        description:
+          "Check in to alpine tents at the forest clearing\nGuided sunset ridge walk\nCampfire evening, Malnad dinner, and stargazing",
       },
       {
         day: "Day 2",
         title: "Sunrise Trail & Checkout",
-        description: "Morning coffee walk, forest stream trail, breakfast, and checkout.",
+        description:
+          "Morning estate coffee walk and birding\nShort forest stream trail\nBreakfast and campsite checkout",
       },
     ],
     inclusions: [
@@ -262,12 +270,14 @@ export const SEED_ADVENTURES: Adventure[] = [
       {
         day: "Morning",
         title: "Forest Sensory Walk",
-        description: "Icebreakers, guided forest sensory walk, and shallow stream discovery.",
+        description:
+          "Group icebreakers and safety briefing\nGuided forest sensory walk\nShallow stream ecology discovery",
       },
       {
         day: "Afternoon",
         title: "Wilderness Skills & Wrap-Up",
-        description: "Nutritious lunch, knot-tying & compass games, campfire snacks, and wrap-up.",
+        description:
+          "Nutritious lunch break\nKnot-tying, tent pitching, and compass games\nCampfire snacks and reflection wrap-up",
       },
     ],
     inclusions: [

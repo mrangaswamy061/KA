@@ -23,9 +23,19 @@ import {
   Upload,
   Pencil,
   X,
+  ExternalLink,
+  Bell,
 } from "lucide-react";
+import type { SmsNotificationStatus } from "@/lib/notifications/sms";
+import type { NtfyNotificationStatus } from "@/lib/notifications/ntfy";
+import { InstagramIcon } from "@/components/ui/InstagramCta";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
+  attachBatchSerialNumbers,
+  BOOKING_ADVANCE_PERCENT,
+  BOOKING_BALANCE_PERCENT,
+  calculateBookingPaymentSplit,
+  formatBatchSerial,
   formatEventDate,
   formatINR,
   formatTimeInputValue,
@@ -91,7 +101,65 @@ interface EventFormDraft {
   difficulty: string;
   duration: string;
   fitness_requirements: string;
+  instagram_highlights_url: string;
   status: EventStatus;
+}
+
+function InstagramHighlightsField({
+  value,
+  editable,
+  contextLabel = "trek details",
+  onChange,
+}: {
+  value: string;
+  editable: boolean;
+  contextLabel?: string;
+  onChange: (nextValue: string) => void;
+}) {
+  return (
+    <div className="sm:col-span-3 rounded-lg border border-[#b8431d]/20 bg-[#FAF9F6] p-3.5 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f291e]">
+          <InstagramIcon className="h-3.5 w-3.5 text-[#b8431d]" />
+          <span>Instagram Highlights Link</span>
+          <span className="rounded-full bg-[#0f291e] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FFFFFF]">
+            Admin Only
+          </span>
+        </label>
+        {value.trim() && /^https?:\/\//i.test(value.trim()) && (
+          <a
+            href={value.trim()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#b8431d] hover:underline"
+          >
+            Test Link
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        )}
+      </div>
+      {editable ? (
+        <>
+          <input
+            type="url"
+            placeholder="https://www.instagram.com/s/... or Story Highlights / Reel URL"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full rounded-md border border-[#CBD5CE] bg-[#FFFFFF] px-3 py-2 text-sm"
+          />
+          <p className="text-[11px] text-[#526058]">
+            Optional. Added only by Administrators — displayed publicly alongside {contextLabel}.
+          </p>
+        </>
+      ) : (
+        <p className="text-xs text-[#526058]">
+          {value.trim()
+            ? `Configured by Administrator: ${value.trim()}`
+            : "Only Administrators can add or update Instagram Highlights links."}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function createEmptyEventDraft(): EventFormDraft {
@@ -117,6 +185,7 @@ function createEmptyEventDraft(): EventFormDraft {
     difficulty: "",
     duration: "",
     fitness_requirements: "",
+    instagram_highlights_url: "",
     status: "draft",
   };
 }
@@ -147,6 +216,7 @@ function eventRecordToDraft(ev: EventRecord): EventFormDraft {
     difficulty: ev.difficulty || "",
     duration: ev.duration || "",
     fitness_requirements: ev.fitness_requirements || "",
+    instagram_highlights_url: ev.instagram_highlights_url || "",
     status: ev.status,
   };
 }
@@ -167,6 +237,7 @@ function EventFormFields({
   uploadingField,
   onUploadCover,
   showExtendedFields = false,
+  canEditInstagramHighlights = false,
 }: {
   draft: EventFormDraft;
   onChange: (updater: (prev: EventFormDraft) => EventFormDraft) => void;
@@ -180,6 +251,7 @@ function EventFormFields({
     onSuccess: (publicUrl: string) => void
   ) => void;
   showExtendedFields?: boolean;
+  canEditInstagramHighlights?: boolean;
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -188,7 +260,7 @@ function EventFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, category: e.target.value as EventCategory }))
         }
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       >
         <option value="trek">Trek</option>
         <option value="trip">Trip</option>
@@ -203,7 +275,7 @@ function EventFormFields({
         placeholder="Event Title"
         value={draft.title}
         onChange={(e) => onChange((prev) => ({ ...prev, title: e.target.value }))}
-        className="sm:col-span-2 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="sm:col-span-2 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       {showExtendedFields && (
         <input
@@ -211,7 +283,7 @@ function EventFormFields({
           placeholder="URL Slug (e.g., kudremukh-winter-batch)"
           value={draft.slug}
           onChange={(e) => onChange((prev) => ({ ...prev, slug: e.target.value }))}
-          className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm font-mono"
+          className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm font-mono"
         />
       )}
       <input
@@ -219,27 +291,27 @@ function EventFormFields({
         required
         value={draft.start_date}
         onChange={(e) => onChange((prev) => ({ ...prev, start_date: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="date"
         value={draft.end_date}
         onChange={(e) => onChange((prev) => ({ ...prev, end_date: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="text"
         placeholder="Location"
         value={draft.location}
         onChange={(e) => onChange((prev) => ({ ...prev, location: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="number"
         placeholder="Price (INR)"
         value={draft.price}
         onChange={(e) => onChange((prev) => ({ ...prev, price: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="number"
@@ -248,31 +320,31 @@ function EventFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, max_participants: e.target.value }))
         }
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="text"
         placeholder="Google Maps Link (optional)"
         value={draft.map_url}
         onChange={(e) => onChange((prev) => ({ ...prev, map_url: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="text"
         placeholder="Start Time (e.g., 6:00 AM)"
         value={draft.start_time}
         onChange={(e) => onChange((prev) => ({ ...prev, start_time: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="text"
         placeholder="End Time (e.g., 6:00 PM)"
         value={draft.end_time}
         onChange={(e) => onChange((prev) => ({ ...prev, end_time: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <div>
-        <label className="block text-[11px] font-medium text-[#52615B] mb-0.5">
+        <label className="block text-[11px] font-medium text-[#526058] mb-0.5">
           Registration Deadline (optional)
         </label>
         <input
@@ -281,13 +353,13 @@ function EventFormFields({
           onChange={(e) =>
             onChange((prev) => ({ ...prev, registration_deadline: e.target.value }))
           }
-          className="w-full rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-1.5 text-sm"
+          className="w-full rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-1.5 text-sm"
         />
       </div>
       <select
         value={draft.adventure_id}
         onChange={(e) => onChange((prev) => ({ ...prev, adventure_id: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       >
         <option value="">Link to Activity (optional)</option>
         {adventures.map((adv) => (
@@ -304,9 +376,9 @@ function EventFormFields({
           onChange={(e) =>
             onChange((prev) => ({ ...prev, cover_image_url: e.target.value }))
           }
-          className="flex-1 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+          className="flex-1 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
         />
-        <label className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-[#3E6B48] px-2.5 py-2 text-xs font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] shrink-0">
+        <label className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-[#0f291e] px-2.5 py-2 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] shrink-0">
           <Upload className="h-3.5 w-3.5" aria-hidden="true" />
           {uploadingField === uploadKey ? "Uploading..." : "Upload"}
           <input
@@ -346,21 +418,21 @@ function EventFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, cover_image_alt: e.target.value }))
             }
-            className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+            className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
           />
           <input
             type="text"
             placeholder="Difficulty Override (optional)"
             value={draft.difficulty}
             onChange={(e) => onChange((prev) => ({ ...prev, difficulty: e.target.value }))}
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
           />
           <input
             type="text"
             placeholder="Duration Override (optional)"
             value={draft.duration}
             onChange={(e) => onChange((prev) => ({ ...prev, duration: e.target.value }))}
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
           />
           <input
             type="text"
@@ -369,7 +441,7 @@ function EventFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, fitness_requirements: e.target.value }))
             }
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
           />
         </>
       )}
@@ -380,14 +452,14 @@ function EventFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, short_description: e.target.value }))
         }
-        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <textarea
         rows={3}
         placeholder="Full event details, reporting time, and instructions"
         value={draft.description}
         onChange={(e) => onChange((prev) => ({ ...prev, description: e.target.value }))}
-        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       {showExtendedFields && (
         <textarea
@@ -400,9 +472,17 @@ function EventFormFields({
               registration_instructions: e.target.value,
             }))
           }
-          className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+          className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
         />
       )}
+      <InstagramHighlightsField
+        value={draft.instagram_highlights_url}
+        editable={canEditInstagramHighlights}
+        contextLabel="event & linked trek details (overrides Adventure link if set)"
+        onChange={(nextUrl) =>
+          onChange((prev) => ({ ...prev, instagram_highlights_url: nextUrl }))
+        }
+      />
     </div>
   );
 }
@@ -417,6 +497,7 @@ function InlineEventEditor({
   uploadingField,
   submittingAction,
   onUploadCover,
+  canEditInstagramHighlights,
 }: {
   editingEvent: EventFormDraft;
   setEditingEvent: React.Dispatch<React.SetStateAction<EventFormDraft | null>>;
@@ -432,6 +513,7 @@ function InlineEventEditor({
     fieldKey: string,
     onSuccess: (publicUrl: string) => void
   ) => void;
+  canEditInstagramHighlights: boolean;
 }) {
   return (
     <form onSubmit={onSaveEdit} className="border-t border-[#CBD5CE] pt-4 space-y-4">
@@ -445,6 +527,7 @@ function InlineEventEditor({
         uploadingField={uploadingField}
         onUploadCover={onUploadCover}
         showExtendedFields
+        canEditInstagramHighlights={canEditInstagramHighlights}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <select
@@ -454,7 +537,7 @@ function InlineEventEditor({
               prev ? { ...prev, status: e.target.value as EventStatus } : prev
             )
           }
-          className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+          className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
         >
           <option value="draft">Draft</option>
           <option value="published">Published</option>
@@ -467,14 +550,14 @@ function InlineEventEditor({
           <button
             type="button"
             onClick={onCancelEdit}
-            className="rounded-md border border-[#CBD5CE] px-4 py-2 text-sm font-medium text-[#1E2421] hover:bg-[#F4F5F2]"
+            className="rounded-md border border-[#CBD5CE] px-4 py-2 text-sm font-medium text-[#1A241F] hover:bg-[#FAF9F6]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submittingAction === "event-edit"}
-            className="rounded-md bg-[#D96B27] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-50 transition-colors"
+            className="rounded-md bg-[#b8431d] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] disabled:opacity-50 transition-colors"
           >
             {submittingAction === "event-edit" ? "Saving..." : "Save Changes"}
           </button>
@@ -500,6 +583,7 @@ function AdminEventCard({
   submittingAction,
   uploadingField,
   onUploadCover,
+  canEditInstagramHighlights,
 }: {
   ev: EventRecord;
   today: string;
@@ -521,6 +605,7 @@ function AdminEventCard({
     fieldKey: string,
     onSuccess: (publicUrl: string) => void
   ) => void;
+  canEditInstagramHighlights: boolean;
 }) {
   const seats = getEventSeatAvailability(ev);
   const expired = isEventExpired(ev, today);
@@ -529,29 +614,40 @@ function AdminEventCard({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] uppercase font-semibold text-[#52615B]">
+            <span className="text-[11px] uppercase font-semibold text-[#526058]">
               {ev.category} • {ev.start_date}
             </span>
             {expired && (
-              <span className="rounded-full bg-[#F4F5F2] border border-[#CBD5CE] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#52615B]">
+              <span className="rounded-full bg-[#FAF9F6] border border-[#CBD5CE] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#526058]">
                 Expired (Hidden Publicly)
               </span>
             )}
             {seats.label && (
-              <span className="rounded-full bg-[#3E6B48]/12 border border-[#3E6B48]/30 px-2 py-0.5 text-[10px] font-semibold text-[#1B2E2B]">
+              <span className="rounded-full bg-[#0f291e]/12 border border-[#0f291e]/30 px-2 py-0.5 text-[10px] font-semibold text-[#0f291e]">
                 {seats.label}
               </span>
             )}
             {!seats.label && typeof ev.registered_count === "number" && ev.registered_count > 0 && (
-              <span className="rounded-full bg-[#F4F5F2] border border-[#CBD5CE] px-2 py-0.5 text-[10px] font-semibold text-[#1B2E2B]">
+              <span className="rounded-full bg-[#FAF9F6] border border-[#CBD5CE] px-2 py-0.5 text-[10px] font-semibold text-[#0f291e]">
                 {ev.registered_count} booked
               </span>
             )}
+            {ev.instagram_highlights_url && (
+              <a
+                href={ev.instagram_highlights_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full bg-[#b8431d]/10 border border-[#b8431d]/25 px-2 py-0.5 text-[10px] font-semibold text-[#b8431d] hover:underline"
+              >
+                <InstagramIcon className="h-2.5 w-2.5" />
+                IG Highlights
+              </a>
+            )}
           </div>
-          <h3 className="font-editorial text-lg font-semibold text-[#1B2E2B]">
+          <h3 className="font-editorial text-lg font-semibold text-[#0f291e]">
             {ev.title}
           </h3>
-          <p className="text-xs text-[#1E2421]/75">
+          <p className="text-xs text-[#1A241F]/75">
             {ev.location} • {formatINR(ev.price)}
           </p>
         </div>
@@ -563,8 +659,8 @@ function AdminEventCard({
             aria-label={isEditing ? `Close editor for ${ev.title}` : `Edit ${ev.title}`}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
               isEditing
-                ? "border-[#3E6B48] bg-[#3E6B48] text-[#FFFFFF]"
-                : "border-[#CBD5CE] text-[#3E6B48] hover:border-[#3E6B48] hover:bg-[#F4F5F2]"
+                ? "border-[#0f291e] bg-[#0f291e] text-[#FFFFFF]"
+                : "border-[#CBD5CE] text-[#0f291e] hover:border-[#0f291e] hover:bg-[#FAF9F6]"
             }`}
           >
             {isEditing ? (
@@ -583,7 +679,7 @@ function AdminEventCard({
             value={ev.status}
             disabled={busyItemId === ev.id}
             onChange={(e) => onStatusChange(ev.id, e.target.value as EventStatus)}
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-2.5 py-1.5 text-xs font-medium disabled:opacity-50"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-2.5 py-1.5 text-xs font-medium disabled:opacity-50"
           >
             <option value="draft">Draft</option>
             <option value="published">Published</option>
@@ -615,6 +711,7 @@ function AdminEventCard({
           uploadingField={uploadingField}
           submittingAction={submittingAction}
           onUploadCover={onUploadCover}
+          canEditInstagramHighlights={canEditInstagramHighlights}
         />
       )}
     </div>
@@ -689,7 +786,7 @@ function LeaderFormFields({
         placeholder="Full Name"
         value={draft.full_name}
         onChange={(e) => onChange((prev) => ({ ...prev, full_name: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="text"
@@ -698,7 +795,7 @@ function LeaderFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, specialisation: e.target.value }))
         }
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       {showExtendedFields && (
         <>
@@ -707,7 +804,7 @@ function LeaderFormFields({
             placeholder="URL Slug (e.g., kaggadu-lead-guide)"
             value={draft.slug}
             onChange={(e) => onChange((prev) => ({ ...prev, slug: e.target.value }))}
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm font-mono"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm font-mono"
           />
           <input
             type="number"
@@ -716,7 +813,7 @@ function LeaderFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, sort_order: e.target.value }))
             }
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
           />
         </>
       )}
@@ -725,7 +822,7 @@ function LeaderFormFields({
         placeholder="Experience (e.g., 6+ years in Western Ghats)"
         value={draft.experience}
         onChange={(e) => onChange((prev) => ({ ...prev, experience: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <div className="flex flex-col sm:flex-row sm:items-center gap-2">
         <input
@@ -733,9 +830,9 @@ function LeaderFormFields({
           placeholder="Profile Photo URL (or upload)"
           value={draft.avatar_url}
           onChange={(e) => onChange((prev) => ({ ...prev, avatar_url: e.target.value }))}
-          className="flex-1 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+          className="flex-1 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
         />
-        <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-md border border-[#3E6B48] px-3 py-2 text-xs font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] transition-colors shrink-0">
+        <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-md border border-[#0f291e] px-3 py-2 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors shrink-0">
           <Upload className="h-3.5 w-3.5" aria-hidden="true" />
           {uploadingField === uploadKey ? "Uploading..." : "Upload Photo"}
           <input
@@ -769,7 +866,7 @@ function LeaderFormFields({
           placeholder="Photo Alt Text (optional)"
           value={draft.avatar_alt}
           onChange={(e) => onChange((prev) => ({ ...prev, avatar_alt: e.target.value }))}
-          className="sm:col-span-2 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+          className="sm:col-span-2 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
         />
       )}
       <textarea
@@ -777,7 +874,7 @@ function LeaderFormFields({
         placeholder="Biography"
         value={draft.bio}
         onChange={(e) => onChange((prev) => ({ ...prev, bio: e.target.value }))}
-        className="sm:col-span-2 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="sm:col-span-2 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
     </div>
   );
@@ -809,6 +906,7 @@ interface AdventureFormDraft {
   travel_arrangements: string;
   supervision_info: string;
   highlightsText: string;
+  instagram_highlights_url: string;
   inclusionsText: string;
   exclusionsText: string;
   itinerary: ItineraryDay[];
@@ -840,6 +938,7 @@ function createEmptyAdventureDraft(
     travel_arrangements: "",
     supervision_info: "",
     highlightsText: "",
+    instagram_highlights_url: "",
     inclusionsText: "",
     exclusionsText: "",
     itinerary: [],
@@ -870,6 +969,7 @@ function adventureToDraft(item: Adventure): AdventureFormDraft {
     travel_arrangements: item.travel_arrangements || "",
     supervision_info: item.supervision_info || "",
     highlightsText: (item.highlights || []).join("\n"),
+    instagram_highlights_url: item.instagram_highlights_url || "",
     inclusionsText: (item.inclusions || []).join("\n"),
     exclusionsText: (item.exclusions || []).join("\n"),
     itinerary: Array.isArray(item.itinerary) ? item.itinerary : [],
@@ -888,7 +988,8 @@ function splitNonEmptyLines(value: string): string[] {
 
 function adventureDraftToPayload(
   draft: AdventureFormDraft,
-  includeExtended: boolean
+  includeExtended: boolean,
+  canEditInstagramHighlights: boolean
 ): Record<string, unknown> {
   const cleanItinerary = draft.itinerary
     .map((step) => ({
@@ -912,6 +1013,9 @@ function adventureDraftToPayload(
     short_description: draft.short_description,
     description: draft.description,
     highlights: splitNonEmptyLines(draft.highlightsText),
+    ...(canEditInstagramHighlights
+      ? { instagram_highlights_url: draft.instagram_highlights_url }
+      : {}),
     inclusions: splitNonEmptyLines(draft.inclusionsText),
     exclusions: splitNonEmptyLines(draft.exclusionsText),
     itinerary: cleanItinerary,
@@ -938,6 +1042,7 @@ function AdventureFormFields({
   uploadingField,
   onUploadCover,
   showExtendedFields = false,
+  canEditInstagramHighlights = false,
 }: {
   draft: AdventureFormDraft;
   onChange: (updater: (prev: AdventureFormDraft) => AdventureFormDraft) => void;
@@ -950,6 +1055,7 @@ function AdventureFormFields({
     onSuccess: (publicUrl: string) => void
   ) => void;
   showExtendedFields?: boolean;
+  canEditInstagramHighlights?: boolean;
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -961,7 +1067,7 @@ function AdventureFormFields({
             category: e.target.value as AdventureCategory,
           }))
         }
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       >
         <option value="trek">Trek</option>
         <option value="trip">Trip</option>
@@ -974,7 +1080,7 @@ function AdventureFormFields({
         placeholder="Title (e.g., Kudremukh Peak Trek)"
         value={draft.title}
         onChange={(e) => onChange((prev) => ({ ...prev, title: e.target.value }))}
-        className="sm:col-span-2 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="sm:col-span-2 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       {showExtendedFields && (
         <input
@@ -982,7 +1088,7 @@ function AdventureFormFields({
           placeholder="URL Slug (e.g., kudremukh-peak-ridge-trek)"
           value={draft.slug}
           onChange={(e) => onChange((prev) => ({ ...prev, slug: e.target.value }))}
-          className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm font-mono"
+          className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm font-mono"
         />
       )}
       <input
@@ -990,28 +1096,28 @@ function AdventureFormFields({
         placeholder="Location"
         value={draft.location}
         onChange={(e) => onChange((prev) => ({ ...prev, location: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="text"
         placeholder="Duration (e.g., 2 Days / 1 Night)"
         value={draft.duration}
         onChange={(e) => onChange((prev) => ({ ...prev, duration: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="number"
         placeholder="Price (INR)"
         value={draft.price}
         onChange={(e) => onChange((prev) => ({ ...prev, price: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <input
         type="text"
         placeholder="Difficulty / Age Eligibility"
         value={draft.difficulty}
         onChange={(e) => onChange((prev) => ({ ...prev, difficulty: e.target.value }))}
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-2">
         <input
@@ -1021,9 +1127,9 @@ function AdventureFormFields({
           onChange={(e) =>
             onChange((prev) => ({ ...prev, cover_image_url: e.target.value }))
           }
-          className="flex-1 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+          className="flex-1 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
         />
-        <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-md border border-[#3E6B48] px-3 py-2 text-xs font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] transition-colors shrink-0">
+        <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-md border border-[#0f291e] px-3 py-2 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors shrink-0">
           <Upload className="h-3.5 w-3.5" aria-hidden="true" />
           {uploadingField === uploadKey ? "Uploading..." : "Upload Cover"}
           <input
@@ -1061,14 +1167,14 @@ function AdventureFormFields({
             placeholder="Distance (e.g., 20 km)"
             value={draft.distance}
             onChange={(e) => onChange((prev) => ({ ...prev, distance: e.target.value }))}
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
           />
           <input
             type="text"
             placeholder="Elevation (e.g., 1,894 m)"
             value={draft.elevation}
             onChange={(e) => onChange((prev) => ({ ...prev, elevation: e.target.value }))}
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
           />
           <input
             type="text"
@@ -1077,7 +1183,7 @@ function AdventureFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, age_requirement: e.target.value }))
             }
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
           />
           <input
             type="text"
@@ -1086,7 +1192,7 @@ function AdventureFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, cover_image_alt: e.target.value }))
             }
-            className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+            className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
           />
         </>
       )}
@@ -1097,14 +1203,14 @@ function AdventureFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, short_description: e.target.value }))
         }
-        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
       />
       <textarea
         rows={3}
         placeholder="Full description, trail notes, or overview"
         value={draft.description}
         onChange={(e) => onChange((prev) => ({ ...prev, description: e.target.value }))}
-        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
       />
       <input
         type="text"
@@ -1113,7 +1219,15 @@ function AdventureFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, fitness_requirements: e.target.value }))
         }
-        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+        className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
+      />
+      <InstagramHighlightsField
+        value={draft.instagram_highlights_url}
+        editable={canEditInstagramHighlights}
+        contextLabel="this trek / activity details"
+        onChange={(nextUrl) =>
+          onChange((prev) => ({ ...prev, instagram_highlights_url: nextUrl }))
+        }
       />
       <textarea
         rows={2}
@@ -1122,7 +1236,7 @@ function AdventureFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, highlightsText: e.target.value }))
         }
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
       />
       <textarea
         rows={2}
@@ -1131,7 +1245,7 @@ function AdventureFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, inclusionsText: e.target.value }))
         }
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
       />
       <textarea
         rows={2}
@@ -1140,11 +1254,11 @@ function AdventureFormFields({
         onChange={(e) =>
           onChange((prev) => ({ ...prev, exclusionsText: e.target.value }))
         }
-        className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+        className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
       />
-      <div className="sm:col-span-3 rounded-lg border border-[#CBD5CE] bg-[#F4F5F2]/40 p-3 space-y-2.5">
+      <div className="sm:col-span-3 rounded-lg border border-[#CBD5CE] bg-[#FAF9F6]/40 p-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-[#1B2E2B]">
+          <span className="text-xs font-semibold text-[#0f291e]">
             Day-by-Day Itinerary ({draft.itinerary.length})
           </span>
           <button
@@ -1162,7 +1276,7 @@ function AdventureFormFields({
                 ],
               }))
             }
-            className="inline-flex items-center gap-1 rounded-md border border-[#3E6B48] bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] transition-colors"
+            className="inline-flex items-center gap-1 rounded-md border border-[#0f291e] bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
           >
             <Plus className="h-3 w-3" aria-hidden="true" />
             Add Day
@@ -1201,9 +1315,9 @@ function AdventureFormFields({
               }
               className="sm:col-span-4 rounded border border-[#CBD5CE] px-2.5 py-1.5 text-xs"
             />
-            <input
-              type="text"
-              placeholder="Description"
+            <textarea
+              rows={3}
+              placeholder="Itinerary points (one point per line)"
               value={step.description}
               onChange={(e) =>
                 onChange((prev) => ({
@@ -1213,7 +1327,7 @@ function AdventureFormFields({
                   ),
                 }))
               }
-              className="sm:col-span-5 rounded border border-[#CBD5CE] px-2.5 py-1.5 text-xs"
+              className="sm:col-span-5 rounded border border-[#CBD5CE] px-2.5 py-1.5 text-xs leading-relaxed"
             />
             <button
               type="button"
@@ -1240,7 +1354,7 @@ function AdventureFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, safety_guidelines: e.target.value }))
             }
-            className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+            className="sm:col-span-3 rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
           />
           <input
             type="text"
@@ -1249,7 +1363,7 @@ function AdventureFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, accommodation_info: e.target.value }))
             }
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
           />
           <input
             type="text"
@@ -1258,7 +1372,7 @@ function AdventureFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, travel_arrangements: e.target.value }))
             }
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
           />
           <input
             type="text"
@@ -1267,7 +1381,7 @@ function AdventureFormFields({
             onChange={(e) =>
               onChange((prev) => ({ ...prev, facilities: e.target.value }))
             }
-            className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/60 px-3 py-2 text-sm"
+            className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/60 px-3 py-2 text-sm"
           />
         </>
       )}
@@ -1285,6 +1399,8 @@ interface AdminDashboardClientProps {
   initialEnquiries: Enquiry[];
   initialCollaborations: CollaborationEnquiry[];
   initialSettings: WebsiteSettings;
+  smsStatus: SmsNotificationStatus;
+  ntfyStatus: NtfyNotificationStatus;
 }
 
 export function AdminDashboardClient({
@@ -1297,8 +1413,11 @@ export function AdminDashboardClient({
   initialEnquiries,
   initialCollaborations,
   initialSettings,
+  smsStatus,
+  ntfyStatus,
 }: AdminDashboardClientProps) {
   const router = useRouter();
+  const isAdmin = profile.role === "admin";
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
@@ -1452,7 +1571,7 @@ export function AdminDashboardClient({
     const { ok, data } = await requestJson<{ item: Adventure }>("/api/admin/adventures", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(adventureDraftToPayload(newAdv, false)),
+      body: JSON.stringify(adventureDraftToPayload(newAdv, false, isAdmin)),
     });
     setSubmittingAction(null);
     if (!ok) return showToast("err", data.error || "Failed to create activity.");
@@ -1480,7 +1599,7 @@ export function AdminDashboardClient({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         id: editingAdvId,
-        ...adventureDraftToPayload(editingAdv, true),
+        ...adventureDraftToPayload(editingAdv, true, isAdmin),
       }),
     });
     setSubmittingAction(null);
@@ -1531,18 +1650,24 @@ export function AdminDashboardClient({
     e.preventDefault();
     if (submittingAction) return;
     setSubmittingAction("event");
-    const { ok, data } = await requestJson<{ item: EventRecord }>("/api/admin/events", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newEvent),
-    });
+    const eventPayload = isAdmin
+      ? newEvent
+      : { ...newEvent, instagram_highlights_url: undefined };
+    const { ok, data } = await requestJson<{ item: EventRecord; warning?: string }>(
+      "/api/admin/events",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(eventPayload),
+      }
+    );
     setSubmittingAction(null);
     if (!ok) return showToast("err", data.error || "Failed to create event.");
     setEvents(
       [...events, data.item].sort((a, b) => a.start_date.localeCompare(b.start_date))
     );
     setNewEvent(createEmptyEventDraft());
-    showToast("ok", "Event created.");
+    showToast("ok", data.warning || "Event created.");
   }
 
   function startEditingEvent(ev: EventRecord, fromHeroSlot = false) {
@@ -1563,13 +1688,17 @@ export function AdminDashboardClient({
     setSubmittingAction("event-edit");
     const existingCount =
       events.find((ev) => ev.id === editingEventId)?.registered_count;
+    const eventEditPayload = isAdmin
+      ? { id: editingEventId, ...editingEvent }
+      : { id: editingEventId, ...editingEvent, instagram_highlights_url: undefined };
     const { ok, data } = await requestJson<{
       item: EventRecord;
       omittedColumns?: string[];
+      warning?: string;
     }>("/api/admin/events", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: editingEventId, ...editingEvent }),
+      body: JSON.stringify(eventEditPayload),
     });
     setSubmittingAction(null);
     if (!ok) return showToast("err", data.error || "Failed to update event.");
@@ -1585,7 +1714,7 @@ export function AdminDashboardClient({
     setEditingEventId(null);
     setEditingEvent(null);
     setEditingHeroSlot(false);
-    showToast("ok", "Event updated.");
+    showToast("ok", data.warning || "Event updated.");
   }
 
   async function updateEventStatus(id: string, status: EventStatus) {
@@ -1976,18 +2105,29 @@ export function AdminDashboardClient({
     }
   }
 
+  const registrationsWithSerial = useMemo(
+    () => attachBatchSerialNumbers(registrations),
+    [registrations]
+  );
+
+  const volRegsWithSerial = useMemo(
+    () => attachBatchSerialNumbers(volRegs),
+    [volRegs]
+  );
+
   const filteredRegistrations = useMemo(() => {
     const q = regSearch.trim().toLowerCase();
-    return registrations.filter((r) => {
+    return registrationsWithSerial.filter((r) => {
       const matchesEvent = regEventFilter === "all" || r.event_id === regEventFilter;
       const matchesQ =
         !q ||
         r.full_name.toLowerCase().includes(q) ||
         r.reference_code.toLowerCase().includes(q) ||
+        (formatBatchSerial(r.batch_serial_number) || "").toLowerCase().includes(q) ||
         r.mobile.includes(q);
       return matchesEvent && matchesQ;
     });
-  }, [registrations, regSearch, regEventFilter]);
+  }, [registrationsWithSerial, regSearch, regEventFilter]);
 
   const TABS: Array<{ id: TabId; label: string; icon: typeof LayoutDashboard }> = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -2002,32 +2142,33 @@ export function AdminDashboardClient({
   ];
 
   return (
-    <div className="min-h-screen bg-[#F4F5F2] text-[#1E2421]">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#1A241F]">
       {/* Top Admin Bar */}
-      <header className="bg-[#1B2E2B] text-[#FFFFFF] border-b border-[#3E6B48] px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <span className="font-editorial text-lg font-semibold">
+      <header className="bg-[#0f291e] text-[#FFFFFF] border-b border-[#0f291e] px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+          <span className="font-editorial text-base sm:text-lg font-semibold truncate">
             Kaggadu Admin
           </span>
-          <span className="hidden sm:inline-block rounded-full bg-[#3E6B48] px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-[#CBD5CE]">
+          <span className="hidden sm:inline-block rounded-full bg-[#0f291e] px-2.5 py-0.5 text-[11px] uppercase tracking-wider text-[#CBD5CE]">
             {profile.role}
           </span>
         </div>
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex items-center gap-2.5 sm:gap-4 text-xs shrink-0">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-[#F4F5F2]/85 hover:text-[#FFFFFF]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 text-[#FAF9F6]/85 hover:text-[#FFFFFF] whitespace-nowrap"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to Site
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden min-[380px]:inline">Back to Site</span>
+            <span className="min-[380px]:hidden">Site</span>
           </Link>
           <button
             type="button"
             disabled={submittingAction === "sign-out"}
             onClick={handleSignOut}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-3 py-1.5 font-semibold hover:bg-[#3E6B48]/80 disabled:opacity-50"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[#0f291e] px-3 py-1.5 font-semibold hover:bg-[#1A241F]/80 disabled:opacity-50 whitespace-nowrap"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {submittingAction === "sign-out" ? "Signing Out..." : "Sign Out"}
           </button>
         </div>
@@ -2036,64 +2177,66 @@ export function AdminDashboardClient({
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-5 right-5 z-50 rounded-lg px-4 py-3 text-sm font-medium shadow-md flex items-center gap-2 ${
+          className={`fixed bottom-4 inset-x-4 sm:inset-x-auto sm:bottom-5 sm:right-5 z-50 rounded-lg px-4 py-3 text-sm font-medium shadow-md flex items-center gap-2 ${
             toast.type === "ok"
-              ? "bg-[#1B2E2B] text-[#FFFFFF]"
+              ? "bg-[#0f291e] text-[#FFFFFF]"
               : "bg-red-700 text-white"
           }`}
         >
           {toast.type === "ok" ? (
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (
-            <AlertCircle className="h-4 w-4" aria-hidden="true" />
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           )}
           <span>{toast.text}</span>
         </div>
       )}
 
-      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Sidebar */}
-        <aside className="lg:col-span-3 space-y-1">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setActiveTab(t.id);
-                  if (t.id === "media" && mediaLoadedFolder !== mediaFolder) {
-                    loadMedia(mediaFolder);
-                  }
-                }}
-                className={`w-full flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-[#3E6B48] text-[#FFFFFF]"
-                    : "text-[#1E2421] hover:bg-[#CBD5CE]/70"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
+      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        {/* Sidebar (Horizontal swipeable tabs on mobile/tablet, vertical sidebar on lg+) */}
+        <aside className="lg:col-span-3 min-w-0">
+          <div className="flex lg:flex-col overflow-x-auto lg:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden gap-1.5 lg:gap-1 pb-1 lg:pb-0">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = activeTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(t.id);
+                    if (t.id === "media" && mediaLoadedFolder !== mediaFolder) {
+                      loadMedia(mediaFolder);
+                    }
+                  }}
+                  className={`shrink-0 whitespace-nowrap lg:w-full min-h-[44px] flex items-center gap-2 lg:gap-3 rounded-lg px-3.5 lg:px-4 py-2.5 text-xs sm:text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-[#0f291e] text-[#FFFFFF]"
+                      : "bg-[#FFFFFF] lg:bg-transparent border border-[#CBD5CE] lg:border-0 text-[#1A241F] hover:bg-[#CBD5CE]/70"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </aside>
 
         {/* Main Panel */}
-        <section className="lg:col-span-9 space-y-6">
+        <section className="lg:col-span-9 min-w-0 space-y-6">
           {/* OVERVIEW */}
           {activeTab === "overview" && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+                <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                   Dashboard Overview
                 </h1>
                 <button
                   type="button"
                   disabled={submittingAction === "excel-export"}
                   onClick={downloadExcelWorkbook}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2E2B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#0f291e] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1A241F] disabled:opacity-60 transition-colors"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   {submittingAction === "excel-export"
@@ -2116,12 +2259,12 @@ export function AdminDashboardClient({
                     key={card.label}
                     type="button"
                     onClick={() => setActiveTab(card.tab)}
-                    className="text-left rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-5 hover:border-[#3E6B48] transition-colors"
+                    className="text-left rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-5 hover:border-[#0f291e] transition-colors"
                   >
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#52615B]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#526058]">
                       {card.label}
                     </p>
-                    <p className="font-editorial text-3xl font-semibold text-[#1B2E2B] mt-2">
+                    <p className="font-editorial text-3xl font-semibold text-[#0f291e] mt-2">
                       {card.value}
                     </p>
                   </button>
@@ -2129,12 +2272,88 @@ export function AdminDashboardClient({
               </div>
 
               <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Bell className="h-4 w-4 text-[#b8431d]" aria-hidden="true" />
+                      <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
+                        Booking &amp; Enquiry Notifications (ntfy + SMS)
+                      </h2>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
+                          ntfyStatus.configured
+                            ? "bg-[#0f291e] text-[#FFFFFF]"
+                            : "bg-[#b8431d]/10 text-[#b8431d] border border-[#b8431d]/25"
+                        }`}
+                      >
+                        {ntfyStatus.configured
+                          ? `ntfy Active (${ntfyStatus.topics.length} topic)`
+                          : "ntfy Topic Required"}
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
+                          smsStatus.configured
+                            ? "bg-[#0f291e] text-[#FFFFFF]"
+                            : "bg-[#FAF9F6] text-[#526058] border border-[#CBD5CE]"
+                        }`}
+                      >
+                        {smsStatus.configured
+                          ? `SMS Active (${smsStatus.provider})`
+                          : "SMS Optional"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#1A241F]/80">
+                      Alert Numbers: <strong>{smsStatus.recipients.join(", ")}</strong> • Triggers on Event Bookings, Volunteer Registrations, Contact Enquiries &amp; Collaborations.
+                    </p>
+                    {ntfyStatus.configured ? (
+                      <p className="text-xs text-[#526058]">
+                        ntfy Server: <code className="font-mono text-[#0f291e]">{ntfyStatus.serverUrl}</code> • Subscribe to topic(s){" "}
+                        <code className="font-mono text-[#0f291e]">{ntfyStatus.topics.join(", ")}</code> in the ntfy app on both phones.
+                      </p>
+                    ) : (
+                      <p className="text-xs text-[#526058] pt-1">
+                        For instant free push alerts on <strong>7760013106</strong> &amp; <strong>9353772729</strong>, install the <strong>ntfy</strong> app, pick a private topic name, and set{" "}
+                        <code className="font-mono text-[#0f291e]">NTFY_TOPIC</code> (or{" "}
+                        <code className="font-mono text-[#0f291e]">NTFY_TOPICS</code>) in Vercel Environment Variables.
+                      </p>
+                    )}
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={submittingAction === "test-sms"}
+                      onClick={async () => {
+                        if (submittingAction) return;
+                        setSubmittingAction("test-sms");
+                        const { ok, data } = await requestJson<{ error?: string }>(
+                          "/api/admin/notifications/test-sms",
+                          { method: "POST" }
+                        );
+                        setSubmittingAction(null);
+                        if (!ok) {
+                          showToast("err", data.error || "Failed to send test alert.");
+                        } else {
+                          showToast(
+                            "ok",
+                            `Test alert sent for ${smsStatus.recipients.join(", ")}.`
+                          );
+                        }
+                      }}
+                      className="rounded-md border border-[#0f291e] px-3.5 py-2 text-xs font-semibold text-[#0f291e] hover:bg-[#0f291e] hover:text-[#FFFFFF] disabled:opacity-50 transition-colors shrink-0"
+                    >
+                      {submittingAction === "test-sms" ? "Sending..." : "Send Test Alert"}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+                    <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
                       Homepage Hero: Upcoming Weekend Events (3 Slots)
                     </h2>
-                    <p className="text-xs text-[#1E2421]/75 mt-0.5">
+                    <p className="text-xs text-[#1A241F]/75 mt-0.5">
                       These upcoming weekend departures appear right below the Hero title on the home page.
                     </p>
                   </div>
@@ -2142,7 +2361,7 @@ export function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={prepareAddWeekendEvent}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#D96B27] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#BF591B] transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#b8431d] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       Add Weekend Event
@@ -2150,7 +2369,7 @@ export function AdminDashboardClient({
                     <button
                       type="button"
                       onClick={() => setActiveTab("events")}
-                      className="rounded-md border border-[#CBD5CE] px-3.5 py-2 text-xs font-semibold text-[#3E6B48] hover:border-[#3E6B48]"
+                      className="rounded-md border border-[#CBD5CE] px-3.5 py-2 text-xs font-semibold text-[#0f291e] hover:border-[#0f291e]"
                     >
                       Manage Calendar
                     </button>
@@ -2163,15 +2382,15 @@ export function AdminDashboardClient({
                       return (
                         <div
                           key={`ov-slot-${slotIdx}`}
-                          className="rounded-lg border border-dashed border-[#CBD5CE] bg-[#F4F5F2]/60 p-4 flex flex-col justify-between gap-2"
+                          className="rounded-lg border border-dashed border-[#CBD5CE] bg-[#FAF9F6]/60 p-4 flex flex-col justify-between gap-2"
                         >
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#52615B]">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#526058]">
                             Weekend Slot {slotIdx + 1} (Empty)
                           </p>
                           <button
                             type="button"
                             onClick={prepareAddWeekendEvent}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#3E6B48] hover:underline self-start"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0f291e] hover:underline self-start"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                             Add Weekend Event
@@ -2182,7 +2401,7 @@ export function AdminDashboardClient({
                     return (
                       <div
                         key={ev.id}
-                        className="rounded-lg border border-[#CBD5CE] bg-[#F4F5F2]/50 overflow-hidden flex flex-col"
+                        className="rounded-lg border border-[#CBD5CE] bg-[#FAF9F6]/50 overflow-hidden flex flex-col"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -2193,19 +2412,19 @@ export function AdminDashboardClient({
                         <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
                           <div className="space-y-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52615B]">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#526058]">
                                 Slot {slotIdx + 1} • {EVENT_CATEGORY_LABELS[ev.category]}
                               </span>
-                              <span className="text-[11px] text-[#3E6B48] font-medium">
+                              <span className="text-[11px] text-[#0f291e] font-medium">
                                 {formatEventDate(ev.start_date, ev.end_date)}
                               </span>
                             </div>
-                            <p className="font-editorial text-base font-semibold text-[#1B2E2B]">
+                            <p className="font-editorial text-base font-semibold text-[#0f291e]">
                               {ev.title}
                             </p>
                           </div>
                           <div className="flex items-center justify-between gap-2 pt-1">
-                            <span className="text-xs text-[#1E2421]/75">
+                            <span className="text-xs text-[#1A241F]/75">
                               {formatINR(ev.price)}
                               {getEventSeatAvailability(ev).label
                                 ? ` • ${getEventSeatAvailability(ev).label}`
@@ -2219,7 +2438,7 @@ export function AdminDashboardClient({
                                 setEditingHeroSlot(true);
                                 setActiveTab("events");
                               }}
-                              className="inline-flex items-center gap-1 rounded border border-[#CBD5CE] bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-[#3E6B48] hover:border-[#3E6B48]"
+                              className="inline-flex items-center gap-1 rounded border border-[#CBD5CE] bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-[#0f291e] hover:border-[#0f291e]"
                             >
                               <Pencil className="h-3 w-3" aria-hidden="true" />
                               Edit
@@ -2238,7 +2457,7 @@ export function AdminDashboardClient({
           {activeTab === "adventures" && (
             <div className="space-y-8">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+                <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                   Treks, Trips, Camping & Kids Programs
                 </h1>
                 <select
@@ -2260,7 +2479,7 @@ export function AdminDashboardClient({
                 onSubmit={createAdventure}
                 className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 space-y-4"
               >
-                <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B] flex items-center gap-2">
+                <h2 className="font-editorial text-xl font-semibold text-[#0f291e] flex items-center gap-2">
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   Add New Activity
                 </h2>
@@ -2270,6 +2489,7 @@ export function AdminDashboardClient({
                   uploadKey="adventure"
                   uploadingField={uploadingField}
                   onUploadCover={uploadImageToField}
+                  canEditInstagramHighlights={isAdmin}
                 />
                 <div className="flex items-center justify-between">
                   <label className="inline-flex items-center gap-2 text-sm">
@@ -2283,7 +2503,7 @@ export function AdminDashboardClient({
                   <button
                     type="submit"
                     disabled={submittingAction === "adventure"}
-                    className="rounded-md bg-[#D96B27] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-50 transition-colors"
+                    className="rounded-md bg-[#b8431d] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] disabled:opacity-50 transition-colors"
                   >
                     {submittingAction === "adventure" ? "Creating..." : "Create Activity"}
                   </button>
@@ -2304,13 +2524,26 @@ export function AdminDashboardClient({
                       >
                         <div className="flex flex-wrap items-center justify-between gap-4">
                           <div>
-                            <span className="text-[11px] uppercase font-semibold text-[#52615B]">
+                            <span className="text-[11px] uppercase font-semibold text-[#526058]">
                               {item.category} • {item.location || "No location"}
                             </span>
-                            <h3 className="font-editorial text-lg font-semibold text-[#1B2E2B]">
-                              {item.title}
-                            </h3>
-                            <p className="text-xs text-[#1E2421]/75">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-editorial text-lg font-semibold text-[#0f291e]">
+                                {item.title}
+                              </h3>
+                              {item.instagram_highlights_url && (
+                                <a
+                                  href={item.instagram_highlights_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#b8431d]/10 border border-[#b8431d]/25 px-2 py-0.5 text-[10px] font-semibold text-[#b8431d] hover:underline"
+                                >
+                                  <InstagramIcon className="h-2.5 w-2.5" />
+                                  IG Highlights
+                                </a>
+                              )}
+                            </div>
+                            <p className="text-xs text-[#1A241F]/75">
                               {formatINR(item.price)} • {item.duration || "Duration N/A"}
                             </p>
                           </div>
@@ -2322,8 +2555,8 @@ export function AdminDashboardClient({
                               aria-label={isEditing ? `Close editor for ${item.title}` : `Edit ${item.title}`}
                               className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                                 isEditing
-                                  ? "border-[#3E6B48] bg-[#3E6B48] text-[#FFFFFF]"
-                                  : "border-[#CBD5CE] text-[#3E6B48] hover:border-[#3E6B48] hover:bg-[#F4F5F2]"
+                                  ? "border-[#0f291e] bg-[#0f291e] text-[#FFFFFF]"
+                                  : "border-[#CBD5CE] text-[#0f291e] hover:border-[#0f291e] hover:bg-[#FAF9F6]"
                               }`}
                             >
                               {isEditing ? (
@@ -2344,8 +2577,8 @@ export function AdminDashboardClient({
                               onClick={() => toggleAdventurePublish(item)}
                               className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
                                 item.is_published
-                                  ? "bg-[#3E6B48] text-[#FFFFFF]"
-                                  : "border border-[#CBD5CE] text-[#1E2421]"
+                                  ? "bg-[#0f291e] text-[#FFFFFF]"
+                                  : "border border-[#CBD5CE] text-[#1A241F]"
                               }`}
                             >
                               {busyItemId === item.id
@@ -2380,6 +2613,7 @@ export function AdminDashboardClient({
                               uploadingField={uploadingField}
                               onUploadCover={uploadImageToField}
                               showExtendedFields
+                              canEditInstagramHighlights={isAdmin}
                             />
                             <div className="flex flex-wrap items-center justify-between gap-3">
                               <label className="inline-flex items-center gap-2 text-sm">
@@ -2401,14 +2635,14 @@ export function AdminDashboardClient({
                                     setEditingAdvId(null);
                                     setEditingAdv(null);
                                   }}
-                                  className="rounded-md border border-[#CBD5CE] px-4 py-2 text-sm font-medium text-[#1E2421] hover:bg-[#F4F5F2]"
+                                  className="rounded-md border border-[#CBD5CE] px-4 py-2 text-sm font-medium text-[#1A241F] hover:bg-[#FAF9F6]"
                                 >
                                   Cancel
                                 </button>
                                 <button
                                   type="submit"
                                   disabled={submittingAction === "adventure-edit"}
-                                  className="rounded-md bg-[#D96B27] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-50 transition-colors"
+                                  className="rounded-md bg-[#b8431d] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] disabled:opacity-50 transition-colors"
                                 >
                                   {submittingAction === "adventure-edit" ? "Saving..." : "Save Changes"}
                                 </button>
@@ -2427,28 +2661,28 @@ export function AdminDashboardClient({
           {activeTab === "events" && (
             <div className="space-y-8">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+                <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                   Event Calendar Management
                 </h1>
                 <button
                   type="button"
                   onClick={prepareAddWeekendEvent}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#D96B27] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#BF591B] transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#b8431d] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add Weekend Event
                 </button>
               </div>
 
-              <div className="rounded-xl bg-[#FFFFFF] border border-[#3E6B48]/25 p-6 space-y-4">
+              <div className="rounded-xl bg-[#FFFFFF] border border-[#0f291e]/25 p-6 space-y-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#52615B]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#526058]">
                     Live on Home Page Below Hero Title
                   </p>
-                  <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+                  <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
                     Upcoming Weekend Events (3 Hero Slots)
                   </h2>
-                  <p className="text-xs text-[#1E2421]/75">
+                  <p className="text-xs text-[#1A241F]/75">
                     Edit any featured weekend event inline or add a new published weekend event below to update the 3 Hero cards.
                   </p>
                 </div>
@@ -2460,20 +2694,20 @@ export function AdminDashboardClient({
                       return (
                         <div
                           key={`hero-slot-empty-${slotIdx}`}
-                          className="rounded-lg border border-dashed border-[#CBD5CE] bg-[#F4F5F2]/60 p-4 flex flex-col justify-between gap-3"
+                          className="rounded-lg border border-dashed border-[#CBD5CE] bg-[#FAF9F6]/60 p-4 flex flex-col justify-between gap-3"
                         >
                           <div className="space-y-1">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52615B]">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#526058]">
                               Weekend Slot {slotIdx + 1}
                             </span>
-                            <p className="text-sm font-medium text-[#1E2421]/80">
+                            <p className="text-sm font-medium text-[#1A241F]/80">
                               No weekend event assigned yet
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={prepareAddWeekendEvent}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#3E6B48] hover:underline self-start"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0f291e] hover:underline self-start"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                             Add Weekend Event
@@ -2486,7 +2720,7 @@ export function AdminDashboardClient({
                     return (
                       <div
                         key={`hero-slot-${ev.id}`}
-                        className="rounded-lg border border-[#CBD5CE] bg-[#F4F5F2]/50 overflow-hidden flex flex-col justify-between"
+                        className="rounded-lg border border-[#CBD5CE] bg-[#FAF9F6]/50 overflow-hidden flex flex-col justify-between"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -2497,22 +2731,22 @@ export function AdminDashboardClient({
                         <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#52615B]">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#526058]">
                                 Slot {slotIdx + 1} • {EVENT_CATEGORY_LABELS[ev.category]}
                               </span>
-                              <span className="rounded bg-[#3E6B48]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#3E6B48]">
+                              <span className="rounded bg-[#0f291e]/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-[#0f291e]">
                                 {ev.status.replace(/_/g, " ")}
                               </span>
                             </div>
-                            <h3 className="font-editorial text-base font-semibold text-[#1B2E2B]">
+                            <h3 className="font-editorial text-base font-semibold text-[#0f291e]">
                               {ev.title}
                             </h3>
-                            <p className="text-xs text-[#1E2421]/75">
+                            <p className="text-xs text-[#1A241F]/75">
                               {formatEventDate(ev.start_date, ev.end_date)} • {ev.location}
                             </p>
                           </div>
                           <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#CBD5CE]">
-                            <span className="text-xs font-semibold text-[#1B2E2B]">
+                            <span className="text-xs font-semibold text-[#0f291e]">
                               {formatINR(ev.price)}
                             </span>
                             <button
@@ -2520,8 +2754,8 @@ export function AdminDashboardClient({
                               onClick={() => startEditingEvent(ev, true)}
                               className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
                                 isHeroEditing
-                                  ? "border-[#3E6B48] bg-[#3E6B48] text-[#FFFFFF]"
-                                  : "border-[#CBD5CE] bg-[#FFFFFF] text-[#3E6B48] hover:border-[#3E6B48]"
+                                  ? "border-[#0f291e] bg-[#0f291e] text-[#FFFFFF]"
+                                  : "border-[#CBD5CE] bg-[#FFFFFF] text-[#0f291e] hover:border-[#0f291e]"
                               }`}
                             >
                               {isHeroEditing ? (
@@ -2558,6 +2792,7 @@ export function AdminDashboardClient({
                     uploadingField={uploadingField}
                     submittingAction={submittingAction}
                     onUploadCover={uploadImageToField}
+                    canEditInstagramHighlights={isAdmin}
                   />
                 )}
               </div>
@@ -2567,7 +2802,7 @@ export function AdminDashboardClient({
                 onSubmit={createEvent}
                 className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 space-y-4"
               >
-                <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+                <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
                   Schedule New Event
                 </h2>
                 <EventFormFields
@@ -2577,6 +2812,7 @@ export function AdminDashboardClient({
                   uploadKey="event"
                   uploadingField={uploadingField}
                   onUploadCover={uploadImageToField}
+                  canEditInstagramHighlights={isAdmin}
                 />
                 <div className="flex items-center justify-between">
                   <select
@@ -2584,7 +2820,7 @@ export function AdminDashboardClient({
                     onChange={(e) =>
                       setNewEvent({ ...newEvent, status: e.target.value as EventStatus })
                     }
-                    className="rounded-md border border-[#CBD5CE] bg-[#F4F5F2]/50 px-3 py-2 text-sm"
+                    className="rounded-md border border-[#CBD5CE] bg-[#FAF9F6]/50 px-3 py-2 text-sm"
                   >
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
@@ -2594,7 +2830,7 @@ export function AdminDashboardClient({
                   <button
                     type="submit"
                     disabled={submittingAction === "event"}
-                    className="rounded-md bg-[#D96B27] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-50 transition-colors"
+                    className="rounded-md bg-[#b8431d] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] disabled:opacity-50 transition-colors"
                   >
                     {submittingAction === "event" ? "Creating..." : "Create Event"}
                   </button>
@@ -2603,7 +2839,7 @@ export function AdminDashboardClient({
 
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+                  <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
                     All Scheduled Events ({events.length})
                   </h2>
                   <div className="flex items-center gap-2" role="group" aria-label="Filter scheduled events">
@@ -2626,8 +2862,8 @@ export function AdminDashboardClient({
                         onClick={() => setEventListFilter(opt.id)}
                         className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                           eventListFilter === opt.id
-                            ? "bg-[#1B2E2B] text-[#FFFFFF]"
-                            : "bg-[#FFFFFF] text-[#1E2421] border border-[#CBD5CE] hover:border-[#3E6B48]"
+                            ? "bg-[#0f291e] text-[#FFFFFF]"
+                            : "bg-[#FFFFFF] text-[#1A241F] border border-[#CBD5CE] hover:border-[#0f291e]"
                         }`}
                       >
                         {opt.label}
@@ -2666,6 +2902,7 @@ export function AdminDashboardClient({
                         submittingAction={submittingAction}
                         uploadingField={uploadingField}
                         onUploadCover={uploadImageToField}
+                        canEditInstagramHighlights={isAdmin}
                       />
                     ))}
                 </div>
@@ -2678,7 +2915,7 @@ export function AdminDashboardClient({
             <div className="space-y-8">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-editorial text-2xl font-semibold text-[#1B2E2B]">
+                  <h2 className="font-editorial text-2xl font-semibold text-[#0f291e]">
                     Volunteer Drives
                   </h2>
                   <button
@@ -2687,14 +2924,14 @@ export function AdminDashboardClient({
                       setNewEvent({ ...createEmptyEventDraft(), category: "volunteer" });
                       setActiveTab("events");
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#3E6B48] px-3 py-1.5 text-xs font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#0f291e] px-3 py-1.5 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     Schedule Volunteer Drive
                   </button>
                 </div>
                 {events.filter((ev) => ev.category === "volunteer").length === 0 ? (
-                  <p className="text-sm text-[#1E2421]/75">No volunteer drives scheduled yet.</p>
+                  <p className="text-sm text-[#1A241F]/75">No volunteer drives scheduled yet.</p>
                 ) : (
                   <div className="space-y-3">
                     {events
@@ -2721,6 +2958,7 @@ export function AdminDashboardClient({
                           submittingAction={submittingAction}
                           uploadingField={uploadingField}
                           onUploadCover={uploadImageToField}
+                          canEditInstagramHighlights={isAdmin}
                         />
                       ))}
                   </div>
@@ -2729,7 +2967,7 @@ export function AdminDashboardClient({
 
               <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+                <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                   Volunteer Registrations
                 </h1>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2737,7 +2975,7 @@ export function AdminDashboardClient({
                     type="button"
                     disabled={submittingAction === "excel-export"}
                     onClick={downloadExcelWorkbook}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2E2B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#0f291e] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1A241F] disabled:opacity-60 transition-colors"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Export Excel (.xlsx)
@@ -2748,8 +2986,18 @@ export function AdminDashboardClient({
                       downloadCsv(
                         "kaggadu-volunteers.csv",
                         toCsv(
-                          ["Reference", "Event", "Name", "Mobile", "Email", "Count", "Status"],
-                          volRegs.map((r) => [
+                          [
+                            "Batch S.No",
+                            "Reference",
+                            "Event",
+                            "Name",
+                            "Mobile",
+                            "Email",
+                            "Count",
+                            "Status",
+                          ],
+                          volRegsWithSerial.map((r) => [
+                            formatBatchSerial(r.batch_serial_number) || "",
                             r.reference_code,
                             r.event?.title || "",
                             r.full_name,
@@ -2761,7 +3009,7 @@ export function AdminDashboardClient({
                         )
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#0f291e] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Export CSV
@@ -2769,22 +3017,31 @@ export function AdminDashboardClient({
                 </div>
               </div>
               <div className="space-y-3">
-                {volRegs.length === 0 ? (
-                  <p className="text-sm text-[#1E2421]/75">No volunteer registrations yet.</p>
+                {volRegsWithSerial.length === 0 ? (
+                  <p className="text-sm text-[#1A241F]/75">No volunteer registrations yet.</p>
                 ) : (
-                  volRegs.map((r) => (
+                  volRegsWithSerial.map((r) => {
+                    const batchSerial = formatBatchSerial(r.batch_serial_number);
+                    return (
                     <div
                       key={r.id}
                       className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-4 flex flex-wrap items-center justify-between gap-4"
                     >
                       <div>
-                        <p className="text-xs font-mono text-[#52615B]">{r.reference_code}</p>
-                        <p className="font-semibold text-[#1B2E2B]">{r.full_name}</p>
-                        <p className="text-xs text-[#1E2421]/75">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {batchSerial && (
+                            <span className="inline-flex items-center rounded-full bg-[#0f291e] px-2 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
+                              Batch {batchSerial}
+                            </span>
+                          )}
+                          <p className="text-xs font-mono text-[#526058]">{r.reference_code}</p>
+                        </div>
+                        <p className="font-semibold text-[#0f291e]">{r.full_name}</p>
+                        <p className="text-xs text-[#1A241F]/75">
                           {r.mobile} • {r.email} • {r.event?.title}
                         </p>
                         {r.message && (
-                          <p className="text-xs text-[#1E2421]/85 mt-1">Note: {r.message}</p>
+                          <p className="text-xs text-[#1A241F]/85 mt-1">Note: {r.message}</p>
                         )}
                       </div>
                       <select
@@ -2806,7 +3063,8 @@ export function AdminDashboardClient({
                         <option value="cancelled">Cancelled</option>
                       </select>
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
               </div>
@@ -2816,14 +3074,14 @@ export function AdminDashboardClient({
           {/* TREK LEADERS */}
           {activeTab === "leaders" && (
             <div className="space-y-8">
-              <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+              <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                 Trek Leader Profiles
               </h1>
               <form
                 onSubmit={createLeader}
                 className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 space-y-4"
               >
-                <h2 className="font-editorial text-xl font-semibold text-[#1B2E2B]">
+                <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
                   Add Verified Trek Leader
                 </h2>
                 <LeaderFormFields
@@ -2847,7 +3105,7 @@ export function AdminDashboardClient({
                   <button
                     type="submit"
                     disabled={submittingAction === "leader"}
-                    className="rounded-md bg-[#3E6B48] px-5 py-2 text-sm font-semibold text-[#FFFFFF] disabled:opacity-50"
+                    className="rounded-md bg-[#0f291e] px-5 py-2 text-sm font-semibold text-[#FFFFFF] disabled:opacity-50"
                   >
                     {submittingAction === "leader" ? "Adding..." : "Add Leader"}
                   </button>
@@ -2873,15 +3131,15 @@ export function AdminDashboardClient({
                               className="h-12 w-12 rounded-full object-cover border border-[#CBD5CE] shrink-0"
                             />
                           ) : (
-                            <div className="h-12 w-12 rounded-full bg-[#CBD5CE]/40 text-[#3E6B48] flex items-center justify-center text-xs font-semibold shrink-0">
+                            <div className="h-12 w-12 rounded-full bg-[#CBD5CE]/40 text-[#0f291e] flex items-center justify-center text-xs font-semibold shrink-0">
                               {leader.full_name.slice(0, 2).toUpperCase()}
                             </div>
                           )}
                           <div>
-                            <h3 className="font-editorial text-lg font-semibold text-[#1B2E2B]">
+                            <h3 className="font-editorial text-lg font-semibold text-[#0f291e]">
                               {leader.full_name}
                             </h3>
-                            <p className="text-xs text-[#52615B]">
+                            <p className="text-xs text-[#526058]">
                               {leader.specialisation} • {leader.experience}
                             </p>
                           </div>
@@ -2898,8 +3156,8 @@ export function AdminDashboardClient({
                             }
                             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                               isEditing
-                                ? "border-[#3E6B48] bg-[#3E6B48] text-[#FFFFFF]"
-                                : "border-[#CBD5CE] text-[#3E6B48] hover:border-[#3E6B48] hover:bg-[#F4F5F2]"
+                                ? "border-[#0f291e] bg-[#0f291e] text-[#FFFFFF]"
+                                : "border-[#CBD5CE] text-[#0f291e] hover:border-[#0f291e] hover:bg-[#FAF9F6]"
                             }`}
                           >
                             {isEditing ? (
@@ -2914,7 +3172,7 @@ export function AdminDashboardClient({
                               </>
                             )}
                           </button>
-                          <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-md border border-[#CBD5CE] px-3 py-1.5 text-xs font-semibold text-[#3E6B48] hover:border-[#3E6B48] transition-colors">
+                          <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-md border border-[#CBD5CE] px-3 py-1.5 text-xs font-semibold text-[#0f291e] hover:border-[#0f291e] transition-colors">
                             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                             {uploadingField === leader.id
                               ? "Uploading..."
@@ -2939,7 +3197,7 @@ export function AdminDashboardClient({
                             onClick={() => toggleLeaderPublish(leader)}
                             className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
                               leader.is_published
-                                ? "bg-[#3E6B48] text-[#FFFFFF]"
+                                ? "bg-[#0f291e] text-[#FFFFFF]"
                                 : "border border-[#CBD5CE]"
                             }`}
                           >
@@ -2996,14 +3254,14 @@ export function AdminDashboardClient({
                                   setEditingLeaderId(null);
                                   setEditingLeader(null);
                                 }}
-                                className="rounded-md border border-[#CBD5CE] px-4 py-2 text-sm font-medium text-[#1E2421] hover:bg-[#F4F5F2]"
+                                className="rounded-md border border-[#CBD5CE] px-4 py-2 text-sm font-medium text-[#1A241F] hover:bg-[#FAF9F6]"
                               >
                                 Cancel
                               </button>
                               <button
                                 type="submit"
                                 disabled={submittingAction === "leader-edit"}
-                                className="rounded-md bg-[#D96B27] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-50 transition-colors"
+                                className="rounded-md bg-[#b8431d] px-5 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] disabled:opacity-50 transition-colors"
                               >
                                 {submittingAction === "leader-edit" ? "Saving..." : "Save Changes"}
                               </button>
@@ -3022,7 +3280,7 @@ export function AdminDashboardClient({
           {activeTab === "registrations" && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+                <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                   Registrations
                 </h1>
                 <div className="flex flex-wrap items-center gap-2">
@@ -3030,7 +3288,7 @@ export function AdminDashboardClient({
                     type="button"
                     disabled={submittingAction === "excel-export"}
                     onClick={downloadExcelWorkbook}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2E2B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#0f291e] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1A241F] disabled:opacity-60 transition-colors"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Export Excel (.xlsx)
@@ -3042,31 +3300,45 @@ export function AdminDashboardClient({
                         "kaggadu-registrations.csv",
                         toCsv(
                           [
+                            "Batch S.No",
                             "Reference",
                             "Event",
                             "Name",
                             "Mobile",
                             "Email",
                             "Participants",
+                            "Total Amount (INR)",
+                            "40% Advance (INR)",
+                            "60% Pickup Balance (INR)",
                             "Emergency Contact",
                             "Status",
                             "Created At",
                           ],
-                          filteredRegistrations.map((r) => [
-                            r.reference_code,
-                            r.event?.title || "",
-                            r.full_name,
-                            r.mobile,
-                            r.email,
-                            r.participants_count,
-                            r.emergency_contact || "",
-                            r.status,
-                            r.created_at,
-                          ])
+                          filteredRegistrations.map((r) => {
+                            const split = calculateBookingPaymentSplit(
+                              r.event?.price,
+                              r.participants_count
+                            );
+                            return [
+                              formatBatchSerial(r.batch_serial_number) || "",
+                              r.reference_code,
+                              r.event?.title || "",
+                              r.full_name,
+                              r.mobile,
+                              r.email,
+                              r.participants_count,
+                              split ? split.totalAmount : "",
+                              split ? split.advanceAmount : "",
+                              split ? split.balanceAmount : "",
+                              r.emergency_contact || "",
+                              r.status,
+                              r.created_at,
+                            ];
+                          })
                         )
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#0f291e] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Export CSV
@@ -3074,18 +3346,18 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                 <input
                   type="search"
                   placeholder="Search by name, mobile, or reference..."
                   value={regSearch}
                   onChange={(e) => setRegSearch(e.target.value)}
-                  className="rounded-md border border-[#CBD5CE] bg-[#FFFFFF] px-3.5 py-2 text-sm min-w-[240px]"
+                  className="w-full sm:w-auto sm:min-w-[240px] min-h-[44px] rounded-md border border-[#CBD5CE] bg-[#FFFFFF] px-3.5 py-2 text-base sm:text-sm"
                 />
                 <select
                   value={regEventFilter}
                   onChange={(e) => setRegEventFilter(e.target.value)}
-                  className="rounded-md border border-[#CBD5CE] bg-[#FFFFFF] px-3 py-2 text-sm"
+                  className="w-full sm:w-auto min-h-[44px] rounded-md border border-[#CBD5CE] bg-[#FFFFFF] px-3 py-2 text-base sm:text-sm"
                 >
                   <option value="all">All Events</option>
                   {events.map((ev) => (
@@ -3098,26 +3370,49 @@ export function AdminDashboardClient({
 
               <div className="space-y-3">
                 {filteredRegistrations.length === 0 ? (
-                  <p className="text-sm text-[#1E2421]/75">No matching registrations found.</p>
+                  <p className="text-sm text-[#1A241F]/75">No matching registrations found.</p>
                 ) : (
-                  filteredRegistrations.map((r) => (
+                  filteredRegistrations.map((r) => {
+                    const split = calculateBookingPaymentSplit(
+                      r.event?.price,
+                      r.participants_count
+                    );
+                    const batchSerial = formatBatchSerial(r.batch_serial_number);
+                    return (
                     <div
                       key={r.id}
                       className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-4 flex flex-wrap items-center justify-between gap-4"
                     >
                       <div className="space-y-1">
-                        <p className="text-xs font-mono text-[#52615B]">
-                          {r.reference_code} • {r.event?.title || "Event"}
-                        </p>
-                        <p className="font-semibold text-[#1B2E2B]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {batchSerial && (
+                            <span className="inline-flex items-center rounded-full bg-[#0f291e] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FFFFFF]">
+                              Batch {batchSerial}
+                            </span>
+                          )}
+                          <p className="text-xs font-mono text-[#526058]">
+                            {r.reference_code} • {r.event?.title || "Event"}
+                          </p>
+                        </div>
+                        <p className="font-semibold text-[#0f291e]">
                           {r.full_name} ({r.participants_count} pax)
                         </p>
-                        <p className="text-xs text-[#1E2421]/75">
+                        <p className="text-xs text-[#1A241F]/75">
                           {r.mobile} • {r.email}
                           {r.emergency_contact ? ` • Emergency: ${r.emergency_contact}` : ""}
                         </p>
+                        {split && (
+                          <p className="text-xs text-[#0f291e]">
+                            Total: <strong>{formatINR(split.totalAmount)}</strong> •{" "}
+                            <span className="text-[#b8431d] font-semibold">
+                              {BOOKING_ADVANCE_PERCENT}% Advance: {formatINR(split.advanceAmount)}
+                            </span>{" "}
+                            • {BOOKING_BALANCE_PERCENT}% Pickup:{" "}
+                            <strong>{formatINR(split.balanceAmount)}</strong>
+                          </p>
+                        )}
                         {r.message && (
-                          <p className="text-xs text-[#1E2421]/85">Note: {r.message}</p>
+                          <p className="text-xs text-[#1A241F]/85">Note: {r.message}</p>
                         )}
                       </div>
                       <select
@@ -3138,7 +3433,8 @@ export function AdminDashboardClient({
                         <option value="cancelled">Cancelled</option>
                       </select>
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -3148,7 +3444,7 @@ export function AdminDashboardClient({
           {activeTab === "enquiries" && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+                <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                   General & Collaboration Enquiries
                 </h1>
                 <div className="flex flex-wrap items-center gap-2">
@@ -3156,7 +3452,7 @@ export function AdminDashboardClient({
                     type="button"
                     disabled={submittingAction === "excel-export"}
                     onClick={downloadExcelWorkbook}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#1B2E2B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#3E6B48] disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#0f291e] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#1A241F] disabled:opacity-60 transition-colors"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     {submittingAction === "excel-export"
@@ -3195,7 +3491,7 @@ export function AdminDashboardClient({
                         )
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#0f291e] px-4 py-2 text-xs font-semibold text-[#FFFFFF]"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Export CSV
@@ -3208,7 +3504,7 @@ export function AdminDashboardClient({
                 placeholder="Search enquiries..."
                 value={enqSearch}
                 onChange={(e) => setEnqSearch(e.target.value)}
-                className="rounded-md border border-[#CBD5CE] bg-[#FFFFFF] px-3.5 py-2 text-sm w-full sm:max-w-xs"
+                className="min-h-[44px] rounded-md border border-[#CBD5CE] bg-[#FFFFFF] px-3.5 py-2 text-base sm:text-sm w-full sm:max-w-xs"
               />
 
               <div className="space-y-4">
@@ -3226,13 +3522,13 @@ export function AdminDashboardClient({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="text-[11px] uppercase font-semibold text-[#52615B]">
+                          <span className="text-[11px] uppercase font-semibold text-[#526058]">
                             General Enquiry
                           </span>
-                          <h3 className="font-semibold text-[#1B2E2B]">
+                          <h3 className="font-semibold text-[#0f291e]">
                             {enq.full_name} — {enq.subject}
                           </h3>
-                          <p className="text-xs text-[#1E2421]/75">
+                          <p className="text-xs text-[#1A241F]/75">
                             {enq.mobile} • {enq.email}
                           </p>
                         </div>
@@ -3250,7 +3546,7 @@ export function AdminDashboardClient({
                           <option value="archived">Archived</option>
                         </select>
                       </div>
-                      <p className="text-sm text-[#1E2421]/85">{enq.message}</p>
+                      <p className="text-sm text-[#1A241F]/85">{enq.message}</p>
                     </div>
                   ))}
 
@@ -3268,13 +3564,13 @@ export function AdminDashboardClient({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="text-[11px] uppercase font-semibold text-[#3E6B48]">
+                          <span className="text-[11px] uppercase font-semibold text-[#0f291e]">
                             Collaboration • {col.collaboration_type}
                           </span>
-                          <h3 className="font-semibold text-[#1B2E2B]">
+                          <h3 className="font-semibold text-[#0f291e]">
                             {col.organisation} ({col.name})
                           </h3>
-                          <p className="text-xs text-[#1E2421]/75">
+                          <p className="text-xs text-[#1A241F]/75">
                             {col.mobile} • {col.email}
                           </p>
                         </div>
@@ -3294,7 +3590,7 @@ export function AdminDashboardClient({
                           <option value="archived">Archived</option>
                         </select>
                       </div>
-                      <p className="text-sm text-[#1E2421]/85">{col.message}</p>
+                      <p className="text-sm text-[#1A241F]/85">{col.message}</p>
                     </div>
                   ))}
               </div>
@@ -3304,7 +3600,7 @@ export function AdminDashboardClient({
           {/* MEDIA LIBRARY */}
           {activeTab === "media" && (
             <div className="space-y-6">
-              <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+              <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                 Media Library
               </h1>
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-5">
@@ -3317,8 +3613,8 @@ export function AdminDashboardClient({
                         onClick={() => loadMedia(f)}
                         className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize ${
                           mediaFolder === f
-                            ? "bg-[#3E6B48] text-[#FFFFFF]"
-                            : "border border-[#CBD5CE] text-[#1E2421]"
+                            ? "bg-[#0f291e] text-[#FFFFFF]"
+                            : "border border-[#CBD5CE] text-[#1A241F]"
                         }`}
                       >
                         {f}
@@ -3326,7 +3622,7 @@ export function AdminDashboardClient({
                     )
                   )}
                 </div>
-                <label className="inline-flex items-center gap-2 rounded-md bg-[#3E6B48] px-4 py-2 text-xs font-semibold text-[#FFFFFF] cursor-pointer hover:bg-[#1B2E2B]">
+                <label className="inline-flex items-center gap-2 rounded-md bg-[#0f291e] px-4 py-2 text-xs font-semibold text-[#FFFFFF] cursor-pointer hover:bg-[#1A241F]">
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                   {uploadingField === "media" ? "Uploading..." : "Upload Image"}
                   <input
@@ -3340,7 +3636,7 @@ export function AdminDashboardClient({
               </div>
 
               {mediaLoading ? (
-                <p className="text-sm text-[#1E2421]/75">Loading media...</p>
+                <p className="text-sm text-[#1A241F]/75">Loading media...</p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {mediaItems.map((m) => (
@@ -3367,7 +3663,7 @@ export function AdminDashboardClient({
                                 showToast("err", "Unable to copy URL in this browser.");
                               }
                             }}
-                            className="text-xs font-semibold text-[#3E6B48] hover:underline"
+                            className="text-xs font-semibold text-[#0f291e] hover:underline"
                           >
                             Copy URL
                           </button>
@@ -3394,7 +3690,7 @@ export function AdminDashboardClient({
               onSubmit={saveSettings}
               className="rounded-xl bg-[#FFFFFF] border border-[#CBD5CE] p-6 space-y-5"
             >
-              <h1 className="font-editorial text-3xl font-semibold text-[#1B2E2B]">
+              <h1 className="font-editorial text-3xl font-semibold text-[#0f291e]">
                 Website Settings
               </h1>
               {profile.role !== "admin" && (
@@ -3404,7 +3700,7 @@ export function AdminDashboardClient({
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Site Name
                   </label>
                   <input
@@ -3415,7 +3711,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     WhatsApp Number or URL
                   </label>
                   <input
@@ -3429,7 +3725,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Contact Email / Website
                   </label>
                   <input
@@ -3442,7 +3738,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Primary Contact Phone
                   </label>
                   <input
@@ -3455,7 +3751,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Secondary Contact Phone
                   </label>
                   <input
@@ -3468,7 +3764,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Instagram URL
                   </label>
                   <input
@@ -3481,7 +3777,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Google Review URL
                   </label>
                   <input
@@ -3494,7 +3790,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Logo URL
                   </label>
                   <div className="flex items-center gap-2">
@@ -3504,7 +3800,7 @@ export function AdminDashboardClient({
                       onChange={(e) => setSettings({ ...settings, logo_url: e.target.value })}
                       className="flex-1 rounded-md border border-[#CBD5CE] px-3 py-2 text-sm"
                     />
-                    <label className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-[#3E6B48] px-2.5 py-2 text-xs font-semibold text-[#3E6B48] hover:bg-[#3E6B48] hover:text-[#FFFFFF] shrink-0">
+                    <label className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-[#0f291e] px-2.5 py-2 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] shrink-0">
                       <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                       {uploadingField === "logo" ? "Uploading..." : "Upload Logo"}
                       <input
@@ -3526,7 +3822,7 @@ export function AdminDashboardClient({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Tagline
                   </label>
                   <input
@@ -3537,7 +3833,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Office Location
                   </label>
                   <input
@@ -3550,7 +3846,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Hero Title
                   </label>
                   <input
@@ -3561,7 +3857,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Hero Subtitle
                   </label>
                   <textarea
@@ -3574,7 +3870,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Footer Note
                   </label>
                   <input
@@ -3587,7 +3883,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     Google Analytics ID (e.g., G-XXXXXXXXXX)
                   </label>
                   <input
@@ -3603,7 +3899,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     SEO Default Title
                   </label>
                   <input
@@ -3616,7 +3912,7 @@ export function AdminDashboardClient({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-[#52615B] mb-1">
+                  <label className="block text-xs font-semibold text-[#526058] mb-1">
                     SEO Default Description
                   </label>
                   <textarea
@@ -3635,10 +3931,44 @@ export function AdminDashboardClient({
               <button
                 type="submit"
                 disabled={profile.role !== "admin" || submittingAction === "settings"}
-                className="rounded-md bg-[#D96B27] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#BF591B] disabled:opacity-50 transition-colors"
+                className="rounded-md bg-[#b8431d] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] disabled:opacity-50 transition-colors"
               >
                 {submittingAction === "settings" ? "Saving..." : "Save Website Settings"}
               </button>
+
+              <div className="pt-5 border-t border-[#CBD5CE] space-y-2.5">
+                <h2 className="font-editorial text-lg font-semibold text-[#0f291e]">
+                  Google Search &amp; Indexing Status
+                </h2>
+                <p className="text-xs text-[#526058] leading-relaxed">
+                  Canonical domain is locked to{" "}
+                  <strong className="text-[#0f291e]">https://www.kaggadu.com</strong>{" "}
+                  (older <code className="font-mono">.vercel.app</code> production aliases
+                  permanently redirect here without <code className="font-mono">noindex</code>{" "}
+                  so Google transfers indexing cleanly, while preview URLs carry{" "}
+                  <code className="font-mono">X-Robots-Tag: noindex</code>).
+                </p>
+                <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+                  <a
+                    href="https://www.kaggadu.com/sitemap.xml"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#0f291e] hover:underline"
+                  >
+                    View Sitemap.xml
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                  <a
+                    href="https://search.google.com/search-console"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#b8431d] hover:underline"
+                  >
+                    Open Google Search Console
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
             </form>
           )}
         </section>

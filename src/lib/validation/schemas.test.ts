@@ -10,8 +10,14 @@ import {
   sanitizeWhatsAppNumber,
 } from "../whatsapp/links.ts";
 import {
+  attachBatchSerialNumbers,
+  calculateBookingPaymentSplit,
   escapeHtml,
+  extractItineraryFromDescription,
+  formatBatchSerial,
   formatTimeInputValue,
+  parseItineraryPoints,
+  splitItineraryPointClarity,
   generateReferenceCode,
   isDeadlinePassed,
   normalizeOptionalDeadline,
@@ -38,11 +44,39 @@ import {
   pickUpcomingWeekendEvents,
   resolveEventBookingDetails,
 } from "../events/weekend.ts";
-import { extractMissingOptionalColumn } from "../supabase/schema-fallback.ts";
+import {
+  extractMissingOptionalColumn,
+} from "../supabase/schema-fallback.ts";
+import {
+  encodeHighlightsWithInstagramFallback,
+  normalizeInstagramHighlightsUrl,
+  splitHighlightsAndInstagramUrl,
+} from "../events/instagram-highlights.ts";
+import {
+  DEFAULT_ADMIN_SMS_NUMBERS,
+  formatBookingSmsText,
+  formatEnquirySmsText,
+  getSmsNotificationStatus,
+  resolveAdminSmsRecipients,
+  resolveBookingSmsRecipients,
+  sendAdminSmsAlert,
+} from "../notifications/sms.ts";
+import {
+  getNtfyNotificationStatus,
+  resolveNtfyTopics,
+  sendAdminNtfyAlert,
+} from "../notifications/ntfy.ts";
+import {
+  damerauLevenshtein,
+  matchesFuzzyQuery,
+  rankBestMatches,
+} from "../utils/fuzzy.ts";
 import {
   buildAdventureJsonLd,
   buildEventJsonLd,
+  buildOrganizationJsonLd,
   buildPageMetadata,
+  getSiteBaseUrl,
 } from "../seo/metadata.ts";
 import type { Adventure, EventRecord, WebsiteSettings } from "../../types/database.ts";
 import { hasSupabaseAdminKey } from "../supabase/admin.ts";
@@ -501,6 +535,13 @@ test("getEventSeatAvailability and resolveEventBookingDetails avoid fabricated d
   const tripLd = buildAdventureJsonLd(linkedAdventure, [], settings, "https://www.kaggadu.com");
   assert.ok(Array.isArray(tripLd["@graph"]));
 
+  const orgLd = buildOrganizationJsonLd(settings, "https://www.kaggadu.com");
+  const orgGraph = orgLd["@graph"] as Array<Record<string, unknown>>;
+  assert.ok(Array.isArray(orgGraph) && orgGraph.length === 2);
+  assert.equal(orgGraph[1]["@type"], "WebSite");
+  assert.equal(orgGraph[1].url, "https://www.kaggadu.com");
+  assert.ok(getSiteBaseUrl().length > 0);
+
   const eventLd = buildEventJsonLd(
     {
       ...linkedAdventure,
@@ -529,4 +570,361 @@ test("getEventSeatAvailability and resolveEventBookingDetails avoid fabricated d
     }
   );
   assert.ok(Array.isArray(eventLd["@graph"]));
+});
+
+test("Instagram Highlights URL normalizer and fallback marker stay clean", () => {
+  assert.deepEqual(normalizeInstagramHighlightsUrl(""), { ok: true, value: null });
+  assert.deepEqual(normalizeInstagramHighlightsUrl("  "), { ok: true, value: null });
+  assert.deepEqual(
+    normalizeInstagramHighlightsUrl("www.instagram.com/s/aGlnaGxpZ2h0OjE3ODk="),
+    { ok: true, value: "https://www.instagram.com/s/aGlnaGxpZ2h0OjE3ODk=" }
+  );
+  assert.deepEqual(
+    normalizeInstagramHighlightsUrl("https://instagram.com/stories/highlights/17912345/"),
+    { ok: true, value: "https://instagram.com/stories/highlights/17912345/" }
+  );
+  assert.equal(normalizeInstagramHighlightsUrl("javascript:alert(1)").ok, false);
+  assert.equal(normalizeInstagramHighlightsUrl("https://example.com/trek").ok, false);
+
+  const encoded = encodeHighlightsWithInstagramFallback(
+    ["Shola forest trail", "Sunrise viewpoint", "__ig_highlights_url__:https://instagram.com/old"],
+    "https://www.instagram.com/s/new123"
+  );
+  assert.deepEqual(encoded, [
+    "Shola forest trail",
+    "Sunrise viewpoint",
+    "__ig_highlights_url__:https://www.instagram.com/s/new123",
+  ]);
+
+  const splitFallback = splitHighlightsAndInstagramUrl(encoded);
+  assert.deepEqual(splitFallback.highlights, ["Shola forest trail", "Sunrise viewpoint"]);
+  assert.equal(splitFallback.instagramHighlightsUrl, "https://www.instagram.com/s/new123");
+
+  const splitExplicitPriority = splitHighlightsAndInstagramUrl(
+    encoded,
+    "https://www.instagram.com/reel/override/"
+  );
+  assert.deepEqual(splitExplicitPriority.highlights, ["Shola forest trail", "Sunrise viewpoint"]);
+  assert.equal(
+    splitExplicitPriority.instagramHighlightsUrl,
+    "https://www.instagram.com/reel/override/"
+  );
+
+  const mockAdventure = {
+    id: "adv-ig-1",
+    highlights: ["Sunrise peak"],
+    instagram_highlights_url: "https://www.instagram.com/s/adventure-highlight",
+    itinerary: [],
+    inclusions: [],
+    exclusions: [],
+  } as unknown as Adventure;
+
+  const mockEvent = {
+    id: "ev-ig-1",
+    highlights: [],
+    instagram_highlights_url: null,
+    itinerary: [],
+    inclusions: [],
+    exclusions: [],
+  } as unknown as EventRecord;
+
+  assert.equal(
+    resolveEventBookingDetails(mockEvent, mockAdventure).instagramHighlightsUrl,
+    "https://www.instagram.com/s/adventure-highlight"
+  );
+  assert.equal(
+    resolveEventBookingDetails(
+      { ...mockEvent, instagram_highlights_url: "https://www.instagram.com/s/event-highlight" },
+      mockAdventure
+    ).instagramHighlightsUrl,
+    "https://www.instagram.com/s/event-highlight"
+  );
+});
+
+test("SMS notifications target 7760013106 and 9353772729 and dispatch cleanly", async () => {
+  assert.deepEqual(DEFAULT_ADMIN_SMS_NUMBERS, ["7760013106", "9353772729"]);
+  assert.deepEqual(resolveAdminSmsRecipients(undefined), ["7760013106", "9353772729"]);
+  assert.deepEqual(
+    resolveAdminSmsRecipients("+91 77600 13106, 09353772729, 7760013106, invalid"),
+    ["7760013106", "9353772729"]
+  );
+  assert.deepEqual(resolveAdminSmsRecipients("invalid-only"), ["7760013106", "9353772729"]);
+
+  const bookingText = formatBookingSmsText({
+    referenceCode: "KGD-20261218-AB12",
+    eventTitle: "Kudremukh Peak Trek",
+    eventDate: "2026-12-20",
+    fullName: "Arjun Rao",
+    mobile: "9876543210",
+    participantsCount: 2,
+  });
+  assert.ok(bookingText.includes("Kaggadu Booking [KGD-20261218-AB12]"));
+  assert.ok(bookingText.includes("2 pax"));
+  assert.ok(bookingText.length <= 300);
+
+  const enquiryText = formatEnquirySmsText({
+    kind: "enquiry",
+    fullName: "Meera Nair",
+    mobile: "9876543210",
+    subjectOrType: "Private Trek Batch",
+    message: "Looking to book a batch for 8 people\nnext weekend.",
+  });
+  assert.ok(enquiryText.includes("Kaggadu Enquiry: Meera Nair (9876543210)"));
+  assert.equal(enquiryText.includes("\n"), false);
+
+  const envKeys = [
+    "ADMIN_SMS_NUMBERS",
+    "FAST2SMS_API_KEY",
+    "MSG91_AUTH_KEY",
+    "MSG91_TEMPLATE_ID",
+    "TWILIO_ACCOUNT_SID",
+    "TWILIO_AUTH_TOKEN",
+    "TWILIO_FROM_NUMBER",
+    "SMS_WEBHOOK_URL",
+    "SMS_WEBHOOK_SECRET",
+  ] as const;
+  const savedEnv = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]));
+  const originalFetch = globalThis.fetch;
+
+  try {
+    for (const k of envKeys) delete process.env[k];
+    assert.deepEqual(getSmsNotificationStatus(), {
+      configured: false,
+      provider: null,
+      recipients: ["7760013106", "9353772729"],
+    });
+
+    const unconfiguredResult = await sendAdminSmsAlert({
+      category: "enquiry",
+      message: enquiryText,
+    });
+    assert.equal(unconfiguredResult.sent, false);
+    assert.equal(unconfiguredResult.provider, null);
+    assert.deepEqual(unconfiguredResult.recipients, ["7760013106", "9353772729"]);
+
+    const capturedCalls: Array<{ url: string; body: string; headers: Record<string, string> }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      capturedCalls.push({
+        url: String(input),
+        body: String(init?.body || ""),
+        headers: (init?.headers as Record<string, string>) || {},
+      });
+      return new Response(JSON.stringify({ return: true }), { status: 200 });
+    }) as typeof fetch;
+
+    process.env.FAST2SMS_API_KEY = "fast2sms-test-key";
+    assert.equal(getSmsNotificationStatus().provider, "fast2sms");
+
+    const fastResult = await sendAdminSmsAlert({
+      category: "booking",
+      message: bookingText,
+    });
+    assert.equal(fastResult.sent, true);
+    assert.equal(fastResult.provider, "fast2sms");
+    assert.equal(capturedCalls.length, 1);
+    assert.equal(capturedCalls[0].url, "https://www.fast2sms.com/dev/bulkV2");
+    const parsedFastBody = JSON.parse(capturedCalls[0].body) as Record<string, unknown>;
+    assert.equal(parsedFastBody.numbers, "7760013106,9353772729");
+    assert.equal(parsedFastBody.message, bookingText);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const k of envKeys) {
+      if (savedEnv[k] === undefined) delete process.env[k];
+      else process.env[k] = savedEnv[k];
+    }
+  }
+});
+
+test("fuzzy matching handles brand, trek, and trail spelling mistakes", () => {
+  assert.equal(damerauLevenshtein("kagadu", "kaggadu"), 1);
+  assert.equal(damerauLevenshtein("gokrna", "gokarna"), 1);
+
+  assert.equal(
+    matchesFuzzyQuery("kudremukh", ["Kudremukha Peak Trek", "Chikkamagaluru"]),
+    true
+  );
+  assert.equal(
+    matchesFuzzyQuery("kudremukh treek", ["Kudremukha Peak Trek", "Chikkamagaluru"]),
+    true
+  );
+  assert.equal(
+    matchesFuzzyQuery("kuringal", ["Kurinjal Trek", "Kudremukha"]),
+    true
+  );
+  assert.equal(
+    matchesFuzzyQuery("gokrna beach", ["Gokarna Beach Trek", "Kumta"]),
+    true
+  );
+  assert.equal(
+    matchesFuzzyQuery("kagadu", ["Kaggadu Adventures"]),
+    true
+  );
+  assert.equal(
+    matchesFuzzyQuery("everest summit", ["Kurinjal Trek", "Kudremukha"]),
+    false
+  );
+
+  const ranked = rankBestMatches(
+    "kudremkh",
+    [
+      { title: "Kurinjal Trek" },
+      { title: "Kudremukha Peak Trek" },
+      { title: "Gokarna Beach Trek" },
+    ],
+    (x) => x.title
+  );
+  assert.equal(ranked[0]?.title, "Kudremukha Peak Trek");
+});
+
+test("calculateBookingPaymentSplit computes 40% advance and 60% pickup balance", () => {
+  assert.equal(calculateBookingPaymentSplit(null, 2), null);
+  assert.equal(calculateBookingPaymentSplit(0, 2), null);
+  assert.equal(calculateBookingPaymentSplit(-100, 1), null);
+
+  const exact = calculateBookingPaymentSplit(2500, 2);
+  assert.deepEqual(exact, {
+    unitPrice: 2500,
+    participantsCount: 2,
+    totalAmount: 5000,
+    advancePercent: 40,
+    balancePercent: 60,
+    advanceAmount: 2000,
+    balanceAmount: 3000,
+  });
+
+  const odd = calculateBookingPaymentSplit(1499, 1);
+  assert.ok(odd);
+  assert.equal(odd.totalAmount, 1499);
+  assert.equal(odd.advanceAmount, 600);
+  assert.equal(odd.balanceAmount, 899);
+  assert.equal(odd.advanceAmount + odd.balanceAmount, odd.totalAmount);
+
+  const sms = formatBookingSmsText({
+    referenceCode: "KGD-20261223-AB12",
+    eventTitle: "Kudremukha Trek",
+    eventDate: "2026-12-27",
+    fullName: "Aarav",
+    mobile: "9876543210",
+    participantsCount: 2,
+    totalAmount: 5000,
+    advanceAmount: 2000,
+    balanceAmount: 3000,
+  });
+  assert.match(sms, /40% Adv Rs\.2000, Pickup Rs\.3000/);
+});
+
+test("parseItineraryPoints converts summary and multiline text into bullet points", () => {
+  assert.deepEqual(parseItineraryPoints(""), []);
+  assert.deepEqual(
+    parseItineraryPoints("- Reach base camp\n• Fresh breakfast\n1. Summit trek"),
+    ["Reach base camp", "Fresh breakfast", "Summit trek"]
+  );
+  assert.deepEqual(
+    parseItineraryPoints(
+      "Reach Mullodi base, breakfast, ascend shola ridges to Kudremukh Peak."
+    ),
+    [
+      "Reach Mullodi base",
+      "Breakfast",
+      "Ascend shola ridges to Kudremukh Peak",
+    ]
+  );
+});
+
+test("attachBatchSerialNumbers assigns sequential batch-wise serials per event", () => {
+  const rows = [
+    { id: "r3", event_id: "ev-a", created_at: "2026-12-23T10:00:00Z" },
+    { id: "r1", event_id: "ev-a", created_at: "2026-12-21T10:00:00Z" },
+    { id: "r2", event_id: "ev-b", created_at: "2026-12-22T10:00:00Z" },
+  ];
+  const withSerial = attachBatchSerialNumbers(rows);
+  const byId = Object.fromEntries(withSerial.map((r) => [r.id, r.batch_serial_number]));
+  assert.equal(byId.r1, 1);
+  assert.equal(byId.r3, 2);
+  assert.equal(byId.r2, 1);
+  assert.equal(formatBatchSerial(byId.r1), "#01");
+  assert.equal(formatBatchSerial(byId.r3), "#02");
+});
+
+test("resolveBookingSmsRecipients always includes 7760013106 and 9353772729", () => {
+  assert.deepEqual(resolveBookingSmsRecipients("9876543210"), [
+    "7760013106",
+    "9353772729",
+    "9876543210",
+  ]);
+  assert.deepEqual(resolveBookingSmsRecipients("9353772729, 7760013106"), [
+    "9353772729",
+    "7760013106",
+  ]);
+});
+
+test("ntfy notifications resolve topics and dispatch HTTP push alerts", async () => {
+  const ntfyKeys = [
+    "NTFY_SERVER_URL",
+    "NTFY_TOPIC",
+    "NTFY_TOPICS",
+    "NTFY_TOPIC_7760013106",
+    "NTFY_TOPIC_9353772729",
+    "NTFY_TOKEN",
+  ] as const;
+  const saved = Object.fromEntries(ntfyKeys.map((k) => [k, process.env[k]]));
+  const originalFetch = globalThis.fetch;
+
+  try {
+    for (const k of ntfyKeys) delete process.env[k];
+    assert.equal(getNtfyNotificationStatus().configured, false);
+
+    process.env.NTFY_TOPIC_7760013106 = "kaggadu-alert-1";
+    process.env.NTFY_TOPIC_9353772729 = "kaggadu-alert-2";
+    assert.deepEqual(resolveNtfyTopics(), ["kaggadu-alert-1", "kaggadu-alert-2"]);
+
+    const calls: Array<{ url: string; body: string; title: string }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      calls.push({
+        url: String(input),
+        body: String(init?.body || ""),
+        title: headers.get("Title") || "",
+      });
+      return new Response("ok", { status: 200 });
+    }) as typeof fetch;
+
+    const res = await sendAdminNtfyAlert({
+      title: "New Booking • Trek — ₹1,500 🏔️",
+      message: "Test booking body",
+    });
+    assert.equal(res.sent, true);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].url, "https://ntfy.sh/kaggadu-alert-1");
+    assert.equal(calls[1].url, "https://ntfy.sh/kaggadu-alert-2");
+    assert.equal(calls[0].title, "New Booking - Trek - Rs.1,500");
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const k of ntfyKeys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  }
+});
+
+test("extractItineraryFromDescription parses day-by-day description blocks and clarity parts", () => {
+  const extracted = extractItineraryFromDescription(
+    "day 0:\nNight departure Bangalore .\nday 1:\nVisit Mirjan Fort.( if time permits).\nHave lunch (self sponsored).\nday 2:\nWake up early morning, Freshen up and breakfast.\n& checkout from the campsite."
+  );
+  assert.equal(extracted.introDescription, "");
+  assert.equal(extracted.itinerary.length, 3);
+  assert.equal(extracted.itinerary[0].day, "Day 0");
+  assert.deepEqual(parseItineraryPoints(extracted.itinerary[1].description), [
+    "Visit Mirjan Fort (if time permits)",
+    "Have lunch (self sponsored)",
+  ]);
+  assert.deepEqual(parseItineraryPoints(extracted.itinerary[2].description), [
+    "Wake up early morning, Freshen up and breakfast",
+    "Checkout from the campsite",
+  ]);
+
+  assert.deepEqual(splitItineraryPointClarity("Have lunch (self sponsored)"), {
+    primary: "Have lunch",
+    note: "(self sponsored)",
+  });
 });

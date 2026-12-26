@@ -3,9 +3,11 @@ const OPTIONAL_BOOKING_COLUMNS = new Set([
   "difficulty",
   "duration",
   "highlights",
+  "instagram_highlights_url",
   "itinerary",
   "inclusions",
   "exclusions",
+  "batch_serial_number",
 ]);
 
 /**

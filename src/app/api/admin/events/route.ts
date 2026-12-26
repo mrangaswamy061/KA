@@ -8,6 +8,12 @@ import { attachEventBookingCounts } from "@/lib/services/event-enrichment";
 import { syncConductedEventsToDraft } from "@/lib/events/auto-archive";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { executeWithOptionalColumnFallback } from "@/lib/supabase/schema-fallback";
+import {
+  encodeHighlightsWithInstagramFallback,
+  normalizeEventRecord,
+  normalizeInstagramHighlightsUrl,
+  splitHighlightsAndInstagramUrl,
+} from "@/lib/events/instagram-highlights";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import {
   normalizeOptionalDeadline,
@@ -43,12 +49,7 @@ const NULLABLE_FIELDS = [
   "fitness_requirements",
 ] as const;
 
-const ARRAY_FIELDS = [
-  "highlights",
-  "itinerary",
-  "inclusions",
-  "exclusions",
-] as const;
+const ARRAY_FIELDS = ["itinerary", "inclusions", "exclusions"] as const;
 
 export async function GET() {
   const staff = await getAuthenticatedStaffProfile();
@@ -65,7 +66,9 @@ export async function GET() {
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
     const items = await attachEventBookingCounts(
-      readLocalDb().events.sort((a, b) => a.start_date.localeCompare(b.start_date))
+      readLocalDb()
+        .events.map(normalizeEventRecord)
+        .sort((a, b) => a.start_date.localeCompare(b.start_date))
     );
     return NextResponse.json({ items });
   }
@@ -76,7 +79,9 @@ export async function GET() {
     .order("start_date", { ascending: true });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  const items = await attachEventBookingCounts((data as EventRecord[]) || []);
+  const items = await attachEventBookingCounts(
+    ((data as EventRecord[]) || []).map(normalizeEventRecord)
+  );
   return NextResponse.json({ items });
 }
 
@@ -122,11 +127,23 @@ export async function POST(request: Request) {
   }
   const normalizedDeadline = normalizeOptionalDeadline(body.registration_deadline);
 
+  const parsedIg = normalizeInstagramHighlightsUrl(body.instagram_highlights_url);
+  if (!parsedIg.ok) {
+    return NextResponse.json({ error: parsedIg.error }, { status: 400 });
+  }
+  if (parsedIg.value && staff.role !== "admin") {
+    return NextResponse.json(
+      { error: "Forbidden: Only administrators can add Instagram Highlights links." },
+      { status: 403 }
+    );
+  }
+  const { highlights: cleanHighlights } = splitHighlightsAndInstagramUrl(body.highlights);
+
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
     const db = readLocalDb();
     const now = new Date().toISOString();
-    const item = {
+    const item: EventRecord = {
       id: newUuid(),
       adventure_id: (body.adventure_id as string) || null,
       category: (body.category as EventCategory) || "trek",
@@ -154,7 +171,8 @@ export async function POST(request: Request) {
       difficulty: (body.difficulty as string) || null,
       duration: (body.duration as string) || null,
       fitness_requirements: (body.fitness_requirements as string) || null,
-      highlights: Array.isArray(body.highlights) ? body.highlights : [],
+      highlights: cleanHighlights,
+      instagram_highlights_url: parsedIg.value,
       itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
       inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
       exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
@@ -164,7 +182,7 @@ export async function POST(request: Request) {
     db.events.push(item);
     writeLocalDb(db);
     revalidatePublicContent();
-    return NextResponse.json({ item }, { status: 201 });
+    return NextResponse.json({ item: normalizeEventRecord(item) }, { status: 201 });
   }
 
   const { data: existingSlug } = await supabase
@@ -202,7 +220,8 @@ export async function POST(request: Request) {
     difficulty: body.difficulty || null,
     duration: body.duration || null,
     fitness_requirements: body.fitness_requirements || null,
-    highlights: Array.isArray(body.highlights) ? body.highlights : [],
+    highlights: cleanHighlights,
+    instagram_highlights_url: parsedIg.value,
     itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
     inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
     exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
@@ -214,9 +233,34 @@ export async function POST(request: Request) {
       supabase.from("events").insert(safePayload).select("*").single()
   );
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error || !data) {
+    return NextResponse.json({ error: error?.message || "Insert failed." }, { status: 400 });
+  }
+
+  let finalRow = data as EventRecord;
+  let warning: string | undefined;
+  if (omittedColumns.includes("instagram_highlights_url") && parsedIg.value) {
+    if (!omittedColumns.includes("highlights")) {
+      const { data: fallbackRow } = await supabase
+        .from("events")
+        .update({
+          highlights: encodeHighlightsWithInstagramFallback(cleanHighlights, parsedIg.value),
+        })
+        .eq("id", finalRow.id)
+        .select("*")
+        .single();
+      if (fallbackRow) finalRow = fallbackRow as EventRecord;
+    } else {
+      warning =
+        "Event saved, but standalone event Instagram Highlights links require Supabase migration 005 (or link the event to an Adventure under Treks, Trips & Kids).";
+    }
+  }
+
   revalidatePublicContent();
-  return NextResponse.json({ item: data, omittedColumns }, { status: 201 });
+  return NextResponse.json(
+    { item: normalizeEventRecord(finalRow), omittedColumns, warning },
+    { status: 201 }
+  );
 }
 
 export async function PATCH(request: Request) {
@@ -290,11 +334,31 @@ export async function PATCH(request: Request) {
     updates.slug = safeSlug(updates.slug, String(updates.title || "event"));
   }
 
+  const hasIgField = "instagram_highlights_url" in body;
+  const parsedIg = hasIgField
+    ? normalizeInstagramHighlightsUrl(body.instagram_highlights_url)
+    : ({ ok: true, value: null } as const);
+  if (!parsedIg.ok) {
+    return NextResponse.json({ error: parsedIg.error }, { status: 400 });
+  }
+  const needsHighlightMerge = hasIgField || ("highlights" in body && Array.isArray(body.highlights));
+
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
     const db = readLocalDb();
     const idx = db.events.findIndex((e) => e.id === body.id);
     if (idx === -1) return NextResponse.json({ error: "Not found." }, { status: 404 });
+    const existingNormalized = normalizeEventRecord(db.events[idx]);
+    if (
+      hasIgField &&
+      staff.role !== "admin" &&
+      parsedIg.value !== (existingNormalized.instagram_highlights_url ?? null)
+    ) {
+      return NextResponse.json(
+        { error: "Forbidden: Only administrators can update Instagram Highlights links." },
+        { status: 403 }
+      );
+    }
     if (
       typeof updates.slug === "string" &&
       db.events.some((e) => e.id !== body.id && e.slug === updates.slug)
@@ -304,14 +368,24 @@ export async function PATCH(request: Request) {
         { status: 409 }
       );
     }
+    const nextHighlights =
+      "highlights" in body && Array.isArray(body.highlights)
+        ? splitHighlightsAndInstagramUrl(body.highlights).highlights
+        : (existingNormalized.highlights || []);
+    const nextIgUrl = hasIgField
+      ? parsedIg.value
+      : (existingNormalized.instagram_highlights_url ?? null);
+
     db.events[idx] = {
       ...db.events[idx],
       ...updates,
+      highlights: nextHighlights,
+      instagram_highlights_url: nextIgUrl,
       updated_at: new Date().toISOString(),
     };
     writeLocalDb(db);
     revalidatePublicContent();
-    return NextResponse.json({ item: db.events[idx] });
+    return NextResponse.json({ item: normalizeEventRecord(db.events[idx]) });
   }
 
   if (typeof updates.slug === "string") {
@@ -329,6 +403,41 @@ export async function PATCH(request: Request) {
     }
   }
 
+  let targetCleanHighlights: string[] | null = null;
+  let targetIgUrl: string | null = null;
+  if (needsHighlightMerge) {
+    const { data: existingRow, error: existingErr } = await supabase
+      .from("events")
+      .select("*")
+      .eq("id", body.id)
+      .maybeSingle();
+    if (existingErr || !existingRow) {
+      return NextResponse.json({ error: "Not found." }, { status: 404 });
+    }
+    const existingNormalized = normalizeEventRecord(existingRow as EventRecord);
+    if (
+      hasIgField &&
+      staff.role !== "admin" &&
+      parsedIg.value !== (existingNormalized.instagram_highlights_url ?? null)
+    ) {
+      return NextResponse.json(
+        { error: "Forbidden: Only administrators can update Instagram Highlights links." },
+        { status: 403 }
+      );
+    }
+    targetCleanHighlights =
+      "highlights" in body && Array.isArray(body.highlights)
+        ? splitHighlightsAndInstagramUrl(body.highlights).highlights
+        : (existingNormalized.highlights || []);
+    targetIgUrl = hasIgField
+      ? parsedIg.value
+      : (existingNormalized.instagram_highlights_url ?? null);
+    updates.highlights = targetCleanHighlights;
+    if (hasIgField) {
+      updates.instagram_highlights_url = targetIgUrl;
+    }
+  }
+
   const { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
     updates,
     async (safeUpdates) =>
@@ -340,9 +449,40 @@ export async function PATCH(request: Request) {
         .single()
   );
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error || !data) {
+    return NextResponse.json({ error: error?.message || "Update failed." }, { status: 400 });
+  }
+
+  let finalRow = data as EventRecord;
+  let warning: string | undefined;
+  if (
+    needsHighlightMerge &&
+    targetCleanHighlights !== null &&
+    (omittedColumns.includes("instagram_highlights_url") ||
+      !("instagram_highlights_url" in finalRow))
+  ) {
+    if (!omittedColumns.includes("highlights") && "highlights" in finalRow) {
+      const { data: fallbackRow } = await supabase
+        .from("events")
+        .update({
+          highlights: encodeHighlightsWithInstagramFallback(targetCleanHighlights, targetIgUrl),
+        })
+        .eq("id", finalRow.id)
+        .select("*")
+        .single();
+      if (fallbackRow) finalRow = fallbackRow as EventRecord;
+    } else if (targetIgUrl) {
+      warning =
+        "Event saved, but standalone event Instagram Highlights links require Supabase migration 005 (or link this event to an Adventure under Treks, Trips & Kids).";
+    }
+  }
+
   revalidatePublicContent();
-  return NextResponse.json({ item: data, omittedColumns });
+  return NextResponse.json({
+    item: normalizeEventRecord(finalRow),
+    omittedColumns,
+    warning,
+  });
 }
 
 export async function DELETE(request: Request) {

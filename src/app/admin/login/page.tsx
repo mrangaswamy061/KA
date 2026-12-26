@@ -12,7 +12,7 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F4F5F2]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#FAF9F6]" />}>
       <AdminLoginForm />
     </Suspense>
   );

@@ -1,4 +1,8 @@
 import { readLocalDb } from "@/lib/db/local-store";
+import {
+  normalizeAdventureRecord,
+  normalizeEventRecord,
+} from "@/lib/events/instagram-highlights";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/server";
 import type { Adventure, EventRecord } from "@/types/database";
@@ -97,7 +101,12 @@ export async function hydrateEventsWithBookingDetails(
         .in("id", adventureIds)
         .eq("is_published", true);
       if (advs) {
-        return new Map((advs as Adventure[]).map((a) => [a.id, a]));
+        return new Map(
+          (advs as Adventure[]).map((a) => {
+            const norm = normalizeAdventureRecord(a);
+            return [norm.id, norm];
+          })
+        );
       }
       return map;
     }
@@ -105,7 +114,10 @@ export async function hydrateEventsWithBookingDetails(
     return new Map(
       db.adventures
         .filter((a) => a.is_published && adventureIds.includes(a.id))
-        .map((a) => [a.id, a])
+        .map((a) => {
+          const norm = normalizeAdventureRecord(a);
+          return [norm.id, norm];
+        })
     );
   })();
 
@@ -113,8 +125,10 @@ export async function hydrateEventsWithBookingDetails(
     adventurePromise,
     attachEventBookingCounts(events),
   ]);
-  return counted.map((ev) => ({
-    ...ev,
-    adventure: ev.adventure_id ? adventureById.get(ev.adventure_id) ?? null : null,
-  }));
+  return counted.map((ev) =>
+    normalizeEventRecord({
+      ...ev,
+      adventure: ev.adventure_id ? adventureById.get(ev.adventure_id) ?? null : null,
+    })
+  );
 }

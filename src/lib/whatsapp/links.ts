@@ -130,3 +130,92 @@ export async function sendWhatsAppCloudNotification(payload: {
     };
   }
 }
+
+/**
+ * Sends a booking alert via WhatsApp Business Cloud API to the primary booking alert
+ * number (defaults to 917760013106) when WhatsApp Cloud API credentials are configured.
+ */
+export async function sendWhatsAppAdminBookingAlert(params: {
+  toPhone?: string | null;
+  message: string;
+  templateParams?: string[];
+}): Promise<{ sent: boolean; recipient: string; reason?: string }> {
+  const recipient =
+    normalizeWhatsAppDigits(
+      params.toPhone?.trim() ||
+        process.env.ADMIN_WHATSAPP_NUMBER?.trim() ||
+        DEFAULT_WHATSAPP_NUMBER
+    ) || DEFAULT_WHATSAPP_NUMBER;
+
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  if (!phoneNumberId || !accessToken) {
+    return {
+      sent: false,
+      recipient,
+      reason: "WhatsApp Business Cloud API credentials are not configured.",
+    };
+  }
+
+  const templateName = process.env.WHATSAPP_BOOKING_TEMPLATE_NAME?.trim();
+  const payload =
+    templateName && params.templateParams && params.templateParams.length > 0
+      ? {
+          messaging_product: "whatsapp",
+          to: recipient,
+          type: "template",
+          template: {
+            name: templateName,
+            language: { code: "en" },
+            components: [
+              {
+                type: "body",
+                parameters: params.templateParams.map((text) => ({
+                  type: "text",
+                  text,
+                })),
+              },
+            ],
+          },
+        }
+      : {
+          messaging_product: "whatsapp",
+          to: recipient,
+          type: "text",
+          text: {
+            preview_url: false,
+            body: params.message,
+          },
+        };
+
+  try {
+    const res = await fetch(
+      `https://graph.facebook.com/v20.0/${phoneNumberId}/messages`,
+      {
+        method: "POST",
+        signal: AbortSignal.timeout(4000),
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    if (!res.ok) {
+      return {
+        sent: false,
+        recipient,
+        reason: `WhatsApp API error: ${await res.text()}`,
+      };
+    }
+
+    return { sent: true, recipient };
+  } catch (err) {
+    return {
+      sent: false,
+      recipient,
+      reason: err instanceof Error ? err.message : "Unknown WhatsApp API error",
+    };
+  }
+}

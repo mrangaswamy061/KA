@@ -6,8 +6,15 @@ import {
 } from "@/lib/services/admin-auth";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { executeWithOptionalColumnFallback } from "@/lib/supabase/schema-fallback";
+import {
+  encodeHighlightsWithInstagramFallback,
+  normalizeAdventureRecord,
+  normalizeInstagramHighlightsUrl,
+  splitHighlightsAndInstagramUrl,
+} from "@/lib/events/instagram-highlights";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import { parseOptionalNumber, safeSlug } from "@/lib/utils/format";
+import type { Adventure } from "@/types/database";
 
 const PATCH_STRING_FIELDS = [
   "category",
@@ -34,12 +41,7 @@ const PATCH_NULLABLE_STRING_FIELDS = [
   "cover_image_alt",
 ] as const;
 
-const PATCH_ARRAY_FIELDS = [
-  "highlights",
-  "itinerary",
-  "inclusions",
-  "exclusions",
-] as const;
+const PATCH_ARRAY_FIELDS = ["itinerary", "inclusions", "exclusions"] as const;
 
 export async function GET() {
   const staff = await getAuthenticatedStaffProfile();
@@ -53,7 +55,9 @@ export async function GET() {
 
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
-    return NextResponse.json({ items: readLocalDb().adventures });
+    return NextResponse.json({
+      items: readLocalDb().adventures.map(normalizeAdventureRecord),
+    });
   }
 
   const { data, error } = await supabase
@@ -62,7 +66,9 @@ export async function GET() {
     .order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ items: data || [] });
+  return NextResponse.json({
+    items: ((data as Adventure[]) || []).map(normalizeAdventureRecord),
+  });
 }
 
 export async function POST(request: Request) {
@@ -88,11 +94,23 @@ export async function POST(request: Request) {
   const baseSlug = safeSlug(body.slug, title);
   const price = parseOptionalNumber(body.price);
 
+  const parsedIg = normalizeInstagramHighlightsUrl(body.instagram_highlights_url);
+  if (!parsedIg.ok) {
+    return NextResponse.json({ error: parsedIg.error }, { status: 400 });
+  }
+  if (parsedIg.value && staff.role !== "admin") {
+    return NextResponse.json(
+      { error: "Forbidden: Only administrators can add Instagram Highlights links." },
+      { status: 403 }
+    );
+  }
+  const { highlights: cleanHighlights } = splitHighlightsAndInstagramUrl(body.highlights);
+
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
     const db = readLocalDb();
     const now = new Date().toISOString();
-    const item = {
+    const item: Adventure = {
       id: newUuid(),
       category: (body.category as "trek" | "trip" | "camping" | "kids") || "trek",
       title,
@@ -109,7 +127,8 @@ export async function POST(request: Request) {
       price,
       age_requirement: (body.age_requirement as string) || null,
       fitness_requirements: (body.fitness_requirements as string) || null,
-      highlights: Array.isArray(body.highlights) ? body.highlights : [],
+      highlights: cleanHighlights,
+      instagram_highlights_url: parsedIg.value,
       itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
       inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
       exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
@@ -127,7 +146,7 @@ export async function POST(request: Request) {
     db.adventures.unshift(item);
     writeLocalDb(db);
     revalidatePublicContent();
-    return NextResponse.json({ item }, { status: 201 });
+    return NextResponse.json({ item: normalizeAdventureRecord(item) }, { status: 201 });
   }
 
   const { data: existingSlug } = await supabase
@@ -154,7 +173,8 @@ export async function POST(request: Request) {
     price,
     age_requirement: body.age_requirement || null,
     fitness_requirements: body.fitness_requirements || null,
-    highlights: Array.isArray(body.highlights) ? body.highlights : [],
+    highlights: cleanHighlights,
+    instagram_highlights_url: parsedIg.value,
     itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
     inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
     exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
@@ -174,9 +194,28 @@ export async function POST(request: Request) {
       supabase.from("adventures").insert(safePayload).select("*").single()
   );
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error || !data) {
+    return NextResponse.json({ error: error?.message || "Insert failed." }, { status: 400 });
+  }
+
+  let finalRow = data as Adventure;
+  if (omittedColumns.includes("instagram_highlights_url") && parsedIg.value) {
+    const { data: patchedRow } = await supabase
+      .from("adventures")
+      .update({
+        highlights: encodeHighlightsWithInstagramFallback(cleanHighlights, parsedIg.value),
+      })
+      .eq("id", finalRow.id)
+      .select("*")
+      .single();
+    if (patchedRow) finalRow = patchedRow as Adventure;
+  }
+
   revalidatePublicContent();
-  return NextResponse.json({ item: data, omittedColumns }, { status: 201 });
+  return NextResponse.json(
+    { item: normalizeAdventureRecord(finalRow), omittedColumns },
+    { status: 201 }
+  );
 }
 
 export async function PATCH(request: Request) {
@@ -225,11 +264,32 @@ export async function PATCH(request: Request) {
     updates.slug = safeSlug(updates.slug, String(updates.title || "adventure"));
   }
 
+  const hasIgField = "instagram_highlights_url" in body;
+  const parsedIg = hasIgField
+    ? normalizeInstagramHighlightsUrl(body.instagram_highlights_url)
+    : ({ ok: true, value: null } as const);
+  if (!parsedIg.ok) {
+    return NextResponse.json({ error: parsedIg.error }, { status: 400 });
+  }
+
+  const needsHighlightMerge = hasIgField || ("highlights" in body && Array.isArray(body.highlights));
+
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
     const db = readLocalDb();
     const idx = db.adventures.findIndex((a) => a.id === body.id);
     if (idx === -1) return NextResponse.json({ error: "Not found." }, { status: 404 });
+    const existingNormalized = normalizeAdventureRecord(db.adventures[idx]);
+    if (
+      hasIgField &&
+      staff.role !== "admin" &&
+      parsedIg.value !== (existingNormalized.instagram_highlights_url ?? null)
+    ) {
+      return NextResponse.json(
+        { error: "Forbidden: Only administrators can update Instagram Highlights links." },
+        { status: 403 }
+      );
+    }
     if (
       typeof updates.slug === "string" &&
       db.adventures.some((a) => a.id !== body.id && a.slug === updates.slug)
@@ -239,14 +299,24 @@ export async function PATCH(request: Request) {
         { status: 409 }
       );
     }
+    const nextHighlights =
+      "highlights" in body && Array.isArray(body.highlights)
+        ? splitHighlightsAndInstagramUrl(body.highlights).highlights
+        : existingNormalized.highlights;
+    const nextIgUrl = hasIgField
+      ? parsedIg.value
+      : (existingNormalized.instagram_highlights_url ?? null);
+
     db.adventures[idx] = {
       ...db.adventures[idx],
       ...updates,
+      highlights: nextHighlights,
+      instagram_highlights_url: nextIgUrl,
       updated_at: new Date().toISOString(),
     };
     writeLocalDb(db);
     revalidatePublicContent();
-    return NextResponse.json({ item: db.adventures[idx] });
+    return NextResponse.json({ item: normalizeAdventureRecord(db.adventures[idx]) });
   }
 
   if (typeof updates.slug === "string") {
@@ -264,6 +334,41 @@ export async function PATCH(request: Request) {
     }
   }
 
+  let targetCleanHighlights: string[] | null = null;
+  let targetIgUrl: string | null = null;
+  if (needsHighlightMerge) {
+    const { data: existingRow, error: existingErr } = await supabase
+      .from("adventures")
+      .select("*")
+      .eq("id", body.id)
+      .maybeSingle();
+    if (existingErr || !existingRow) {
+      return NextResponse.json({ error: "Not found." }, { status: 404 });
+    }
+    const existingNormalized = normalizeAdventureRecord(existingRow as Adventure);
+    if (
+      hasIgField &&
+      staff.role !== "admin" &&
+      parsedIg.value !== (existingNormalized.instagram_highlights_url ?? null)
+    ) {
+      return NextResponse.json(
+        { error: "Forbidden: Only administrators can update Instagram Highlights links." },
+        { status: 403 }
+      );
+    }
+    targetCleanHighlights =
+      "highlights" in body && Array.isArray(body.highlights)
+        ? splitHighlightsAndInstagramUrl(body.highlights).highlights
+        : existingNormalized.highlights;
+    targetIgUrl = hasIgField
+      ? parsedIg.value
+      : (existingNormalized.instagram_highlights_url ?? null);
+    updates.highlights = targetCleanHighlights;
+    if (hasIgField) {
+      updates.instagram_highlights_url = targetIgUrl;
+    }
+  }
+
   const { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
     updates,
     async (safeUpdates) =>
@@ -275,9 +380,35 @@ export async function PATCH(request: Request) {
         .single()
   );
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error || !data) {
+    return NextResponse.json({ error: error?.message || "Update failed." }, { status: 400 });
+  }
+
+  let finalRow = data as Adventure;
+  if (
+    needsHighlightMerge &&
+    targetCleanHighlights !== null &&
+    (omittedColumns.includes("instagram_highlights_url") ||
+      !("instagram_highlights_url" in finalRow))
+  ) {
+    const fallbackHighlights = encodeHighlightsWithInstagramFallback(
+      targetCleanHighlights,
+      targetIgUrl
+    );
+    const { data: fallbackRow } = await supabase
+      .from("adventures")
+      .update({ highlights: fallbackHighlights })
+      .eq("id", finalRow.id)
+      .select("*")
+      .single();
+    if (fallbackRow) finalRow = fallbackRow as Adventure;
+  }
+
   revalidatePublicContent();
-  return NextResponse.json({ item: data, omittedColumns });
+  return NextResponse.json({
+    item: normalizeAdventureRecord(finalRow),
+    omittedColumns,
+  });
 }
 
 export async function DELETE(request: Request) {

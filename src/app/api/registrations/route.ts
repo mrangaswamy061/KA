@@ -1,16 +1,17 @@
 import { after, NextResponse } from "next/server";
 import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { executeWithOptionalColumnFallback } from "@/lib/supabase/schema-fallback";
 import { hasSupabaseConfigMismatch } from "@/lib/services/admin-auth";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import { registrationSchema } from "@/lib/validation/schemas";
 import {
-  escapeHtml,
+  calculateBookingPaymentSplit,
   generateReferenceCode,
   isDeadlinePassed,
 } from "@/lib/utils/format";
-import { sendNotificationEmail } from "@/lib/email/mailer";
-import { syncContactsExcelSheet } from "@/lib/excel/contacts-sheet";
+import { dispatchBookingNotifications } from "@/lib/notifications/admin-alerts";
+import { getSmsNotificationStatus } from "@/lib/notifications/sms";
 
 export async function POST(request: Request) {
   try {
@@ -88,11 +89,24 @@ export async function POST(request: Request) {
         }
       }
 
+      const eventRegistrations = db.registrations.filter(
+        (r) => r.event_id === input.eventId
+      );
+      const maxStoredSerial = eventRegistrations.reduce(
+        (max, r) =>
+          typeof r.batch_serial_number === "number" && r.batch_serial_number > max
+            ? r.batch_serial_number
+            : max,
+        0
+      );
+      const batchSerialNumber =
+        Math.max(eventRegistrations.length, maxStoredSerial) + 1;
       const referenceCode = generateReferenceCode("KGD");
       const now = new Date().toISOString();
       db.registrations.unshift({
         id: newUuid(),
         reference_code: referenceCode,
+        batch_serial_number: batchSerialNumber,
         event_id: input.eventId,
         full_name: input.fullName,
         mobile: input.mobile,
@@ -109,33 +123,42 @@ export async function POST(request: Request) {
       writeLocalDb(db);
       revalidatePublicContent();
 
-      const safeName = escapeHtml(input.fullName);
-      const safeTitle = escapeHtml(event.title);
       const hasEmailProvider = Boolean(
         process.env.RESEND_API_KEY ||
           (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
       );
+      const hasSmsProvider = getSmsNotificationStatus().configured;
+
+      const paymentSplit = calculateBookingPaymentSplit(
+        event.price,
+        input.participantsCount
+      );
 
       after(async () => {
-        await syncContactsExcelSheet();
-        await sendNotificationEmail({
-          to: normalizedEmail,
-          subject: `Registration Received: ${event.title} (${referenceCode})`,
-          text: `Hello ${input.fullName},\n\nWe have received your registration for ${event.title} (${event.start_date}).\nReference Code: ${referenceCode}\nParticipants: ${input.participantsCount}\n\nThank you,\nKaggadu Adventures`,
-          html: `<p>Hello ${safeName},</p><p>We have received your registration for <strong>${safeTitle}</strong> (${escapeHtml(event.start_date)}).</p><p><strong>Reference Code:</strong> ${referenceCode}<br/><strong>Participants:</strong> ${input.participantsCount}</p><p>Our team will connect with you shortly.<br/>— Kaggadu Adventures</p>`,
+        await dispatchBookingNotifications({
+          referenceCode,
+          batchSerialNumber,
+          eventTitle: event.title,
+          eventDate: event.start_date,
+          fullName: input.fullName,
+          mobile: input.mobile,
+          email: normalizedEmail,
+          participantsCount: input.participantsCount,
+          totalAmount: paymentSplit?.totalAmount ?? null,
+          advanceAmount: paymentSplit?.advanceAmount ?? null,
+          balanceAmount: paymentSplit?.balanceAmount ?? null,
         });
-        if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-          await sendNotificationEmail({
-            to: process.env.ADMIN_NOTIFICATION_EMAIL,
-            subject: `New Event Registration: ${event.title} (${referenceCode})`,
-            text: `Name: ${input.fullName}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\nParticipants: ${input.participantsCount}\nRef: ${referenceCode}`,
-            html: `<p><strong>New Registration</strong></p><ul><li>Event: ${safeTitle}</li><li>Ref: ${referenceCode}</li><li>Name: ${safeName}</li><li>Mobile: ${escapeHtml(input.mobile)}</li><li>Email: ${escapeHtml(normalizedEmail)}</li><li>Participants: ${input.participantsCount}</li></ul>`,
-          });
-        }
       });
 
       return NextResponse.json(
-        { success: true, referenceCode, emailSent: hasEmailProvider },
+        {
+          success: true,
+          referenceCode,
+          batchSerialNumber,
+          payment: paymentSplit,
+          emailSent: hasEmailProvider,
+          smsConfigured: hasSmsProvider,
+        },
         { status: 201 }
       );
     }
@@ -143,7 +166,7 @@ export async function POST(request: Request) {
     // Supabase mode
     const { data: event, error: eventErr } = await supabase
       .from("events")
-      .select("id, title, start_date, status, max_participants, registration_deadline")
+      .select("id, title, start_date, price, status, max_participants, registration_deadline")
       .eq("id", input.eventId)
       .maybeSingle();
 
@@ -211,9 +234,34 @@ export async function POST(request: Request) {
       }
     }
 
+    const { data: existingEventRows } = await supabase
+      .from("registrations")
+      .select("id")
+      .eq("event_id", input.eventId);
+
+    let maxStoredSerial = 0;
+    const { data: maxSerialRow } = await supabase
+      .from("registrations")
+      .select("batch_serial_number")
+      .eq("event_id", input.eventId)
+      .not("batch_serial_number", "is", null)
+      .order("batch_serial_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (
+      maxSerialRow &&
+      typeof maxSerialRow.batch_serial_number === "number"
+    ) {
+      maxStoredSerial = maxSerialRow.batch_serial_number;
+    }
+
+    const batchSerialNumber =
+      Math.max((existingEventRows || []).length, maxStoredSerial) + 1;
     const referenceCode = generateReferenceCode("KGD");
-    const { error: insertErr } = await supabase.from("registrations").insert({
+    const insertPayload = {
       reference_code: referenceCode,
+      batch_serial_number: batchSerialNumber,
       event_id: input.eventId,
       full_name: input.fullName,
       mobile: input.mobile,
@@ -223,7 +271,15 @@ export async function POST(request: Request) {
       message: input.message || null,
       consent_accepted: true,
       status: "new",
-    });
+    };
+
+    const { error: insertErr } = await executeWithOptionalColumnFallback(
+      insertPayload,
+      async (safePayload) => {
+        const res = await supabase.from("registrations").insert(safePayload);
+        return { data: null, error: res.error };
+      }
+    );
 
     if (insertErr) {
       return NextResponse.json(
@@ -234,33 +290,42 @@ export async function POST(request: Request) {
 
     revalidatePublicContent();
 
-    const safeName = escapeHtml(input.fullName);
-    const safeTitle = escapeHtml(event.title);
     const hasEmailProvider = Boolean(
       process.env.RESEND_API_KEY ||
         (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
     );
+    const hasSmsProvider = getSmsNotificationStatus().configured;
+
+    const paymentSplit = calculateBookingPaymentSplit(
+      event.price,
+      input.participantsCount
+    );
 
     after(async () => {
-      await syncContactsExcelSheet();
-      await sendNotificationEmail({
-        to: normalizedEmail,
-        subject: `Registration Received: ${event.title} (${referenceCode})`,
-        text: `Hello ${input.fullName},\n\nWe have received your registration for ${event.title} (${event.start_date}).\nReference Code: ${referenceCode}\nParticipants: ${input.participantsCount}\n\nThank you,\nKaggadu Adventures`,
-        html: `<p>Hello ${safeName},</p><p>We have received your registration for <strong>${safeTitle}</strong> (${escapeHtml(event.start_date)}).</p><p><strong>Reference Code:</strong> ${referenceCode}<br/><strong>Participants:</strong> ${input.participantsCount}</p><p>Our team will connect with you shortly.<br/>— Kaggadu Adventures</p>`,
+      await dispatchBookingNotifications({
+        referenceCode,
+        batchSerialNumber,
+        eventTitle: event.title,
+        eventDate: event.start_date,
+        fullName: input.fullName,
+        mobile: input.mobile,
+        email: normalizedEmail,
+        participantsCount: input.participantsCount,
+        totalAmount: paymentSplit?.totalAmount ?? null,
+        advanceAmount: paymentSplit?.advanceAmount ?? null,
+        balanceAmount: paymentSplit?.balanceAmount ?? null,
       });
-      if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-        await sendNotificationEmail({
-          to: process.env.ADMIN_NOTIFICATION_EMAIL,
-          subject: `New Event Registration: ${event.title} (${referenceCode})`,
-          text: `Name: ${input.fullName}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\nParticipants: ${input.participantsCount}\nRef: ${referenceCode}`,
-          html: `<p><strong>New Registration</strong></p><ul><li>Event: ${safeTitle}</li><li>Ref: ${referenceCode}</li><li>Name: ${safeName}</li><li>Mobile: ${escapeHtml(input.mobile)}</li><li>Email: ${escapeHtml(normalizedEmail)}</li><li>Participants: ${input.participantsCount}</li></ul>`,
-        });
-      }
     });
 
     return NextResponse.json(
-      { success: true, referenceCode, emailSent: hasEmailProvider },
+      {
+        success: true,
+        referenceCode,
+        batchSerialNumber,
+        payment: paymentSplit,
+        emailSent: hasEmailProvider,
+        smsConfigured: hasSmsProvider,
+      },
       { status: 201 }
     );
   } catch {

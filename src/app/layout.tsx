@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Inter, Noto_Sans_Kannada } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ConditionalFooter } from "@/components/layout/ConditionalFooter";
 import { FloatingWhatsAppCta } from "@/components/ui/FloatingWhatsAppCta";
 import { NavigationProgress } from "@/components/ui/NavigationProgress";
+import { QuickBookProvider } from "@/components/booking/QuickBookProvider";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -28,6 +29,12 @@ const notoKannada = Noto_Sans_Kannada({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getWebsiteSettings();
   const siteUrl = getSiteBaseUrl();
@@ -39,6 +46,33 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${settings.site_name}`,
     },
     description: settings.seo_default_description,
+    keywords: [
+      "Kaggadu Adventures",
+      "Kaggadu",
+      "Kagadu Adventures",
+      "Kagadu",
+      "Kaggadu Trek and Camping",
+      "Western Ghats treks",
+      "Karnataka trekking",
+      "Kudremukha trek",
+      "Kudremukh trek",
+      "Kurinjal trek",
+      "Gokarna trek",
+      "camping Karnataka",
+      "kids nature camp",
+      "Tumakuru trekking",
+    ],
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
     verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION
       ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION }
       : undefined,
@@ -73,7 +107,7 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       className={`${playfair.variable} ${inter.variable} ${notoKannada.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F4F5F2] text-[#1E2421] overflow-x-clip">
+      <body className="min-h-full flex flex-col bg-[#FAF9F6] text-[#1A241F] overflow-x-clip">
         <NavigationProgress />
         {gaId && (
           <>
@@ -86,10 +120,12 @@ export default async function RootLayout({
             </Script>
           </>
         )}
-        <SiteHeader settings={settings} />
-        <main className="flex-1">{children}</main>
-        <ConditionalFooter settings={settings} />
-        <FloatingWhatsAppCta whatsappNumber={settings.whatsapp_number} />
+        <QuickBookProvider whatsappNumber={settings.whatsapp_number}>
+          <SiteHeader settings={settings} />
+          <main className="flex-1">{children}</main>
+          <ConditionalFooter settings={settings} />
+          <FloatingWhatsAppCta whatsappNumber={settings.whatsapp_number} />
+        </QuickBookProvider>
       </body>
     </html>
   );

@@ -3,9 +3,8 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { hasSupabaseConfigMismatch } from "@/lib/services/admin-auth";
 import { newUuid, readLocalDb, writeLocalDb } from "@/lib/db/local-store";
 import { collaborationEnquirySchema } from "@/lib/validation/schemas";
-import { escapeHtml } from "@/lib/utils/format";
-import { sendNotificationEmail } from "@/lib/email/mailer";
-import { syncContactsExcelSheet } from "@/lib/excel/contacts-sheet";
+import { dispatchEnquiryNotifications } from "@/lib/notifications/admin-alerts";
+import { getSmsNotificationStatus } from "@/lib/notifications/sms";
 
 export async function POST(request: Request) {
   try {
@@ -48,19 +47,23 @@ export async function POST(request: Request) {
       });
       writeLocalDb(db);
 
+      const hasSmsProvider = getSmsNotificationStatus().configured;
       after(async () => {
-        await syncContactsExcelSheet();
-        if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-          await sendNotificationEmail({
-            to: process.env.ADMIN_NOTIFICATION_EMAIL,
-            subject: `New Collaboration Enquiry: ${input.organisation}`,
-            text: `Name: ${input.name}\nOrganisation: ${input.organisation}\nType: ${input.collaborationType}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\n\n${input.message}`,
-            html: `<p><strong>Collaboration Enquiry from ${escapeHtml(input.organisation)}</strong></p><p>${escapeHtml(input.name)} (${escapeHtml(input.collaborationType)})</p><p>${escapeHtml(input.message)}</p>`,
-          });
-        }
+        await dispatchEnquiryNotifications({
+          kind: "collaboration",
+          fullName: input.name,
+          mobile: input.mobile,
+          email: normalizedEmail,
+          subjectOrType: input.collaborationType,
+          organisation: input.organisation,
+          message: input.message,
+        });
       });
 
-      return NextResponse.json({ success: true }, { status: 201 });
+      return NextResponse.json(
+        { success: true, smsConfigured: hasSmsProvider },
+        { status: 201 }
+      );
     }
 
     const { error: insertErr } = await supabase.from("collaboration_enquiries").insert({
@@ -80,19 +83,23 @@ export async function POST(request: Request) {
       );
     }
 
+    const hasSmsProvider = getSmsNotificationStatus().configured;
     after(async () => {
-      await syncContactsExcelSheet();
-      if (process.env.ADMIN_NOTIFICATION_EMAIL) {
-        await sendNotificationEmail({
-          to: process.env.ADMIN_NOTIFICATION_EMAIL,
-          subject: `New Collaboration Enquiry: ${input.organisation}`,
-          text: `Name: ${input.name}\nOrganisation: ${input.organisation}\nType: ${input.collaborationType}\nMobile: ${input.mobile}\nEmail: ${normalizedEmail}\n\n${input.message}`,
-          html: `<p><strong>Collaboration Enquiry from ${escapeHtml(input.organisation)}</strong></p><p>${escapeHtml(input.name)} (${escapeHtml(input.collaborationType)})</p><p>${escapeHtml(input.message)}</p>`,
-        });
-      }
+      await dispatchEnquiryNotifications({
+        kind: "collaboration",
+        fullName: input.name,
+        mobile: input.mobile,
+        email: normalizedEmail,
+        subjectOrType: input.collaborationType,
+        organisation: input.organisation,
+        message: input.message,
+      });
     });
 
-    return NextResponse.json({ success: true }, { status: 201 });
+    return NextResponse.json(
+      { success: true, smsConfigured: hasSmsProvider },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
   }

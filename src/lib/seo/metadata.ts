@@ -28,14 +28,16 @@ const CATEGORY_LABELS = {
  * Resolves the canonical public origin URL for metadata, sitemap, and JSON-LD.
  */
 export function getSiteBaseUrl(): string {
-  return (
+  const raw =
     process.env.NEXT_PUBLIC_SITE_URL ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_ENV === "production"
+      ? "https://www.kaggadu.com"
       : process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000")
-  );
+      : "http://localhost:3000");
+  return raw.replace(/\/+$/, "");
 }
 
 /**
@@ -96,25 +98,53 @@ export function buildOrganizationJsonLd(
   );
   return {
     "@context": "https://schema.org",
-    "@type": ["Organization", "TouristInformationCenter"],
-    name: settings.site_name,
-    url: baseUrl,
-    description: settings.seo_default_description,
-    logo: toAbsoluteUrl(
-      settings.logo_url || "/images/kaggadu-logo.png",
-      baseUrl
-    ),
-    telephone: settings.contact_phone || undefined,
-    email: settings.contact_email?.includes("@")
-      ? settings.contact_email
-      : undefined,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: settings.office_location,
-      addressRegion: "Karnataka",
-      addressCountry: "IN",
-    },
-    sameAs: sameAs.length > 0 ? sameAs : undefined,
+    "@graph": [
+      {
+        "@type": ["Organization", "TouristInformationCenter"],
+        "@id": `${baseUrl}#organization`,
+        name: settings.site_name,
+        alternateName: [
+          "Kaggadu",
+          "Kaggadu Trek and Camping",
+          "Kagadu",
+          "Kagadu Adventures",
+          "Kaggadhu",
+          "Kaggadoo",
+        ],
+        url: baseUrl,
+        description: settings.seo_default_description,
+        logo: toAbsoluteUrl(
+          settings.logo_url || "/images/kaggadu-logo.png",
+          baseUrl
+        ),
+        telephone: settings.contact_phone || undefined,
+        email: settings.contact_email?.includes("@")
+          ? settings.contact_email
+          : undefined,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: settings.office_location,
+          addressRegion: "Karnataka",
+          addressCountry: "IN",
+        },
+        sameAs: sameAs.length > 0 ? sameAs : undefined,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${baseUrl}#website`,
+        url: baseUrl,
+        name: settings.site_name,
+        alternateName: [
+          "Kaggadu",
+          "Kagadu",
+          "Kagadu Adventures",
+          "Kaggadu Treks",
+          "kaggadu.com",
+        ],
+        description: settings.seo_default_description,
+        publisher: { "@id": `${baseUrl}#organization` },
+      },
+    ],
   };
 }
 
