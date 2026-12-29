@@ -30,10 +30,12 @@ import {
 } from "@/lib/seo/metadata";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp/links";
 import {
+  getPublishedAdventures,
   getPublishedEvents,
   getPublishedTrekLeaders,
   getWebsiteSettings,
 } from "@/lib/services/public-data";
+import type { Adventure, AdventureCategory, EventRecord } from "@/types/database";
 import { getPublishedOffers } from "@/lib/services/offers";
 import { EventCalendar } from "@/components/calendar/EventCalendar";
 import {
@@ -181,15 +183,103 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+const ADVENTURE_ROUTE_PREFIX: Record<AdventureCategory, string> = {
+  trek: "/treks",
+  trip: "/trips",
+  camping: "/camping",
+  kids: "/kids",
+};
+
+const ADVENTURE_FALLBACK_IMAGES: Record<AdventureCategory, string> = {
+  trek: "/images/category-treks.jpg",
+  trip: "/images/category-trips.jpg",
+  camping: "/images/category-camping.jpg",
+  kids: "/images/category-kids.jpg",
+};
+
+type HomepageShowcaseCard =
+  | { kind: "event"; event: EventRecord }
+  | { kind: "adventure"; adventure: Adventure }
+  | {
+      kind: "category";
+      key: string;
+      badge: string;
+      title: string;
+      location: string;
+      href: string;
+      image: string;
+      alt: string;
+      dateText: string;
+      priceTopLabel: string;
+      priceMain: string;
+      ctaLabel: string;
+    };
+
 export default async function HomePage() {
-  const [settings, allEvents, trekLeaders, activeOffers] = await Promise.all([
-    getWebsiteSettings(),
-    getPublishedEvents({ upcomingOnly: true }),
-    getPublishedTrekLeaders(),
-    getPublishedOffers(),
-  ]);
+  const [settings, allEvents, publishedAdventures, trekLeaders, activeOffers] =
+    await Promise.all([
+      getWebsiteSettings(),
+      getPublishedEvents({ upcomingOnly: true }),
+      getPublishedAdventures(),
+      getPublishedTrekLeaders(),
+      getPublishedOffers(),
+    ]);
   const today = getIstTodayDateString();
   const weekendEvents = pickUpcomingWeekendEvents(allEvents, today, 3);
+  const showcaseCards: HomepageShowcaseCard[] = weekendEvents.map((event) => ({
+    kind: "event",
+    event,
+  }));
+
+  if (showcaseCards.length < 3) {
+    const usedAdventureIds = new Set(
+      weekendEvents.map((ev) => ev.adventure_id).filter(Boolean) as string[]
+    );
+    const pushAdventure = (adv: Adventure | undefined) => {
+      if (!adv || showcaseCards.length >= 3 || usedAdventureIds.has(adv.id)) return;
+      usedAdventureIds.add(adv.id);
+      showcaseCards.push({ kind: "adventure", adventure: adv });
+    };
+
+    // Prioritize Kudremukha Peak Trek, then Camping, then other real published trails with photos.
+    pushAdventure(
+      publishedAdventures.find(
+        (a) => a.slug === "kudremukha-peak-trek" || /kudremukha/i.test(a.title)
+      )
+    );
+
+    const campingAdv = publishedAdventures.find(
+      (a) => a.category === "camping" && !usedAdventureIds.has(a.id)
+    );
+    if (campingAdv) {
+      pushAdventure(campingAdv);
+    } else if (showcaseCards.length < 3) {
+      showcaseCards.push({
+        kind: "category",
+        key: "featured-camping",
+        badge: "Camping",
+        title: "Forest Camping",
+        location: "Western Ghats, Karnataka · Stargazing & Overnight Stays",
+        href: "/camping",
+        image: "/images/category-camping.jpg",
+        alt: "Canvas tents with warm lantern glow in a quiet forest clearing at dusk",
+        dateText: "Dates on Request",
+        priceTopLabel: "Batches",
+        priceMain: "Custom Dates",
+        ctaLabel: "Explore",
+      });
+    }
+
+    for (const adv of publishedAdventures) {
+      if (showcaseCards.length >= 3) break;
+      if (adv.cover_image_url) pushAdventure(adv);
+    }
+    for (const adv of publishedAdventures) {
+      if (showcaseCards.length >= 3) break;
+      pushAdventure(adv);
+    }
+  }
+
   const volunteerEvents = allEvents
     .filter((ev) => ev.category === "volunteer")
     .slice(0, 3);
@@ -294,7 +384,7 @@ export default async function HomePage() {
         </div>
       </div>
 
-      {/* SECTION 02 — UPCOMING WEEKEND DEPARTURES (Zero fake placeholder slots) */}
+      {/* SECTION 02 — UPCOMING 3 EVENTS & FEATURED EXPERIENCES */}
       <section className="pt-10 sm:pt-14 pb-10 sm:pb-14 bg-[#FFFFFF]">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
           <div className="flex items-end justify-between gap-4">
@@ -314,48 +404,10 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          {weekendEvents.length === 0 ? (
-            <div className="rounded-2xl bg-[#F6F7F6] border border-black/[0.06] p-7 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-              <div className="space-y-1.5 max-w-xl">
-                <h3 className="font-editorial text-xl font-bold text-[#0B2219]">
-                  New weekend batches are opening soon
-                </h3>
-                <p className="text-sm text-[#55615B]">
-                  Planning a private trek, family camp, or corporate outing? Message us for custom Western Ghats dates.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2.5">
-                {whatsappUrl && (
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0B2219] px-5 text-sm font-semibold text-white hover:bg-[#143326] transition-colors"
-                  >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    WhatsApp Us
-                  </a>
-                )}
-                <Link
-                  href="/contact"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E04F16] px-5 text-sm font-semibold text-white hover:bg-[#C6400C] transition-colors"
-                >
-                  Request Custom Date
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div
-              className={
-                weekendEvents.length === 1
-                  ? "grid grid-cols-1 lg:grid-cols-12 gap-5"
-                  : weekendEvents.length === 2
-                  ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
-                  : "flex overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-2 gap-4 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible"
-              }
-            >
-              {weekendEvents.map((ev) => {
+          <div className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-2 gap-4 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible">
+            {showcaseCards.map((card) => {
+              if (card.kind === "event") {
+                const ev = card.event;
                 const href =
                   ev.category === "volunteer"
                     ? `/volunteers/${ev.slug}`
@@ -370,26 +422,14 @@ export default async function HomePage() {
                   eventDate: dateLabel,
                 });
 
-                const isSingleHero = weekendEvents.length === 1;
-
                 return (
                   <article
-                    key={ev.id}
-                    className={`group rounded-2xl overflow-hidden border border-black/[0.07] bg-[#FFFFFF] shadow-[0_8px_28px_-14px_rgba(11,34,25,0.14)] hover:shadow-[0_18px_40px_-14px_rgba(11,34,25,0.2)] hover:-translate-y-0.5 transition-all flex flex-col ${
-                      isSingleHero
-                        ? "lg:col-span-8 sm:flex-row"
-                        : weekendEvents.length === 3
-                        ? "w-[82vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none"
-                        : ""
-                    }`}
+                    key={`ev-${ev.id}`}
+                    className="group w-[82vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none rounded-2xl overflow-hidden border border-black/[0.07] bg-[#FFFFFF] shadow-[0_8px_28px_-14px_rgba(11,34,25,0.14)] hover:shadow-[0_18px_40px_-14px_rgba(11,34,25,0.2)] hover:-translate-y-0.5 transition-all flex flex-col"
                   >
                     <Link
                       href={href}
-                      className={`relative block overflow-hidden bg-[#E5E8E6] shrink-0 ${
-                        isSingleHero
-                          ? "aspect-[16/10] sm:aspect-auto sm:w-[46%] sm:min-h-[260px]"
-                          : "aspect-[16/10] w-full"
-                      }`}
+                      className="relative block aspect-[16/10] w-full overflow-hidden bg-[#E5E8E6] shrink-0"
                     >
                       <SafeImage
                         src={coverUrl}
@@ -442,11 +482,6 @@ export default async function HomePage() {
                           {(ev.location || "Western Ghats, Karnataka").replace(/,([^\s])/g, ", $1")}
                           {details.duration ? ` · ${details.duration}` : ""}
                         </p>
-                        {isSingleHero && ev.short_description && (
-                          <p className="text-sm text-[#55615B] line-clamp-2 pt-1">
-                            {ev.short_description}
-                          </p>
-                        )}
                       </div>
 
                       <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2 mt-auto">
@@ -459,7 +494,7 @@ export default async function HomePage() {
                               {formatINR(ev.price)}
                             </span>
                             {ev.price !== null && ev.price > 0 && (
-                              <span className="text-[11px] text-[#55615B]">/ person</span>
+                              <span className="text-[11px] text-[#55615B] whitespace-nowrap">/ person</span>
                             )}
                           </div>
                         </div>
@@ -488,45 +523,199 @@ export default async function HomePage() {
                     </div>
                   </article>
                 );
-              })}
+              }
 
-              {/* When fewer than 3 live weekend events exist, show a single helpful custom-date card */}
-              {weekendEvents.length < 3 && (
-                <div
-                  className={`rounded-2xl bg-[#F6F7F6] border border-black/[0.06] p-6 flex flex-col justify-between gap-5 ${
-                    weekendEvents.length === 1 ? "lg:col-span-4" : ""
-                  }`}
+              if (card.kind === "adventure") {
+                const adv = card.adventure;
+                const href = `${ADVENTURE_ROUTE_PREFIX[adv.category]}/${adv.slug}`;
+                const fallback = ADVENTURE_FALLBACK_IMAGES[adv.category];
+                const cleanDifficulty =
+                  adv.difficulty && adv.difficulty.trim().toLowerCase() !== "difficulty"
+                    ? adv.difficulty.trim()
+                    : null;
+                const cardWhatsappHref = buildWhatsAppEnquiryUrl({
+                  whatsappNumber: settings.whatsapp_number,
+                  eventName: adv.title,
+                });
+
+                return (
+                  <article
+                    key={`adv-${adv.id}`}
+                    className="group w-[82vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none rounded-2xl overflow-hidden border border-black/[0.07] bg-[#FFFFFF] shadow-[0_8px_28px_-14px_rgba(11,34,25,0.14)] hover:shadow-[0_18px_40px_-14px_rgba(11,34,25,0.2)] hover:-translate-y-0.5 transition-all flex flex-col"
+                  >
+                    <Link
+                      href={href}
+                      className="relative block aspect-[16/10] w-full overflow-hidden bg-[#E5E8E6] shrink-0"
+                    >
+                      <SafeImage
+                        src={adv.cover_image_url || fallback}
+                        fallbackSrc={fallback}
+                        alt={adv.cover_image_alt || adv.title}
+                        fill
+                        loading="eager"
+                        showPlaceholder={false}
+                        sizes="(max-width: 768px) 84vw, 33vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15"
+                      />
+                      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                        <span className="inline-flex items-center rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B2219] shadow-xs">
+                          {EVENT_CATEGORY_LABELS[adv.category]}
+                        </span>
+                        {cleanDifficulty && (
+                          <span className="inline-flex items-center rounded-full bg-[#0B2219]/85 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                            {cleanDifficulty}
+                          </span>
+                        )}
+                      </div>
+                      <span className="absolute bottom-2.5 left-3 text-xs font-semibold tracking-wide text-white drop-shadow-xs">
+                        Dates on Request
+                      </span>
+                    </Link>
+
+                    <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <h3 className="font-editorial text-[17px] sm:text-lg font-bold text-[#0B2219] leading-snug line-clamp-2">
+                          <Link href={href} className="hover:text-[#E04F16] transition-colors">
+                            {adv.title}
+                          </Link>
+                        </h3>
+                        <p className="text-xs text-[#55615B] leading-relaxed">
+                          {(adv.location || "Western Ghats, Karnataka").replace(/,([^\s])/g, ", $1")}
+                          {adv.duration ? ` · ${adv.duration}` : ""}
+                        </p>
+                      </div>
+
+                      <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2 mt-auto">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#55615B]">
+                            From
+                          </span>
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-lg font-extrabold tracking-tight text-[#0B2219]">
+                              {formatINR(adv.price)}
+                            </span>
+                            {adv.price !== null && adv.price > 0 && (
+                              <span className="text-[11px] text-[#55615B] whitespace-nowrap">/ person</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {cardWhatsappHref && (
+                            <a
+                              href={cardWhatsappHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`WhatsApp enquiry for ${adv.title}`}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#F6F7F6] text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
+                            >
+                              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                          )}
+                          <Link
+                            href={href}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0B2219] px-3.5 sm:px-4 text-xs font-bold text-white hover:bg-[#143326] transition-colors whitespace-nowrap"
+                          >
+                            View Details
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              }
+
+              const cardWhatsappHref = buildWhatsAppEnquiryUrl({
+                whatsappNumber: settings.whatsapp_number,
+                eventName: card.title,
+              });
+
+              return (
+                <article
+                  key={card.key}
+                  className="group w-[82vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none rounded-2xl overflow-hidden border border-black/[0.07] bg-[#FFFFFF] shadow-[0_8px_28px_-14px_rgba(11,34,25,0.14)] hover:shadow-[0_18px_40px_-14px_rgba(11,34,25,0.2)] hover:-translate-y-0.5 transition-all flex flex-col"
                 >
-                  <div className="space-y-2">
-                    <span className="inline-flex items-center rounded-full bg-[#ECF4F0] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B2219]">
-                      Private &amp; Group Batches
+                  <Link
+                    href={card.href}
+                    className="relative block aspect-[16/10] w-full overflow-hidden bg-[#E5E8E6] shrink-0"
+                  >
+                    <SafeImage
+                      src={card.image}
+                      fallbackSrc={card.image}
+                      alt={card.alt}
+                      fill
+                      loading="eager"
+                      showPlaceholder={false}
+                      sizes="(max-width: 768px) 84vw, 33vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15"
+                    />
+                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                      <span className="inline-flex items-center rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B2219] shadow-xs">
+                        {card.badge}
+                      </span>
+                    </div>
+                    <span className="absolute bottom-2.5 left-3 text-xs font-semibold tracking-wide text-white drop-shadow-xs">
+                      {card.dateText}
                     </span>
-                    <h3 className="font-editorial text-xl font-bold text-[#0B2219]">
-                      Want your own weekend date?
-                    </h3>
-                    <p className="text-sm text-[#55615B] leading-relaxed">
-                      Organize a custom trek, coastal escape, or campsite for your friends, family, school, or team.
-                    </p>
+                  </Link>
+
+                  <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <h3 className="font-editorial text-[17px] sm:text-lg font-bold text-[#0B2219] leading-snug line-clamp-2">
+                        <Link href={card.href} className="hover:text-[#E04F16] transition-colors">
+                          {card.title}
+                        </Link>
+                      </h3>
+                      <p className="text-xs text-[#55615B] leading-relaxed">
+                        {card.location}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2 mt-auto">
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#55615B]">
+                          {card.priceTopLabel}
+                        </span>
+                        <span className="text-base font-extrabold tracking-tight text-[#0B2219]">
+                          {card.priceMain}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {cardWhatsappHref && (
+                          <a
+                            href={cardWhatsappHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`WhatsApp enquiry for ${card.title}`}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#F6F7F6] text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
+                          >
+                            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                          </a>
+                        )}
+                        <Link
+                          href={card.href}
+                          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0B2219] px-4 text-xs font-bold text-white hover:bg-[#143326] transition-colors whitespace-nowrap"
+                        >
+                          {card.ctaLabel}
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Link
-                      href="/contact"
-                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0B2219] px-4 text-xs font-bold text-white hover:bg-[#143326] transition-colors"
-                    >
-                      Plan Custom Trip
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      href="/treks"
-                      className="inline-flex h-10 items-center rounded-full border border-black/12 bg-white px-4 text-xs font-semibold text-[#0B2219] hover:border-[#0B2219]/30 transition-colors"
-                    >
-                      Browse Trails
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 
