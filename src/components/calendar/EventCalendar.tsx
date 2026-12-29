@@ -382,12 +382,12 @@ export function EventCalendar({
                       </div>
 
                       <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-black/[0.05]">
-                        <div className="flex items-baseline gap-1 min-w-0">
+                        <div className="flex items-baseline gap-1 min-w-0 whitespace-nowrap">
                           <span className="text-sm sm:text-base font-extrabold text-[#0B2219]">
                             {formatINR(ev.price)}
                           </span>
                           {ev.price !== null && ev.price > 0 && (
-                            <span className="hidden min-[380px]:inline text-[10px] text-[#55615B]">
+                            <span className="hidden min-[420px]:inline text-[10px] text-[#55615B] whitespace-nowrap">
                               / person
                             </span>
                           )}

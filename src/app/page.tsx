@@ -299,7 +299,7 @@ export default async function HomePage() {
       {/* SECTION 01 — FULL-WIDTH HERO IMAGE WITH BOTTOM-ANCHORED COPY */}
       <section
         data-home-hero="true"
-        className="relative isolate mt-[60px] sm:mt-[72px] w-full min-h-[380px] sm:min-h-[460px] lg:h-[min(68vh,600px)] flex items-end overflow-hidden bg-[#0B2219]"
+        className="relative isolate mt-[60px] sm:mt-[72px] w-full min-h-[410px] sm:min-h-[460px] lg:h-[min(68vh,600px)] flex items-end overflow-hidden bg-[#0B2219]"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -308,7 +308,7 @@ export default async function HomePage() {
           loading="eager"
           decoding="sync"
           fetchPriority="high"
-          className="absolute inset-0 z-0 h-full w-full object-cover object-[42%_26%] sm:object-[50%_38%] lg:object-[50%_58%]"
+          className="absolute inset-0 z-0 h-full w-full object-cover object-[42%_18%] sm:object-[50%_38%] lg:object-[50%_58%]"
         />
         {/* Bottom-only scrim: stronger on compact mobile to protect text over the bright shirt; crystal-clear upper sky on desktop */}
         <div
@@ -337,12 +337,16 @@ export default async function HomePage() {
                     {settings.office_location.replace(/,([^\s])/g, ", $1")}
                   </span>
                 </p>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-full bg-[#0B2219]/45 px-2.5 py-0.5 sm:rounded-none sm:bg-transparent sm:p-0 text-[11px] font-medium text-white/95 sm:text-white/90 drop-shadow-xs">
-                  <span>Guided &amp; Safe</span>
-                  <span aria-hidden="true" className="text-white/50">•</span>
-                  <span>{BOOKING_ADVANCE_PERCENT}% Advance Only</span>
-                  <span aria-hidden="true" className="text-white/50">•</span>
-                  <span>Small Curated Groups</span>
+                <div className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-0.5 rounded-full bg-[#0B2219]/50 px-2.5 py-0.5 sm:rounded-none sm:bg-transparent sm:p-0 text-[10px] sm:text-[11px] font-medium text-white/95 sm:text-white/90 drop-shadow-xs">
+                  <span className="whitespace-nowrap">Guided &amp; Safe</span>
+                  <span className="whitespace-nowrap">
+                    <span aria-hidden="true" className="text-white/55 mr-1.5 sm:mr-2">•</span>
+                    {BOOKING_ADVANCE_PERCENT}% Advance Only
+                  </span>
+                  <span className="whitespace-nowrap">
+                    <span aria-hidden="true" className="text-white/55 mr-1.5 sm:mr-2">•</span>
+                    Small Curated Groups
+                  </span>
                 </div>
               </div>
               <h1 className="font-editorial text-[clamp(1.85rem,4.2vw,3.1rem)] font-extrabold tracking-[-0.03em] leading-[1.04] text-[#FFFFFF] drop-shadow-xs">
