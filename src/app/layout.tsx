@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Inter, Noto_Sans_Kannada } from "next/font/google";
+import { Plus_Jakarta_Sans, Inter, Noto_Sans_Kannada } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { getSiteBaseUrl } from "@/lib/seo/metadata";
@@ -10,9 +10,10 @@ import { FloatingWhatsAppCta } from "@/components/ui/FloatingWhatsAppCta";
 import { NavigationProgress } from "@/components/ui/NavigationProgress";
 import { QuickBookProvider } from "@/components/booking/QuickBookProvider";
 
-const playfair = Playfair_Display({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-playfair",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-jakarta",
   display: "swap",
 });
 
@@ -105,9 +106,9 @@ export default async function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${playfair.variable} ${inter.variable} ${notoKannada.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${inter.variable} ${notoKannada.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#FAF9F6] text-[#1A241F] overflow-x-clip">
+      <body className="min-h-full flex flex-col bg-[#FFFFFF] text-[#181E1B] overflow-x-clip">
         <NavigationProgress />
         {gaId && (
           <>

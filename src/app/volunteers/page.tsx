@@ -27,30 +27,30 @@ export default async function VolunteersPage() {
   const past = volunteerEvents.filter((e) => e.start_date < today);
 
   return (
-    <div className="pt-24 sm:pt-28 pb-16 sm:pb-20 bg-[#FAF9F6]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-7 space-y-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0f291e]">
+    <div className="pt-20 sm:pt-24 pb-24 md:pb-20 bg-[#FFFFFF]">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-2">
+          <div className="lg:col-span-7 space-y-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
               Give Back to Nature
             </p>
-            <h1 className="font-editorial text-[clamp(2rem,4.5vw,3rem)] leading-[1.1] font-semibold text-[#0f291e]">
+            <h1 className="font-editorial text-[clamp(1.85rem,4vw,2.75rem)] leading-[1.08] font-extrabold text-[#0B2219]">
               Volunteers Program
             </h1>
-            <p className="text-base text-[#526058] leading-relaxed max-w-2xl">
-              Be part of something meaningful. Our volunteer community organizes plastic cleanup drives, trek trail conservation, native sapling plantations, and environmental awareness sessions across the Western Ghats.
+            <p className="text-sm sm:text-base text-[#55615B] leading-relaxed max-w-2xl">
+              Join trail cleanups, plastic sweeps, native sapling drives, and conservation awareness sessions across the Western Ghats.
             </p>
-            <div className="flex flex-wrap gap-2.5 pt-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFFFF] border border-black/10 px-3.5 py-1.5 text-xs font-semibold text-[#0f291e]">
-                <Leaf className="h-3.5 w-3.5 text-[#0f291e]" aria-hidden="true" />
+            <div className="flex flex-wrap gap-2 pt-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECF4F0] px-3.5 py-1.5 text-xs font-bold text-[#0B2219]">
+                <Leaf className="h-3.5 w-3.5 text-[#0B2219]" aria-hidden="true" />
                 Trail Cleanups
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFFFF] border border-black/10 px-3.5 py-1.5 text-xs font-semibold text-[#0f291e]">
-                <Trees className="h-3.5 w-3.5 text-[#0f291e]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECF4F0] px-3.5 py-1.5 text-xs font-bold text-[#0B2219]">
+                <Trees className="h-3.5 w-3.5 text-[#0B2219]" aria-hidden="true" />
                 Native Sapling Drives
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFFFF] border border-black/10 px-3.5 py-1.5 text-xs font-semibold text-[#0f291e]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#b8431d]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3EE] px-3.5 py-1.5 text-xs font-bold text-[#C6400C]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#E04F16]" aria-hidden="true" />
                 Zero-Plastic Ethics
               </span>
             </div>
@@ -71,12 +71,12 @@ export default async function VolunteersPage() {
         {/* Upcoming Drives */}
         <section className="space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="font-editorial text-[clamp(1.6rem,3.2vw,2.2rem)] leading-[1.15] font-semibold text-[#0f291e]">
+            <h2 className="font-editorial text-[clamp(1.6rem,3.2vw,2.2rem)] leading-[1.15] font-semibold text-[#0B2219]">
               Upcoming Volunteer Initiatives
             </h2>
             <Link
               href="/contact"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0f291e] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B2219] hover:underline"
             >
               Propose a Community Drive <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -84,8 +84,8 @@ export default async function VolunteersPage() {
 
           {upcoming.length === 0 ? (
             <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-8 text-center space-y-3">
-              <Leaf className="h-8 w-8 mx-auto text-[#0f291e]" aria-hidden="true" />
-              <p className="font-editorial text-xl font-semibold text-[#0f291e]">
+              <Leaf className="h-8 w-8 mx-auto text-[#0B2219]" aria-hidden="true" />
+              <p className="font-editorial text-xl font-semibold text-[#0B2219]">
                 No upcoming volunteer drives scheduled right now
               </p>
               <p className="text-sm text-[#526058] max-w-lg mx-auto">
@@ -93,7 +93,7 @@ export default async function VolunteersPage() {
               </p>
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#b8431d] hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#E04F16] hover:underline"
               >
                 Volunteer Enquiry <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -131,7 +131,7 @@ export default async function VolunteersPage() {
         {/* Past Highlights */}
         {past.length > 0 && (
           <section className="space-y-6">
-            <h2 className="font-editorial text-[clamp(1.6rem,3.2vw,2.2rem)] leading-[1.15] font-semibold text-[#0f291e]">
+            <h2 className="font-editorial text-[clamp(1.6rem,3.2vw,2.2rem)] leading-[1.15] font-semibold text-[#0B2219]">
               Past Event Highlights
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -143,13 +143,13 @@ export default async function VolunteersPage() {
                   <p className="text-xs text-[#526058]">
                     {formatEventDate(ev.start_date, ev.end_date)} • {ev.location.replace(/,([^\s])/g, ", $1")}
                   </p>
-                  <h3 className="font-editorial text-xl font-semibold text-[#0f291e]">
+                  <h3 className="font-editorial text-xl font-semibold text-[#0B2219]">
                     {ev.title}
                   </h3>
                   <p className="text-sm text-[#526058]">{ev.short_description}</p>
                   <Link
                     href={`/volunteers/${ev.slug}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0f291e] hover:underline pt-1"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B2219] hover:underline pt-1"
                   >
                     Read Summary <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>

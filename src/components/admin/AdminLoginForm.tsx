@@ -59,7 +59,6 @@ export function AdminLoginForm() {
       if (localRes.ok) {
         navigating = true;
         router.replace(redirectTarget);
-        router.refresh();
         return;
       }
 
@@ -89,7 +88,6 @@ export function AdminLoginForm() {
         if (supaRes.ok) {
           navigating = true;
           router.replace(redirectTarget);
-          router.refresh();
           return;
         }
 

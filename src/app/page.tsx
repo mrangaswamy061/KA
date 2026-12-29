@@ -2,16 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  MapPin,
-  Calendar,
-  Clock,
   Star,
   MessageCircle,
   Phone,
-  Users,
   ShieldCheck,
-  Compass,
   Leaf,
+  BadgeCheck,
+  Users,
 } from "lucide-react";
 import {
   ConservationCommitmentsPanel,
@@ -20,6 +17,7 @@ import {
   VolunteerEventCard,
 } from "@/components/sections/EditorialPanels";
 import { DecathlonGearSection } from "@/components/sections/DecathlonGearBanner";
+import { OfferZoneSection } from "@/components/sections/OfferZoneSection";
 import { InstagramIcon, resolveInstagramUrl } from "@/components/ui/InstagramCta";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { QuickBookButton } from "@/components/booking/QuickBookProvider";
@@ -36,8 +34,8 @@ import {
   getPublishedTrekLeaders,
   getWebsiteSettings,
 } from "@/lib/services/public-data";
+import { getPublishedOffers } from "@/lib/services/offers";
 import { EventCalendar } from "@/components/calendar/EventCalendar";
-import { TripSpecsAccordion } from "@/components/adventure-cards/TripSpecsAccordion";
 import {
   EVENT_CATEGORY_LABELS,
   getEventCoverImageUrl,
@@ -46,6 +44,7 @@ import {
   resolveEventBookingDetails,
 } from "@/lib/events/weekend";
 import {
+  BOOKING_ADVANCE_PERCENT,
   formatEventDate,
   formatINR,
   getIstTodayDateString,
@@ -58,7 +57,6 @@ const ADVENTURE_CATEGORIES = [
     key: "treks",
     eyebrow: "Peaks & Ridges",
     title: "Treks",
-    description: "Explore mountain trails, peaks and hidden landscapes.",
     href: "/treks",
     image: "/images/category-treks.jpg",
     alt: "Misty mountain peak and winding ridge trail in the Western Ghats",
@@ -67,8 +65,6 @@ const ADVENTURE_CATEGORIES = [
     key: "trips",
     eyebrow: "Coastal & Heritage",
     title: "Trips",
-    description:
-      "Discover beautiful destinations, coastal escapes and unforgettable journeys.",
     href: "/trips",
     image: "/images/category-trips.jpg",
     alt: "Palm-fringed coastal cliff overlooking turquoise Arabian Sea waves",
@@ -77,8 +73,6 @@ const ADVENTURE_CATEGORIES = [
     key: "camping",
     eyebrow: "Forest & Stargazing",
     title: "Camping",
-    description:
-      "Experience peaceful nights, campfires and the beauty of the outdoors.",
     href: "/camping",
     image: "/images/category-camping.jpg",
     alt: "Canvas tents with warm lantern glow in a quiet forest clearing at dusk",
@@ -87,8 +81,6 @@ const ADVENTURE_CATEGORIES = [
     key: "kids",
     eyebrow: "Ages 7–14",
     title: "For Kids",
-    description:
-      "Introduce children to nature through guided outdoor learning and adventure programs.",
     href: "/kids",
     image: "/images/category-kids.jpg",
     alt: "Children exploring a forest stream with a nature guide",
@@ -98,18 +90,18 @@ const ADVENTURE_CATEGORIES = [
 const TRUST_HIGHLIGHTS = [
   {
     icon: ShieldCheck,
-    title: "Safety-First Batches",
-    detail: "Certified guides, permits & first-aid support",
+    title: "Safety-First Guides",
+    detail: "Certified local leaders, permits & first-aid",
+  },
+  {
+    icon: BadgeCheck,
+    title: `${BOOKING_ADVANCE_PERCENT}% Advance Booking`,
+    detail: "Reserve your seat online, pay balance at pickup",
   },
   {
     icon: Users,
-    title: "Small Curated Groups",
-    detail: "Personal attention & unhurried trail pace",
-  },
-  {
-    icon: Compass,
-    title: "Local Trail Expertise",
-    detail: "Deep Western Ghats & Malnad familiarity",
+    title: "Small Curated Batches",
+    detail: "Personal attention & comfortable trail pace",
   },
   {
     icon: Leaf,
@@ -123,89 +115,59 @@ const KANNADA_TREKKING_POINTS = [
     num: "೧",
     title: "ದೈಹಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಸದೃಢತೆ",
     detail:
-      "ಬೆಟ್ಟ-ಗುಡ್ಡಗಳ ಚಾರಣವು ಹೃದಯದ ಆರೋಗ್ಯ, ಶ್ವಾಸಕೋಶದ ಸಾಮರ್ಥ್ಯ ಮತ್ತು ದೇಹದ ಶಕ್ತಿಯನ್ನು ನೈಸರ್ಗಿಕವಾಗಿ ಹೆಚ್ಚಿಸುತ್ತದೆ.",
+      "ಹೃದಯದ ಆರೋಗ್ಯ, ಶ್ವಾಸಕೋಶದ ಸಾಮರ್ಥ್ಯ ಮತ್ತು ದೇಹದ ಶಕ್ತಿಯನ್ನು ನೈಸರ್ಗಿಕವಾಗಿ ಹೆಚ್ಚಿಸುತ್ತದೆ.",
   },
   {
     num: "೨",
     title: "ಮಾನಸಿಕ ನೆಮ್ಮದಿ ಮತ್ತು ಒತ್ತಡ ಮುಕ್ತಿ",
     detail:
-      "ಹಸಿರು ಅರಣ್ಯ, ಶುದ್ಧ ಗಾಳಿ ಮತ್ತು ಪ್ರಶಾಂತ ಪರಿಸರವು ದೈನಂದಿನ ಒತ್ತಡವನ್ನು ಕಡಿಮೆ ಮಾಡಿ ಮನಸ್ಸಿಗೆ ಶಾಂತಿ ನೀಡುತ್ತದೆ.",
+      "ಹಸಿರು ಅರಣ್ಯ ಮತ್ತು ಪ್ರಶಾಂತ ಪರಿಸರವು ದೈನಂದಿನ ಒತ್ತಡವನ್ನು ಕಡಿಮೆ ಮಾಡುತ್ತದೆ.",
   },
   {
     num: "೩",
     title: "ಪಶ್ಚಿಮ ಘಟ್ಟದ ಪ್ರಕೃತಿ ದರ್ಶನ",
     detail:
-      "ಶೋಲಾ ಕಾಡುಗಳು, ಮಂಜು ಕವಿದ ಶಿಖರಗಳು, ಜಲಪಾತಗಳು ಮತ್ತು ಅಪೂರ್ವ ಜೀವವೈವಿಧ್ಯತೆಯನ್ನು ಹತ್ತಿರದಿಂದ ನೋಡಬಹುದು.",
+      "ಶೋಲಾ ಕಾಡುಗಳು, ಮಂಜಿನ ಶಿಖರಗಳು ಮತ್ತು ಜಲಪಾತಗಳನ್ನು ಹತ್ತಿರದಿಂದ ನೋಡಿ.",
   },
   {
     num: "೪",
     title: "ಸುರಕ್ಷಿತ ಮಾರ್ಗದರ್ಶನ",
     detail:
-      "ಅನುಭವಿ ಚಾರಣ ಮಾರ್ಗದರ್ಶಕರು ಮತ್ತು ಸುರಕ್ಷತಾ ನಿಯಮಗಳೊಂದಿಗೆ ಚಿಂತೆಯಿಲ್ಲದೆ ಚಾರಣ ಆನಂದಿಸಿ.",
+      "ಅನುಭವಿ ಮಾರ್ಗದರ್ಶಕರು ಮತ್ತು ಸುರಕ್ಷತಾ ನಿಯಮಗಳೊಂದಿಗೆ ಚಿಂತೆಯಿಲ್ಲದೆ ಚಾರಣ ಮಾಡಿ.",
   },
   {
     num: "೫",
     title: "ತಂಡದ ಸ್ಫೂರ್ತಿ ಮತ್ತು ಆತ್ಮವಿಶ್ವಾಸ",
     detail:
-      "ಹೊಸ ಸ್ನೇಹ, ತಂಡದ ಸಹಕಾರ, ಆತ್ಮವಿಶ್ವಾಸ ಮತ್ತು ಪರಿಸರ ಸಂರಕ್ಷಣೆಯ ಅರಿವನ್ನು ಬೆಳೆಸಿಕೊಳ್ಳಿ.",
+      "ಹೊಸ ಸ್ನೇಹ, ತಂಡದ ಸಹಕಾರ ಮತ್ತು ಪರಿಸರ ಸಂರಕ್ಷಣೆಯ ಅರಿವನ್ನು ಬೆಳೆಸಿ.",
   },
 ];
 
 const ENGLISH_TREKKING_POINTS = [
   {
     num: "1",
-    title: "Strength, Stamina & Heart Health",
-    detail:
-      "Mountain trails naturally build cardiovascular fitness, lung capacity, leg strength, and lasting endurance.",
+    title: "Strength & Heart Health",
+    detail: "Mountain trails naturally build cardio fitness, stamina, and leg strength.",
   },
   {
     num: "2",
     title: "Mental Calm & Digital Detox",
-    detail:
-      "Screen-free forest trails and fresh mountain air ease daily stress, sharpen focus, and refresh your mind.",
+    detail: "Screen-free forest trails ease daily stress and sharpen focus.",
   },
   {
     num: "3",
-    title: "Western Ghats Nature Discovery",
-    detail:
-      "Experience misty shola peaks, hidden waterfalls, forest streams, and rich biodiversity up close.",
+    title: "Western Ghats Discovery",
+    detail: "Experience shola peaks, hidden waterfalls, and rich biodiversity up close.",
   },
   {
     num: "4",
     title: "Safety-First Guided Batches",
-    detail:
-      "Trek confidently with experienced local leaders, curated small groups, and planned safety protocols.",
+    detail: "Experienced local leaders, small groups, and planned safety protocols.",
   },
   {
     num: "5",
     title: "Team Spirit & Eco-Ethics",
-    detail:
-      "Build self-confidence, lifelong friendships, and responsible Leave-No-Trace outdoor habits.",
-  },
-];
-
-const BENEFIT_LANGUAGE_BLOCKS = [
-  {
-    key: "kannada",
-    heading: "ಚಾರಣದ ಪ್ರಯೋಜನಗಳು",
-    isKannada: true,
-    cardClass: "border-black/5 bg-[#FFFFFF] shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)]",
-    headerBorderClass: "border-[#E3E6E2]",
-    headingClass: "text-base sm:text-lg font-bold text-[#0f291e]",
-    numBadgeClass: "bg-[#0f291e] text-[#FFFFFF]",
-    detailClass: "text-[#1A241F]/80",
-    points: KANNADA_TREKKING_POINTS,
-  },
-  {
-    key: "english",
-    heading: "Trekking Benefits",
-    isKannada: false,
-    cardClass: "border-black/5 bg-[#FFFFFF] shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)]",
-    headerBorderClass: "border-[#E3E6E2]",
-    headingClass: "font-editorial text-base sm:text-lg font-bold text-[#0f291e]",
-    numBadgeClass: "bg-[#b8431d] text-[#FFFFFF]",
-    detailClass: "text-[#1A241F]/80",
-    points: ENGLISH_TREKKING_POINTS,
+    detail: "Build confidence, lifelong friendships, and Leave-No-Trace habits.",
   },
 ];
 
@@ -220,10 +182,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [settings, allEvents, trekLeaders] = await Promise.all([
+  const [settings, allEvents, trekLeaders, activeOffers] = await Promise.all([
     getWebsiteSettings(),
     getPublishedEvents({ upcomingOnly: true }),
     getPublishedTrekLeaders(),
+    getPublishedOffers(),
   ]);
   const today = getIstTodayDateString();
   const weekendEvents = pickUpcomingWeekendEvents(allEvents, today, 3);
@@ -237,307 +200,394 @@ export default async function HomePage() {
   const orgJsonLd = buildOrganizationJsonLd(settings, getSiteBaseUrl());
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col bg-[#FFFFFF]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgJsonLd) }}
       />
-      {/* SECTION 01 — HERO */}
+
+      {/* SECTION 01 — HERO (Unobstructed native-ratio photo + crisp editorial copy) */}
       <section
         data-home-hero="true"
-        className="relative isolate min-h-[64vh] sm:min-h-[76vh] flex items-end pb-16 sm:pb-24 pt-24 sm:pt-32 overflow-hidden bg-[#0f291e]"
+        className="mt-[60px] sm:mt-[72px] bg-[#0B2219] text-[#FFFFFF] pb-12 sm:pb-14"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={settings.hero_image_url?.trim() || "/images/hero-western-ghats.jpg"}
-          alt="Trekkers overlooking lush green Western Ghats mountain ridges"
-          loading="eager"
-          decoding="sync"
-          fetchPriority="high"
-          className="absolute inset-0 z-0 h-full w-full object-cover object-[50%_30%]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1]"
-          style={{
-            background:
-              "linear-gradient(to top, rgba(15, 41, 30, 0.88) 0%, rgba(15, 41, 30, 0.48) 50%, rgba(15, 41, 30, 0.26) 100%)",
-          }}
-        />
+        <div className="mx-auto max-w-[1280px] lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-10 lg:items-center">
+            {/* Hero Image — shown first on mobile, right column on desktop, zero text overlay */}
+            <div className="order-1 lg:order-2 lg:col-span-7 lg:py-8">
+              <div className="relative aspect-[16/9] sm:aspect-[2/1] lg:aspect-[1.85/1] w-full overflow-hidden lg:rounded-3xl bg-[#143326] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)] lg:ring-1 lg:ring-white/10">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={settings.hero_image_url?.trim() || "/images/hero-western-ghats.jpg"}
+                  alt="Trekkers overlooking lush green Western Ghats mountain ridges"
+                  loading="eager"
+                  decoding="sync"
+                  fetchPriority="high"
+                  className="h-full w-full object-cover object-[58%_50%]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0B2219]/45 to-transparent lg:hidden"
+                />
+              </div>
+            </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl space-y-4 sm:space-y-5 text-[#FFFFFF]">
-            <p className="inline-flex max-w-full items-center gap-1.5 sm:gap-2 rounded-full border border-white/25 bg-[#0f291e]/80 px-3 sm:px-3.5 py-1.5 text-[10px] sm:text-xs font-medium uppercase tracking-[0.07em] sm:tracking-[0.18em] text-[#FAF9F6]">
-              <MapPin className="h-3.5 w-3.5 text-[#b8431d] shrink-0" aria-hidden="true" />
-              <span className="truncate">{settings.office_location.replace(/,([^\s])/g, ", $1")}</span>
-            </p>
-            <h1 className="font-editorial text-[clamp(2.35rem,6vw,4rem)] font-semibold tracking-tight leading-[1.04] text-[#FFFFFF]">
-              {settings.hero_title}
-            </h1>
-            <p className="text-sm sm:text-lg text-[#FAF9F6]/90 max-w-2xl leading-relaxed">
-              {settings.hero_subtitle}
-            </p>
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
-              <a
-                href="#adventure-categories"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#b8431d] px-7 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-lg shadow-[#0f291e]/25"
-              >
-                Explore Adventures
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </a>
-              <a
-                href="#upcoming-calendar"
-                className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-white/65 bg-[#0f291e]/70 px-6 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#0f291e]/85 transition-colors text-center"
-              >
-                Upcoming Events
-              </a>
-              {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hidden sm:inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-white/20 bg-[#1A241F]/95 px-6 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#1A241F] transition-colors text-center"
-                >
-                  <MessageCircle className="h-4 w-4 text-[#FFFFFF] shrink-0" aria-hidden="true" />
-                  WhatsApp Us
-                </a>
-              )}
-              <a
-                href={instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Follow Kaggadu Adventures on Instagram"
-                className="hidden sm:inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-white/25 bg-gradient-to-r from-[#831843] to-[#b8431d] px-5 py-3 text-sm font-semibold text-[#FFFFFF] hover:brightness-110 transition-all text-center shadow-sm"
-              >
-                <InstagramIcon className="h-4 w-4 shrink-0" />
-                Instagram
-              </a>
+            {/* Hero Copy — crisp dark-pine surface with maximum legibility */}
+            <div className="order-2 lg:order-1 lg:col-span-5 px-4 sm:px-6 lg:px-0 pt-6 sm:pt-7 lg:py-10 space-y-4">
+              <p className="inline-flex max-w-full items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F2855A]">
+                <span className="truncate">
+                  {settings.office_location.replace(/,([^\s])/g, ", $1")}
+                </span>
+              </p>
+              <h1 className="font-editorial text-[clamp(2.15rem,4.8vw,3.5rem)] font-extrabold tracking-[-0.03em] leading-[1.06] text-[#FFFFFF]">
+                {settings.hero_title}
+              </h1>
+              <p className="text-sm sm:text-base text-white/85 max-w-xl leading-relaxed">
+                {settings.hero_subtitle}
+              </p>
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-1 text-xs font-medium text-white/80">
+                <span>Guided &amp; Safe</span>
+                <span aria-hidden="true" className="text-white/35">•</span>
+                <span>{BOOKING_ADVANCE_PERCENT}% Advance Only</span>
+                <span aria-hidden="true" className="text-white/35">•</span>
+                <span>Small Curated Groups</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FLOATING WEEKEND DEPARTURES SHELF */}
-      <section aria-label="Upcoming Weekend Departures" className="relative z-20 -mt-10 sm:-mt-12 pb-8 sm:pb-12">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-3">
-          <div className="flex items-center justify-between gap-2 px-1">
-            <p className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.06em] sm:tracking-[0.16em] text-[#FAF9F6] drop-shadow-xs">
-              <Calendar className="h-3.5 w-3.5 text-[#b8431d] shrink-0" aria-hidden="true" />
-              <span className="truncate sm:hidden">Weekend Departures</span>
-              <span className="hidden sm:inline">Upcoming Weekend Departures</span>
-            </p>
+      {/* CLEAN FLOATING CATEGORY BAR */}
+      <div className="relative z-20 -mt-8 sm:-mt-9 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-[1040px] rounded-2xl bg-[#FFFFFF] border border-black/[0.08] shadow-[0_18px_48px_-14px_rgba(11,34,25,0.18)] p-2 sm:p-2.5">
+          <div className="flex flex-col md:flex-row md:items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <div className="flex overflow-x-auto no-scrollbar items-center md:divide-x md:divide-black/[0.07] pr-6 md:pr-0">
+                {ADVENTURE_CATEGORIES.map((cat) => (
+                  <Link
+                    key={cat.key}
+                    href={cat.href}
+                    className="shrink-0 inline-flex h-11 items-center px-4 md:px-5 text-sm font-semibold text-[#181E1B] hover:text-[#E04F16] transition-colors whitespace-nowrap"
+                  >
+                    {cat.title}
+                  </Link>
+                ))}
+                <a
+                  href="#upcoming-calendar"
+                  className="shrink-0 inline-flex h-11 items-center px-4 md:px-5 text-sm font-semibold text-[#181E1B] hover:text-[#E04F16] transition-colors whitespace-nowrap"
+                >
+                  Calendar
+                </a>
+              </div>
+              <div
+                aria-hidden="true"
+                className="md:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-[#FFFFFF] to-transparent"
+              />
+            </div>
             <Link
               href="/events"
-              className="shrink-0 whitespace-nowrap inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#0f291e]/80 px-2.5 sm:px-3 py-1 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.06em] sm:tracking-wider text-[#FAF9F6] hover:bg-[#0f291e] transition-colors"
+              className="inline-flex h-11 sm:h-12 items-center justify-center rounded-xl bg-[#E04F16] px-6 text-sm font-bold text-[#FFFFFF] hover:bg-[#C6400C] active:scale-[0.99] transition-all shadow-[0_8px_20px_-8px_rgba(224,79,22,0.55)] shrink-0 whitespace-nowrap"
             >
-              Full Schedule <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              View All Departures
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 02 — UPCOMING WEEKEND DEPARTURES (Zero fake placeholder slots) */}
+      <section className="pt-10 sm:pt-14 pb-10 sm:pb-14 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+          <div className="flex items-end justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
+                Book Your Seat
+              </p>
+              <h2 className="font-editorial text-[clamp(1.45rem,3vw,2.15rem)] font-bold text-[#0B2219] leading-tight">
+                Upcoming Weekend Departures
+              </h2>
+            </div>
+            <Link
+              href="/events"
+              className="shrink-0 inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#0B2219] hover:text-[#E04F16] transition-colors whitespace-nowrap"
+            >
+              See all <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 pb-2 gap-3.5 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible">
-            {Array.from({ length: 3 }).map((_, idx) => {
-              const ev = weekendEvents[idx];
-              if (!ev) {
-                const hidePlaceholderOnMobile = weekendEvents.length > 0 || idx > 0;
-                return (
-                  <div
-                    key={`weekend-slot-${idx}`}
-                    className={`${
-                      hidePlaceholderOnMobile ? "hidden md:flex" : "flex w-full md:w-auto"
-                    } rounded-2xl overflow-hidden border border-black/5 bg-[#FFFFFF] shadow-[0_12px_36px_-10px_rgba(23,23,23,0.12)] flex-col text-[#1A241F]`}
+          {weekendEvents.length === 0 ? (
+            <div className="rounded-2xl bg-[#F6F7F6] border border-black/[0.06] p-7 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="space-y-1.5 max-w-xl">
+                <h3 className="font-editorial text-xl font-bold text-[#0B2219]">
+                  New weekend batches are opening soon
+                </h3>
+                <p className="text-sm text-[#55615B]">
+                  Planning a private trek, family camp, or corporate outing? Message us for custom Western Ghats dates.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0B2219] px-5 text-sm font-semibold text-white hover:bg-[#143326] transition-colors"
                   >
-                    <div className="relative h-32 w-full bg-[#0f291e]/15">
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    WhatsApp Us
+                  </a>
+                )}
+                <Link
+                  href="/contact"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E04F16] px-5 text-sm font-semibold text-white hover:bg-[#C6400C] transition-colors"
+                >
+                  Request Custom Date
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div
+              className={
+                weekendEvents.length === 1
+                  ? "grid grid-cols-1 lg:grid-cols-12 gap-5"
+                  : weekendEvents.length === 2
+                  ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+                  : "flex overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-2 gap-4 md:mx-0 md:px-0 md:pb-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible"
+              }
+            >
+              {weekendEvents.map((ev) => {
+                const href =
+                  ev.category === "volunteer"
+                    ? `/volunteers/${ev.slug}`
+                    : `/events/${ev.slug}`;
+                const coverUrl = getEventCoverImageUrl(ev.category, ev.cover_image_url);
+                const details = resolveEventBookingDetails(ev);
+                const seats = getEventSeatAvailability(ev);
+                const dateLabel = formatEventDate(ev.start_date, ev.end_date);
+                const cardWhatsappHref = buildWhatsAppEnquiryUrl({
+                  whatsappNumber: settings.whatsapp_number,
+                  eventName: ev.title,
+                  eventDate: dateLabel,
+                });
+
+                const isSingleHero = weekendEvents.length === 1;
+
+                return (
+                  <article
+                    key={ev.id}
+                    className={`group rounded-2xl overflow-hidden border border-black/[0.07] bg-[#FFFFFF] shadow-[0_8px_28px_-14px_rgba(11,34,25,0.14)] hover:shadow-[0_18px_40px_-14px_rgba(11,34,25,0.2)] hover:-translate-y-0.5 transition-all flex flex-col ${
+                      isSingleHero
+                        ? "lg:col-span-8 sm:flex-row"
+                        : weekendEvents.length === 3
+                        ? "w-[82vw] max-w-[330px] shrink-0 snap-start md:w-auto md:max-w-none"
+                        : ""
+                    }`}
+                  >
+                    <Link
+                      href={href}
+                      className={`relative block overflow-hidden bg-[#E5E8E6] shrink-0 ${
+                        isSingleHero
+                          ? "aspect-[16/10] sm:aspect-auto sm:w-[46%] sm:min-h-[260px]"
+                          : "aspect-[16/10] w-full"
+                      }`}
+                    >
                       <SafeImage
-                        src="/images/hero-western-ghats.jpg"
-                        fallbackSrc="/images/hero-western-ghats.jpg"
-                        alt={`Upcoming weekend departure slot ${idx + 1}`}
+                        src={coverUrl}
+                        fallbackSrc={getEventCoverImageUrl(ev.category, null)}
+                        alt={ev.cover_image_alt || ev.title}
                         fill
                         loading="eager"
                         showPlaceholder={false}
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        className="object-cover"
+                        sizes="(max-width: 768px) 84vw, 33vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <span className="absolute top-3 left-3 inline-flex items-center rounded-full bg-[#0f291e]/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FFFFFF]">
-                        Weekend Slot {idx + 1}
-                      </span>
-                    </div>
-                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
-                      <div className="space-y-1">
-                        <h2 className="font-editorial text-lg font-semibold text-[#0f291e] leading-snug">
-                          New Weekend Batch Coming Soon
-                        </h2>
-                        <p className="text-xs text-[#526058] line-clamp-2">
-                          Guided Western Ghats weekend departures are published regularly.
-                        </p>
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15"
+                      />
+                      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                        <span className="inline-flex items-center rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B2219] shadow-xs">
+                          {EVENT_CATEGORY_LABELS[ev.category]}
+                        </span>
+                        {details.difficulty && (
+                          <span className="inline-flex items-center rounded-full bg-[#0B2219]/85 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                            {details.difficulty}
+                          </span>
+                        )}
                       </div>
-                      <Link
-                        href="/contact"
-                        className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#b8431d] hover:underline"
-                      >
-                        Enquire for Weekend Dates
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
+                      {seats.label && (
+                        <span
+                          className={`absolute top-3 right-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-xs ${
+                            seats.isFull
+                              ? "bg-[#181E1B]/90 text-white"
+                              : "bg-[#FFF3EE] text-[#C6400C]"
+                          }`}
+                        >
+                          {seats.label}
+                        </span>
+                      )}
+                      <span className="absolute bottom-2.5 left-3 text-xs font-semibold tracking-wide text-white drop-shadow-xs">
+                        {dateLabel}
+                      </span>
+                    </Link>
+
+                    <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <h3 className="font-editorial text-[17px] sm:text-lg font-bold text-[#0B2219] leading-snug line-clamp-2">
+                          <Link href={href} className="hover:text-[#E04F16] transition-colors">
+                            {ev.title}
+                          </Link>
+                        </h3>
+                        <p className="text-xs text-[#55615B] leading-relaxed">
+                          {(ev.location || "Western Ghats, Karnataka").replace(/,([^\s])/g, ", $1")}
+                          {details.duration ? ` · ${details.duration}` : ""}
+                        </p>
+                        {isSingleHero && ev.short_description && (
+                          <p className="text-sm text-[#55615B] line-clamp-2 pt-1">
+                            {ev.short_description}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between gap-2 mt-auto">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#55615B]">
+                            From
+                          </span>
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-lg font-extrabold tracking-tight text-[#0B2219]">
+                              {formatINR(ev.price)}
+                            </span>
+                            {ev.price !== null && ev.price > 0 && (
+                              <span className="text-[11px] text-[#55615B]">/ person</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {cardWhatsappHref && (
+                            <a
+                              href={cardWhatsappHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`WhatsApp enquiry for ${ev.title}`}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#F6F7F6] text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
+                            >
+                              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                          )}
+                          <QuickBookButton
+                            target={eventToQuickBookTarget(ev)}
+                            fallbackHref={href}
+                            label="Book Now"
+                            fallbackLabel="Details"
+                            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E04F16] px-4 text-xs font-bold text-white hover:bg-[#C6400C] active:scale-[0.98] transition-all whitespace-nowrap"
+                          />
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  </article>
                 );
-              }
+              })}
 
-              const href =
-                ev.category === "volunteer"
-                  ? `/volunteers/${ev.slug}`
-                  : `/events/${ev.slug}`;
-              const coverUrl = getEventCoverImageUrl(ev.category, ev.cover_image_url);
-              const details = resolveEventBookingDetails(ev);
-              const seats = getEventSeatAvailability(ev);
-              const dateLabel = formatEventDate(ev.start_date, ev.end_date);
-              const cardWhatsappHref = buildWhatsAppEnquiryUrl({
-                whatsappNumber: settings.whatsapp_number,
-                eventName: ev.title,
-                eventDate: dateLabel,
-              });
-
-              return (
-                <article
-                  key={ev.id}
-                  className={`group rounded-2xl overflow-hidden border border-black/5 bg-[#FFFFFF] shadow-[0_12px_36px_-10px_rgba(23,23,23,0.14)] flex flex-col text-[#1A241F] hover:shadow-[0_18px_42px_-12px_rgba(23,23,23,0.2)] transition-all shrink-0 snap-start md:w-auto md:max-w-none ${
-                    weekendEvents.length === 1
-                      ? "w-full"
-                      : "w-[84vw] max-w-[330px]"
+              {/* When fewer than 3 live weekend events exist, show a single helpful custom-date card */}
+              {weekendEvents.length < 3 && (
+                <div
+                  className={`rounded-2xl bg-[#F6F7F6] border border-black/[0.06] p-6 flex flex-col justify-between gap-5 ${
+                    weekendEvents.length === 1 ? "lg:col-span-4" : ""
                   }`}
                 >
-                  <Link href={href} className="relative h-32 sm:h-36 w-full bg-[#0f291e]/15 overflow-hidden block">
-                    <SafeImage
-                      src={coverUrl}
-                      fallbackSrc={getEventCoverImageUrl(ev.category, null)}
-                      alt={ev.cover_image_alt || ev.title}
-                      fill
-                      loading="eager"
-                      showPlaceholder={false}
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-[#0f291e]/80 via-transparent to-transparent"
-                    />
-                    <span className="absolute top-3 left-3 inline-flex items-center rounded-full bg-[#0f291e]/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FFFFFF]">
-                      {EVENT_CATEGORY_LABELS[ev.category]}
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center rounded-full bg-[#ECF4F0] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0B2219]">
+                      Private &amp; Group Batches
                     </span>
-                    {details.difficulty && (
-                      <span className="absolute top-3 right-3 inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold text-[#0f291e]">
-                        {details.difficulty}
-                      </span>
-                    )}
-                    <span className="absolute bottom-2.5 left-3 text-xs font-semibold text-[#FFFFFF]">
-                      {dateLabel}
-                    </span>
-                  </Link>
-
-                  <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
-                    <div className="space-y-2">
-                      <h2 className="font-editorial text-lg font-semibold leading-snug text-[#0f291e] line-clamp-1">
-                        <Link href={href} className="hover:text-[#0f291e] transition-colors">
-                          {ev.title}
-                        </Link>
-                      </h2>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#526058]">
-                        <span className="inline-flex items-center gap-1 truncate max-w-full">
-                          <MapPin className="h-3.5 w-3.5 text-[#0f291e] shrink-0" aria-hidden="true" />
-                          <span className="truncate">
-                            {(ev.location || "Western Ghats, Karnataka").replace(/,([^\s])/g, ", $1")}
-                          </span>
-                        </span>
-                        {details.duration && (
-                          <span className="inline-flex items-center gap-1 shrink-0">
-                            <Clock className="h-3.5 w-3.5 text-[#0f291e]" aria-hidden="true" />
-                            {details.duration}
-                          </span>
-                        )}
-                        {seats.label && (
-                          <span className="inline-flex items-center gap-1 shrink-0 font-semibold text-[#0f291e]">
-                            <Users className="h-3.5 w-3.5 text-[#b8431d]" aria-hidden="true" />
-                            {seats.label}
-                          </span>
-                        )}
-                      </div>
-                      <TripSpecsAccordion
-                        variant="light"
-                        fitnessRequirements={details.fitnessRequirements || details.ageRequirement}
-                        inclusions={details.inclusions}
-                        exclusions={details.exclusions}
-                        itinerary={details.itinerary}
-                        bookHref={ev.status === "published" ? `${href}#register` : href}
-                        bookLabel={ev.status === "published" ? "Book Adventure" : "View Details"}
-                        quickBookTarget={eventToQuickBookTarget(ev)}
-                      />
-                    </div>
-                    <div className="pt-3 border-t border-black/6 flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <span className="text-base font-bold text-[#0f291e]">
-                          {formatINR(ev.price)}
-                        </span>
-                        {ev.price !== null && ev.price > 0 && (
-                          <span className="text-[11px] text-[#526058] ml-1">/ person</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {cardWhatsappHref && (
-                          <a
-                            href={cardWhatsappHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`WhatsApp enquiry for ${ev.title}`}
-                            className="inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-[#0f291e]/30 bg-[#FAF9F6] text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
-                          >
-                            <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                          </a>
-                        )}
-                        <QuickBookButton
-                          target={eventToQuickBookTarget(ev)}
-                          fallbackHref={href}
-                          label="Book Now"
-                          fallbackLabel="View Details"
-                          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-xl bg-[#b8431d] px-4 py-2 sm:py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors"
-                        />
-                      </div>
-                    </div>
+                    <h3 className="font-editorial text-xl font-bold text-[#0B2219]">
+                      Want your own weekend date?
+                    </h3>
+                    <p className="text-sm text-[#55615B] leading-relaxed">
+                      Organize a custom trek, coastal escape, or campsite for your friends, family, school, or team.
+                    </p>
                   </div>
-                </article>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      href="/contact"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0B2219] px-4 text-xs font-bold text-white hover:bg-[#143326] transition-colors"
+                    >
+                      Plan Custom Trip
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/treks"
+                      className="inline-flex h-10 items-center rounded-full border border-black/12 bg-white px-4 text-xs font-semibold text-[#0B2219] hover:border-[#0B2219]/30 transition-colors"
+                    >
+                      Browse Trails
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* SECTION 02B — OFFER ZONE (Hidden automatically when no active admin offers exist) */}
+      <OfferZoneSection
+        offers={activeOffers}
+        whatsappNumber={settings.whatsapp_number}
+      />
+
+      {/* SECTION 03 — TRUST STRIP */}
+      <section aria-label="Why book with Kaggadu Adventures" className="bg-[#F6F7F6] border-y border-black/[0.05]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-6 sm:py-7">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {TRUST_HIGHLIGHTS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="flex items-center gap-3">
+                  <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFFFFF] border border-black/[0.06] text-[#E04F16] shadow-2xs">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-bold text-[#0B2219] leading-tight">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-[#55615B] leading-snug mt-0.5">
+                      {item.detail}
+                    </p>
+                  </div>
+                </div>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* SECTION 02 — ADVENTURE CATEGORIES (COMPACT) */}
-      <section
-        id="adventure-categories"
-        className="py-8 sm:py-12 bg-[#FFFFFF] border-y border-black/5"
-      >
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
+      {/* SECTION 04 — BROWSE BY CATEGORY */}
+      <section id="adventure-categories" className="py-10 sm:py-14 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
           <div className="flex items-end justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#0f291e]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
                 Curated Experiences
               </p>
-              <h2 className="font-editorial text-[clamp(1.4rem,3.2vw,2.1rem)] leading-[1.15] font-semibold text-[#0f291e]">
-                Find Your Next Adventure
+              <h2 className="font-editorial text-[clamp(1.45rem,3vw,2.15rem)] font-bold text-[#0B2219]">
+                Explore by Adventure Style
               </h2>
             </div>
             <Link
-              href="/events"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f291e] hover:underline shrink-0"
+              href="/treks"
+              className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-[#0B2219] hover:text-[#E04F16] transition-colors"
             >
-              View Schedule <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              Browse all <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {ADVENTURE_CATEGORIES.map((cat) => (
               <Link
                 key={cat.key}
                 href={cat.href}
-                className="group relative aspect-[4/3] sm:aspect-[16/11] lg:aspect-[5/4] overflow-hidden rounded-xl sm:rounded-2xl bg-[#0f291e] shadow-[0_8px_22px_-8px_rgba(23,23,23,0.18)] flex flex-col justify-end p-3 sm:p-4"
+                className="group relative aspect-[4/3] sm:aspect-[4/4.2] lg:aspect-[4/3.6] overflow-hidden rounded-2xl bg-[#0B2219] flex flex-col justify-end p-4 sm:p-5 shadow-[0_8px_24px_-12px_rgba(11,34,25,0.22)]"
               >
                 <SafeImage
                   src={cat.image}
@@ -546,26 +596,24 @@ export default async function HomePage() {
                   fill
                   loading="eager"
                   sizes="(max-width: 1024px) 50vw, 25vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#0f291e]/95 via-[#0f291e]/35 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#0B2219]/90 via-[#0B2219]/25 to-transparent"
                 />
-                <div className="relative z-10 space-y-0.5 sm:space-y-1 text-[#FFFFFF]">
-                  <span className="inline-block rounded-full bg-white/15 backdrop-blur-md px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#FAF9F6]">
+                <div className="relative z-10 text-white space-y-1">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">
                     {cat.eyebrow}
-                  </span>
-                  <h3 className="font-editorial text-base sm:text-xl font-semibold leading-tight">
-                    {cat.title}
-                  </h3>
-                  <p className="hidden md:block text-[11px] text-[#FAF9F6]/85 leading-snug line-clamp-1">
-                    {cat.description}
                   </p>
-                  <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-[#b8431d] group-hover:bg-[#963414] px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold text-[#FFFFFF] transition-colors shadow-xs">
-                    Explore {cat.title}
-                    <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-editorial text-lg sm:text-2xl font-bold leading-tight">
+                      {cat.title}
+                    </h3>
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur-sm group-hover:bg-[#E04F16] transition-colors">
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </div>
                 </div>
               </Link>
             ))}
@@ -573,23 +621,23 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 04 — UPCOMING EVENTS CALENDAR */}
-      <section id="upcoming-calendar" className="py-12 sm:py-20 lg:py-24 bg-[#FAF9F6]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0f291e]">
+      {/* SECTION 05 — INTERACTIVE CALENDAR */}
+      <section id="upcoming-calendar" className="py-12 sm:py-16 bg-[#F6F7F6] border-y border-black/[0.05]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
                 Live Departure Schedule
               </p>
-              <h2 className="font-editorial text-[clamp(1.65rem,4vw,2.75rem)] leading-[1.12] font-semibold text-[#0f291e]">
-                Mark Your Next Adventure
+              <h2 className="font-editorial text-[clamp(1.45rem,3vw,2.15rem)] font-bold text-[#0B2219]">
+                Pick a Date &amp; Go
               </h2>
             </div>
             <Link
               href="/events"
-              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 text-sm font-semibold text-[#0f291e] hover:underline self-start sm:self-auto"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#0B2219] hover:text-[#E04F16] transition-colors self-start sm:self-auto"
             >
-              View all events <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Full calendar <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
@@ -600,63 +648,56 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 04.5 — DECATHLON TREK & CAMPING GEAR */}
-      <DecathlonGearSection />
-
-      {/* SECTION 05 — VOLUNTEER EVENTS */}
-      <section className="py-12 sm:py-20 lg:py-24 bg-[#FFFFFF] border-y border-black/5">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
-            <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0f291e]">
+      {/* SECTION 06 — VOLUNTEERS */}
+      <section className="py-12 sm:py-16 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1 max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
                 Conservation &amp; Community
               </p>
-              <h2 className="font-editorial text-[clamp(1.65rem,4vw,2.75rem)] leading-[1.12] font-semibold text-[#0f291e]">
-                Give Back to Nature
+              <h2 className="font-editorial text-[clamp(1.45rem,3vw,2.15rem)] font-bold text-[#0B2219]">
+                Give Back to the Trails
               </h2>
-              <p className="text-sm sm:text-base text-[#1A241F]/80 leading-relaxed">
-                Be part of something meaningful. Join our community initiatives and help protect the natural environment.
-              </p>
             </div>
             <Link
               href="/volunteers"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#0f291e]/30 bg-[#FAF9F6] px-5 py-2.5 text-sm font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors shrink-0 self-start md:self-auto"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#0B2219] hover:text-[#E04F16] transition-colors self-start sm:self-auto"
             >
-              Volunteers Program
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Volunteers program <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
           {volunteerEvents.length === 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-2xl bg-[#FAF9F6] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-6 sm:p-10">
-              <div className="lg:col-span-5 relative aspect-[4/3] overflow-hidden rounded-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch rounded-2xl bg-[#F6F7F6] border border-black/[0.06] overflow-hidden">
+              <div className="lg:col-span-5 relative aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[240px]">
                 <SafeImage
                   src="/images/volunteer-cleanup.jpg"
                   fallbackSrc="/images/volunteer-cleanup.jpg"
                   alt="Volunteers planting saplings and cleaning forest trails"
                   fill
-                  loading="eager"
+                  loading="lazy"
                   sizes="(max-width: 1024px) 100vw, 40vw"
                   className="object-cover"
                 />
               </div>
-              <div className="lg:col-span-7 space-y-4">
-                <h3 className="font-editorial text-2xl font-semibold text-[#0f291e]">
-                  Upcoming Conservation Drives
+              <div className="lg:col-span-7 p-6 sm:p-8 space-y-3">
+                <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0B2219]">
+                  Upcoming Trail Cleanups &amp; Plantation Drives
                 </h3>
-                <p className="text-sm sm:text-base text-[#526058] leading-relaxed">
-                  Our community leads plastic cleanup drives, trek trail cleanups, native sapling plantations, and environmental awareness programs. New volunteer dates are published here as soon as they are scheduled.
+                <p className="text-sm text-[#55615B] leading-relaxed">
+                  Join our community for plastic cleanup sweeps, trail restoration, and native sapling drives across the Western Ghats.
                 </p>
-                <div className="flex flex-wrap gap-3 pt-2">
+                <div className="flex flex-wrap gap-2.5 pt-1">
                   <Link
                     href="/volunteers"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#b8431d] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E04F16] px-5 text-xs font-bold text-white hover:bg-[#C6400C] transition-colors"
                   >
-                    Explore Volunteer Initiatives
+                    Explore Volunteer Drives
                   </Link>
                   <Link
                     href="/contact"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0f291e]/30 bg-[#0f291e]/5 px-6 py-2.5 text-sm font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
+                    className="inline-flex h-10 items-center rounded-full border border-black/12 bg-white px-5 text-xs font-semibold text-[#0B2219] hover:border-[#0B2219]/30 transition-colors"
                   >
                     Register Interest
                   </Link>
@@ -669,7 +710,7 @@ export default async function HomePage() {
                 <VolunteerEventCard event={volunteerEvents[0]} variant="horizontal" />
               </div>
               <div className="lg:col-span-5 flex">
-                <ConservationCommitmentsPanel />
+                <ConservationCommitmentsPanel surfaceClass="bg-[#F6F7F6]" />
               </div>
             </div>
           ) : (
@@ -686,41 +727,41 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 06 — TREK LEADERS */}
-      <section className="py-12 sm:py-20 lg:py-24 bg-[#FAF9F6]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0f291e]">
+      {/* SECTION 07 — TREK LEADERS */}
+      <section className="py-12 sm:py-16 bg-[#F6F7F6] border-y border-black/[0.05]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
                 Experienced Guides
               </p>
-              <h2 className="font-editorial text-[clamp(1.65rem,4vw,2.75rem)] leading-[1.12] font-semibold text-[#0f291e]">
-                The People Behind the Journey
+              <h2 className="font-editorial text-[clamp(1.45rem,3vw,2.15rem)] font-bold text-[#0B2219]">
+                Meet Your Trek Leaders
               </h2>
             </div>
             <Link
               href="/trek-leaders"
-              className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-1.5 text-sm font-semibold text-[#0f291e] hover:underline self-start sm:self-auto"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#0B2219] hover:text-[#E04F16] transition-colors self-start sm:self-auto"
             >
-              All Trek Leaders <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              All leaders <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
           {trekLeaders.length === 0 ? (
-            <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-8 sm:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-              <div className="space-y-2 max-w-2xl">
-                <h3 className="font-editorial text-2xl font-semibold text-[#0f291e]">
-                  Meet Our Trek Leaders
+            <div className="rounded-2xl bg-[#FFFFFF] border border-black/[0.06] p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="space-y-1.5 max-w-xl">
+                <h3 className="font-editorial text-xl font-bold text-[#0B2219]">
+                  Guided by Local Western Ghats Leaders
                 </h3>
-                <p className="text-sm sm:text-base text-[#526058]">
-                  Our treks and outdoor journeys are led by experienced Western Ghats guides trained in trail safety and nature interpretation.
+                <p className="text-sm text-[#55615B]">
+                  Every batch is led by trained trek leaders focused on safety, trail etiquette, and nature interpretation.
                 </p>
               </div>
               <Link
                 href="/trek-leaders"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0f291e] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#1A241F] transition-colors shrink-0 shadow-xs"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0B2219] px-5 text-xs font-bold text-white shrink-0"
               >
-                View Trek Leaders <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                View Leaders <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
           ) : trekLeaders.length === 1 ? (
@@ -734,7 +775,7 @@ export default async function HomePage() {
             </div>
           ) : (
             <div
-              className={`grid grid-cols-1 gap-8 ${
+              className={`grid grid-cols-1 gap-6 ${
                 trekLeaders.length === 2 ? "md:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"
               }`}
             >
@@ -746,259 +787,158 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 07 — GOOGLE REVIEW */}
-      <section className="py-12 sm:py-16 bg-[#FFFFFF] border-t border-black/5">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-[#FAF9F6] border border-black/5 shadow-[0_6px_28px_-8px_rgba(23,23,23,0.08)] p-6 sm:p-10 lg:p-12 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0f291e] inline-flex items-center gap-1.5">
-                <Star className="h-3.5 w-3.5 text-[#b8431d]" aria-hidden="true" />
-                Community Feedback
+      {/* SECTION 08 — COMPACT BILINGUAL TREKKING BENEFITS */}
+      <section className="py-12 sm:py-16 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
+                Why Trek With Kaggadu
               </p>
-              <h2 className="font-editorial text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.15] font-semibold text-[#0f291e]">
-                Share Your Kaggadu Experience
+              <h2 className="font-editorial text-[clamp(1.45rem,3vw,2.15rem)] font-bold text-[#0B2219]">
+                Benefits of Trekking · <span className="font-kannada font-bold">ಚಾರಣದ ಪ್ರಯೋಜನಗಳು</span>
               </h2>
-              <p className="text-sm sm:text-base text-[#1A241F]/80">
-                Trekked, camped, or volunteered with us? Your review helps fellow nature lovers discover Kaggadu Adventures.
-              </p>
             </div>
-            <a
-              href={
-                settings.google_review_url ||
-                "https://g.page/r/Cbm5xxD4yuq-EAI/review"
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#0f291e] px-6 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#1A241F] transition-colors shrink-0 shadow-xs"
-            >
-              <Star className="h-4 w-4 text-[#b8431d]" aria-hidden="true" />
-              Leave a Google Review
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 07.2 — WHY TREK WITH KAGGADU (KANNADA & ENGLISH) */}
-      <section className="py-12 sm:py-20 lg:py-24 bg-[#FAF9F6] border-t border-black/5">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12">
-          {/* Top Row: Editorial Intro + Sunrise Trail Photo */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
-            <div className="lg:col-span-6 space-y-4 sm:space-y-5">
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-kannada inline-flex items-center rounded-full bg-[#0f291e]/10 px-3 py-1 text-[11px] sm:text-xs font-semibold text-[#0f291e]">
-                    ಚಾರಣದ ವಿವರ ಮತ್ತು ಪ್ರಯೋಜನಗಳು
-                  </span>
-                  <span className="inline-flex items-center rounded-full bg-[#b8431d]/10 px-3 py-1 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#963414]">
-                    Benefits of Trekking
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h2 className="font-editorial text-[clamp(1.65rem,4vw,2.6rem)] font-semibold text-[#0f291e] leading-[1.15]">
-                  Why Trek With Kaggadu Adventures
-                </h2>
-                <p className="font-kannada text-base sm:text-xl font-bold text-[#0f291e] leading-snug">
-                  ಪ್ರಕೃತಿಯೊಂದಿಗೆ ನಡೆಯಿರಿ — ಚಾರಣದ ವಿವರ ಮತ್ತು ಪ್ರಯೋಜನಗಳು
-                </p>
-              </div>
-
-              <p className="text-sm sm:text-base text-[#1A241F]/80 leading-relaxed max-w-xl">
-                {settings.intro_body}
-              </p>
-
-              <div className="pt-1 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
-                <Link
-                  href="/treks"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#b8431d] px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs text-center"
-                >
-                  Explore Treks
-                  <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/events"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#0f291e]/15 bg-[#FFFFFF] px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[#0f291e] hover:bg-[#0f291e] hover:text-[#FFFFFF] transition-colors text-center shadow-xs"
-                >
-                  Upcoming Batches
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-black/5 bg-[#E3E6E2]/40 shadow-[0_8px_28px_-8px_rgba(23,23,23,0.12)]">
-                <SafeImage
-                  src={settings.intro_image_url}
-                  fallbackSrc="/images/intro-trail.jpg"
-                  alt="Trekkers watching golden sunrise over misty Western Ghats mountain ridges"
-                  fill
-                  loading="eager"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover object-center"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#0f291e]/60 via-transparent to-transparent"
-                />
-                <p className="absolute bottom-4 left-4 right-4 text-xs font-medium uppercase tracking-[0.18em] text-[#FAF9F6]">
-                  {settings.supporting_tagline}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Row: Full-Width Kannada & English Point-Wise Benefit Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-            {BENEFIT_LANGUAGE_BLOCKS.map((block) => (
-              <div
-                key={block.key}
-                className={`rounded-2xl border overflow-hidden shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] flex flex-col ${block.cardClass}`}
-              >
-                <div
-                  className={`h-1.5 w-full ${
-                    block.isKannada ? "bg-[#0f291e]" : "bg-[#b8431d]"
-                  }`}
-                  aria-hidden="true"
-                />
-                <div className="p-5 sm:p-8 space-y-4 sm:space-y-5 flex-1">
-                  <div
-                    className={`pb-3 border-b flex items-center justify-between gap-3 ${block.headerBorderClass}`}
-                  >
-                    <h3
-                      className={`${block.isKannada ? "font-kannada " : ""}text-lg sm:text-xl font-bold text-[#0f291e]`}
-                    >
-                      {block.heading}
-                    </h3>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
-                        block.isKannada
-                          ? "bg-[#0f291e]/12 text-[#0f291e]"
-                          : "bg-[#b8431d]/12 text-[#b8431d]"
-                      }`}
-                    >
-                      {block.isKannada ? "ಕನ್ನಡ" : "English"}
-                    </span>
-                  </div>
-                  <ol className={`space-y-4 ${block.isKannada ? "font-kannada" : ""}`}>
-                    {block.points.map((pt) => (
-                      <li key={pt.num} className="flex items-start gap-3">
-                        <span
-                          className={`mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold shrink-0 ${block.numBadgeClass}`}
-                        >
-                          {pt.num}
-                        </span>
-                        <div className="space-y-0.5">
-                          <p className="text-sm sm:text-[15px] font-bold text-[#0f291e]">
-                            {pt.title}
-                          </p>
-                          <p className={`text-xs sm:text-sm leading-relaxed ${block.detailClass}`}>
-                            {pt.detail}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* TRUST & QUALITY BAR */}
-      <section aria-label="Kaggadu Adventures Standards" className="bg-[#FFFFFF] border-t border-black/5">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {TRUST_HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title} className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0f291e]/10 text-[#0f291e]">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div className="space-y-0.5 min-w-0">
-                    <p className="text-xs sm:text-sm font-semibold text-[#0f291e] leading-snug">{item.title}</p>
-                    <p className="text-[11px] sm:text-xs text-[#526058] leading-snug">{item.detail}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 08 — CALL TO ACTION */}
-      <section className="py-14 sm:py-24 bg-[#0f291e] text-[#FFFFFF]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 text-center space-y-5 sm:space-y-6">
-          <h2 className="font-editorial text-[clamp(1.85rem,4.5vw,3rem)] leading-[1.12] font-semibold max-w-2xl mx-auto">
-            Your Next Story Starts Here
-          </h2>
-          <p className="text-sm sm:text-lg text-[#FAF9F6]/85 max-w-xl mx-auto">
-            The mountains are calling. Discover your next experience with Kaggadu Adventures.
-          </p>
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2.5 sm:gap-4 pt-1 sm:pt-2 max-w-xl sm:max-w-none mx-auto">
             <Link
-              href="/events"
-              className="col-span-2 sm:col-span-1 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#b8431d] px-7 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-sm"
+              href="/treks"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#0B2219] hover:text-[#E04F16] transition-colors self-start sm:self-auto"
             >
-              Explore Adventures
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              Explore treks <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            {whatsappUrl && (
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="rounded-2xl border border-black/[0.07] bg-[#F6F7F6] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-black/[0.07]">
+                <h3 className="font-kannada text-base sm:text-lg font-bold text-[#0B2219]">
+                  ಚಾರಣದ ಪ್ರಯೋಜನಗಳು
+                </h3>
+                <span className="rounded-full bg-[#0B2219] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                  ಕನ್ನಡ
+                </span>
+              </div>
+              <ol className="font-kannada space-y-3">
+                {KANNADA_TREKKING_POINTS.map((pt) => (
+                  <li key={pt.num} className="flex items-start gap-3">
+                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B2219] text-[12px] font-bold leading-none text-white pt-[1px]">
+                      {pt.num}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#0B2219] leading-snug">{pt.title}</p>
+                      <p className="text-xs text-[#55615B] leading-relaxed">{pt.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="rounded-2xl border border-black/[0.07] bg-[#F6F7F6] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-black/[0.07]">
+                <h3 className="font-editorial text-base sm:text-lg font-bold text-[#0B2219]">
+                  Trekking Benefits
+                </h3>
+                <span className="rounded-full bg-[#E04F16] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                  English
+                </span>
+              </div>
+              <ol className="space-y-3">
+                {ENGLISH_TREKKING_POINTS.map((pt) => (
+                  <li key={pt.num} className="flex items-start gap-3">
+                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E04F16] text-[12px] font-bold leading-none text-white">
+                      {pt.num}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#0B2219] leading-snug">{pt.title}</p>
+                      <p className="text-xs text-[#55615B] leading-relaxed">{pt.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 09 — COMPACT PARTNER GEAR STRIP */}
+      <DecathlonGearSection />
+
+      {/* SECTION 10 — FINAL CTA CARD */}
+      <section className="py-10 sm:py-14 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl bg-[#0B2219] text-white px-6 py-10 sm:px-12 sm:py-14 text-center space-y-5 shadow-[0_24px_56px_-20px_rgba(11,34,25,0.4)]">
+            <p className="inline-flex items-center rounded-full bg-white/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F2855A]">
+              Ready for the Western Ghats?
+            </p>
+            <h2 className="font-editorial text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.1] font-bold max-w-2xl mx-auto">
+              Your Next Story Starts Here
+            </h2>
+            <p className="text-sm sm:text-base text-white/80 max-w-xl mx-auto">
+              Pick a weekend departure, reserve your seat with a {BOOKING_ADVANCE_PERCENT}% advance, and let our guides handle the rest.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
+              <Link
+                href="/events"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#E04F16] px-7 text-sm font-bold text-white hover:bg-[#C6400C] transition-colors shadow-[0_8px_20px_-8px_rgba(224,79,22,0.65)]"
+              >
+                Explore Departures
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white/12 border border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+                >
+                  <MessageCircle className="h-4 w-4 text-[#25D366]" aria-hidden="true" />
+                  WhatsApp
+                </a>
+              )}
               <a
-                href={whatsappUrl}
+                href={instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-[#1A241F] px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#0f291e] transition-colors"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white/12 border border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
               >
-                <MessageCircle className="h-4 w-4 text-[#FFFFFF] shrink-0" aria-hidden="true" />
-                <span>WhatsApp</span>
+                <InstagramIcon className="h-4 w-4 text-[#F2855A]" />
+                Instagram
               </a>
-            )}
-            <a
-              href={instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Follow Kaggadu Adventures on Instagram"
-              className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-gradient-to-r from-[#831843] to-[#b8431d] px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:brightness-110 transition-all shadow-sm ${
-                !whatsappUrl ? "col-span-2 sm:col-span-1" : ""
-              }`}
-            >
-              <InstagramIcon className="h-4 w-4 shrink-0" />
-              <span>Follow Instagram</span>
-            </a>
-            <Link
-              href="/contact"
-              className="col-span-2 sm:col-span-1 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/40 px-4 sm:px-6 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-white/10 transition-colors"
-            >
-              Contact Us
-            </Link>
-          </div>
-          {(settings.contact_phone || settings.secondary_phone) && (
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs sm:text-sm text-[#CBD5CE]">
-              <span className="w-full sm:w-auto uppercase tracking-[0.16em] text-[11px] font-semibold text-[#CBD5CE]/80">
-                Direct Helpline:
-              </span>
-              {settings.contact_phone && (
-                <a
-                  href={`tel:${settings.contact_phone}`}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/20 bg-[#FFFFFF]/5 px-3.5 py-1.5 font-medium text-[#FFFFFF] hover:border-[#b8431d] hover:bg-[#b8431d] transition-colors"
-                >
-                  <Phone className="h-3.5 w-3.5 text-[#FFFFFF]" aria-hidden="true" />
-                  {settings.contact_phone}
-                </a>
-              )}
-              {settings.secondary_phone && (
-                <a
-                  href={`tel:${settings.secondary_phone}`}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/20 bg-[#FFFFFF]/5 px-3.5 py-1.5 font-medium text-[#FFFFFF] hover:border-[#b8431d] hover:bg-[#b8431d] transition-colors"
-                >
-                  <Phone className="h-3.5 w-3.5 text-[#FFFFFF]" aria-hidden="true" />
-                  {settings.secondary_phone}
-                </a>
-              )}
+              <a
+                href={settings.google_review_url || "https://g.page/r/Cbm5xxD4yuq-EAI/review"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white/12 border border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+              >
+                <Star className="h-4 w-4 text-[#FACC15]" aria-hidden="true" />
+                Leave a Review
+              </a>
             </div>
-          )}
+            {(settings.contact_phone || settings.secondary_phone) && (
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 text-xs text-white/75">
+                <span className="uppercase tracking-[0.14em] text-[10px] font-bold text-white/55">
+                  Helpline:
+                </span>
+                {settings.contact_phone && (
+                  <a
+                    href={`tel:${settings.contact_phone}`}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/8 px-3 py-1 font-semibold text-white hover:bg-white/18 transition-colors"
+                  >
+                    <Phone className="h-3 w-3 text-[#F2855A]" aria-hidden="true" />
+                    {settings.contact_phone}
+                  </a>
+                )}
+                {settings.secondary_phone && (
+                  <a
+                    href={`tel:${settings.secondary_phone}`}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/8 px-3 py-1 font-semibold text-white hover:bg-white/18 transition-colors"
+                  >
+                    <Phone className="h-3 w-3 text-[#F2855A]" aria-hidden="true" />
+                    {settings.secondary_phone}
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </div>

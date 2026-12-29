@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --slate-pine: #0f291e;
-  --mist-off-white: #faf9f6;
+  --slate-pine: #0b2219;
+  --mist-off-white: #f6f7f6;
   --pure-white: #ffffff;
-  --sunrise-orange: #b8431d;
-  --sunrise-orange-hover: #963414;
-  --trail-moss: #0f291e;
-  --trail-moss-dark: #1a241f;
-  --mist-grey: #e5e5e5;
-  --deep-slate: #1a241f;
-  --muted-slate: #526058;
+  --sunrise-orange: #e04f16;
+  --sunrise-orange-hover: #c6400c;
+  --trail-moss: #0b2219;
+  --trail-moss-dark: #142b22;
+  --mist-grey: #e5e8e6;
+  --deep-slate: #181e1b;
+  --muted-slate: #55615b;
 }
 
 @theme inline {
@@ -22,7 +22,7 @@
   --color-mist-grey: var(--mist-grey);
   --color-slate: var(--deep-slate);
 
-  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-jakarta), var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-kannada-ui: var(--font-kannada), var(--font-sans);
 }
@@ -33,17 +33,18 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5.5rem;
+  scroll-padding-top: 5.25rem;
   overflow-x: clip;
 }
 
 body {
-  background-color: var(--mist-off-white);
+  background-color: var(--pure-white);
   color: var(--deep-slate);
   font-family: var(--font-sans);
-  line-height: 1.65;
+  line-height: 1.55;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
@@ -52,6 +53,7 @@ h3,
 h4,
 .font-editorial {
   font-family: var(--font-serif);
+  letter-spacing: -0.025em;
 }
 
 @layer base {

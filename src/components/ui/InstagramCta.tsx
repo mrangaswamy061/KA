@@ -59,7 +59,7 @@ export function InstagramHighlightsLink({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Watch Instagram Highlights for ${title || "this trek"}`}
-        className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#b8431d]/25 bg-[#b8431d]/[0.06] px-3.5 py-2 text-xs font-semibold text-[#b8431d] hover:bg-[#b8431d] hover:text-[#FFFFFF] transition-colors ${className}`}
+        className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#E04F16]/25 bg-[#E04F16]/[0.06] px-3.5 py-2 text-xs font-semibold text-[#E04F16] hover:bg-[#E04F16] hover:text-[#FFFFFF] transition-colors ${className}`}
       >
         <InstagramIcon className="h-3.5 w-3.5 shrink-0" />
         <span>Insta Highlights</span>
@@ -74,9 +74,9 @@ export function InstagramHighlightsLink({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#0f291e]/20 bg-[#FAF9F6] px-5 py-3 text-sm font-semibold text-[#0f291e] hover:border-[#b8431d] hover:text-[#b8431d] transition-colors ${className}`}
+        className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[#0B2219]/20 bg-[#F6F7F6] px-5 py-3 text-sm font-semibold text-[#0B2219] hover:border-[#E04F16] hover:text-[#E04F16] transition-colors ${className}`}
       >
-        <InstagramIcon className="h-4 w-4 text-[#b8431d] shrink-0" />
+        <InstagramIcon className="h-4 w-4 text-[#E04F16] shrink-0" />
         <span>Watch Insta Highlights</span>
         <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
       </a>
@@ -85,14 +85,14 @@ export function InstagramHighlightsLink({
 
   return (
     <section
-      className={`rounded-2xl bg-[#FFFFFF] border border-[#b8431d]/20 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${className}`}
+      className={`rounded-2xl bg-[#FFFFFF] border border-[#E04F16]/20 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${className}`}
     >
       <div className="space-y-1.5 min-w-0">
-        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#b8431d]">
+        <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#E04F16]">
           <InstagramIcon className="h-3.5 w-3.5 shrink-0" />
           <span>Trail Stories &amp; Reels</span>
         </p>
-        <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+        <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
           Instagram Highlights
         </h2>
         <p className="text-sm text-[#526058] leading-relaxed">
@@ -105,7 +105,7 @@ export function InstagramHighlightsLink({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="w-full sm:w-auto inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#0f291e] px-6 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#b8431d] transition-colors shadow-xs"
+        className="w-full sm:w-auto inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#0B2219] px-6 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#E04F16] transition-colors shadow-xs"
       >
         <InstagramIcon className="h-4 w-4 shrink-0" />
         <span>View Insta Highlights</span>

@@ -76,14 +76,14 @@ export default async function NotFound() {
   ];
 
   return (
-    <div className="pt-24 sm:pt-28 pb-20 bg-[#FAF9F6] min-h-[75vh] flex items-center">
+    <div className="pt-24 sm:pt-28 pb-20 bg-[#F6F7F6] min-h-[75vh] flex items-center">
       <div className="mx-auto w-full max-w-[760px] px-4 sm:px-6 lg:px-8">
         <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_8px_30px_-10px_rgba(23,23,23,0.1)] p-6 sm:p-10 space-y-6">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b8431d]">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E04F16]">
               Page Not Found
             </p>
-            <h1 className="font-editorial text-[clamp(1.75rem,4.5vw,2.5rem)] leading-[1.12] font-semibold text-[#0f291e]">
+            <h1 className="font-editorial text-[clamp(1.75rem,4.5vw,2.5rem)] leading-[1.12] font-semibold text-[#0B2219]">
               Looks like this trail link drifted off the path.
             </h1>
             <p className="text-sm sm:text-base text-[#526058] leading-relaxed">

@@ -17,24 +17,29 @@ export function hasSupabaseConfigMismatch(): boolean {
   return isSupabaseServerConfigured() && !hasSupabaseAdminKey();
 }
 
-export async function getAuthenticatedStaffProfile(): Promise<Profile | null> {
+export interface StaffAuthState {
+  profile: Profile | null;
+  reason: "ok" | "unauthenticated" | "unauthorized";
+}
+
+export async function getAuthenticatedStaffState(): Promise<StaffAuthState> {
   if (isLocalAdminLoginEnabled()) {
     const localProfile = await getLocalStaffProfile();
-    if (localProfile) return localProfile;
+    if (localProfile) return { profile: localProfile, reason: "ok" };
   }
 
   if (!isSupabaseServerConfigured()) {
-    return null;
+    return { profile: null, reason: "unauthenticated" };
   }
 
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return null;
+  if (!supabase) return { profile: null, reason: "unauthenticated" };
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return null;
+  if (!user) return { profile: null, reason: "unauthenticated" };
 
   const { data: profile, error } = await supabase
     .from("profiles")
@@ -42,17 +47,22 @@ export async function getAuthenticatedStaffProfile(): Promise<Profile | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (error || !profile) return null;
+  if (error || !profile) return { profile: null, reason: "unauthorized" };
   if (profile.role !== "admin" && profile.role !== "content_manager") {
-    return null;
+    return { profile: null, reason: "unauthorized" };
   }
 
   const cookieStore = await cookies();
   const slotToken = cookieStore.get(ADMIN_SLOT_COOKIE)?.value;
   const slot = verifyLocalSessionToken(slotToken);
   if (!slot?.sessionId || !(await isAdminSessionSlotActive(slot.sessionId))) {
-    return null;
+    return { profile: null, reason: "unauthenticated" };
   }
 
-  return profile as Profile;
+  return { profile: profile as Profile, reason: "ok" };
+}
+
+export async function getAuthenticatedStaffProfile(): Promise<Profile | null> {
+  const { profile } = await getAuthenticatedStaffState();
+  return profile;
 }

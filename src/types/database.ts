@@ -228,3 +228,22 @@ export interface WebsiteSettings {
   google_analytics_id: string | null;
   updated_at: string;
 }
+
+export interface OfferRecord {
+  id: string;
+  title: string;
+  badge: string | null;
+  description: string;
+  coupon_code: string | null;
+  discount_text: string | null;
+  original_price: number | null;
+  offer_price: number | null;
+  valid_until: string | null;
+  cta_label: string | null;
+  cta_url: string | null;
+  cover_image_url: string | null;
+  is_published: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}

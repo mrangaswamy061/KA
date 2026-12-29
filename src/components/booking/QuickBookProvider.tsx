@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { ArrowRight, Calendar, MapPin, Users, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import type { EventCategory } from "@/types/database";
 import type { QuickBookTarget } from "@/lib/booking/quick-book";
 export type { QuickBookTarget } from "@/lib/booking/quick-book";
@@ -83,7 +83,7 @@ export function QuickBookProvider({
           role="dialog"
           aria-modal="true"
           aria-labelledby="quick-book-title"
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-[#0f291e]/70 backdrop-blur-xs p-0 sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-[#0B2219]/65 backdrop-blur-xs p-0 sm:p-4"
           onClick={closeQuickBook}
         >
           <div
@@ -99,39 +99,33 @@ export function QuickBookProvider({
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 bg-[#FFFFFF]/95 backdrop-blur-md border-b border-black/8 px-5 sm:px-6 pt-3 sm:pt-5 pb-4">
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center rounded-full bg-[#0f291e] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FFFFFF]">
+                  <span className="inline-flex items-center rounded-full bg-[#0B2219] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FFFFFF]">
                     {CATEGORY_LABELS[target.category]}
                   </span>
                   {target.seatLabel && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] border border-black/10 px-2.5 py-0.5 text-[10px] font-semibold text-[#0f291e]">
-                      <Users className="h-3 w-3 text-[#b8431d]" aria-hidden="true" />
+                    <span className="inline-flex items-center rounded-full bg-[#FFF3EE] px-2.5 py-0.5 text-[10px] font-bold text-[#C6400C]">
                       {target.seatLabel}
                     </span>
                   )}
                 </div>
                 <h2
                   id="quick-book-title"
-                  className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e] leading-snug break-words"
+                  className="font-editorial text-xl sm:text-2xl font-bold text-[#0B2219] leading-snug break-words"
                 >
                   {target.title}
                 </h2>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#526058]">
-                  <span className="inline-flex items-center gap-1 font-medium text-[#0f291e]">
-                    <Calendar className="h-3.5 w-3.5 text-[#b8431d]" aria-hidden="true" />
-                    {target.dateLabel}
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 text-[#0f291e]" aria-hidden="true" />
-                    {target.location}
-                  </span>
-                </div>
+                <p className="text-xs text-[#55615B]">
+                  <span className="font-semibold text-[#0B2219]">{target.dateLabel}</span>
+                  {" · "}
+                  <span>{target.location}</span>
+                </p>
               </div>
 
               <button
                 type="button"
                 onClick={closeQuickBook}
                 aria-label="Close booking drawer"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/10 bg-[#FAF9F6] text-[#1A241F] hover:bg-[#0f291e] hover:text-[#FFFFFF] transition-colors"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/10 bg-[#F6F7F6] text-[#1A241F] hover:bg-[#0B2219] hover:text-[#FFFFFF] transition-colors"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -159,7 +153,7 @@ export function QuickBookProvider({
                 <Link
                   href={detailHref}
                   onClick={closeQuickBook}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[#0f291e] hover:underline"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[#0B2219] hover:underline"
                 >
                   View Full Itinerary &amp; Safety Guide
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

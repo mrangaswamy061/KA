@@ -33,9 +33,9 @@ export function WhatsAppButton({
 
   if (!url) {
     return (
-      <div className="rounded-xl border border-black/5 bg-[#FAF9F6] px-4 py-3 text-xs text-[#1A241F]/75">
+      <div className="rounded-xl border border-black/5 bg-[#F6F7F6] px-4 py-3 text-xs text-[#1A241F]/75">
         WhatsApp enquiry number is not configured yet. Please use the online registration form or{" "}
-        <Link href="/contact" className="underline text-[#0f291e] font-medium">
+        <Link href="/contact" className="underline text-[#0B2219] font-medium">
           Contact Us
         </Link>
         .
@@ -51,7 +51,7 @@ export function WhatsAppButton({
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#0f291e]/30 bg-[#0f291e]/5 px-5 py-3 text-sm font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors ${className}`}
+        className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#0B2219]/30 bg-[#0B2219]/5 px-5 py-3 text-sm font-semibold text-[#0B2219] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors ${className}`}
       >
         <MessageCircle className="h-4 w-4" aria-hidden="true" />
         <span>{label}</span>

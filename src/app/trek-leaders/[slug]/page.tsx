@@ -49,7 +49,7 @@ export default async function TrekLeaderDetailPage({
   const leaderJsonLd = buildTrekLeaderJsonLd(leader, getSiteBaseUrl());
 
   return (
-    <div className="pt-20 sm:pt-24 pb-20 bg-[#FAF9F6]">
+    <div className="pt-20 sm:pt-24 pb-20 bg-[#F6F7F6]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(leaderJsonLd) }}
@@ -57,7 +57,7 @@ export default async function TrekLeaderDetailPage({
       <div className="mx-auto max-w-[1000px] px-4 sm:px-6 lg:px-8 space-y-8">
         <Link
           href="/trek-leaders"
-          className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 text-sm font-medium text-[#0f291e] hover:underline"
+          className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 text-sm font-medium text-[#0B2219] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Trek Leaders
@@ -76,22 +76,22 @@ export default async function TrekLeaderDetailPage({
                 className="object-cover object-[50%_18%]"
               />
             ) : (
-              <div className="flex h-full items-center justify-center text-[#0f291e]">
+              <div className="flex h-full items-center justify-center text-[#0B2219]">
                 <Sparkles className="h-10 w-10" aria-hidden="true" />
               </div>
             )}
           </div>
           <div className="md:col-span-7 space-y-4">
-            <h1 className="font-editorial text-[clamp(1.65rem,4.5vw,2.25rem)] leading-tight font-semibold text-[#0f291e]">
+            <h1 className="font-editorial text-[clamp(1.65rem,4.5vw,2.25rem)] leading-tight font-semibold text-[#0B2219]">
               {leader.full_name}
             </h1>
             {leader.specialisation && (
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b8431d]">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E04F16]">
                 {leader.specialisation}
               </p>
             )}
             {leader.experience && (
-              <p className="text-sm font-semibold text-[#0f291e]">
+              <p className="text-sm font-semibold text-[#0B2219]">
                 Experience: {leader.experience}
               </p>
             )}

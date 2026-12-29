@@ -7,7 +7,10 @@ import {
 import { attachEventBookingCounts } from "@/lib/services/event-enrichment";
 import { syncConductedEventsToDraft } from "@/lib/events/auto-archive";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { executeWithOptionalColumnFallback } from "@/lib/supabase/schema-fallback";
+import {
+  executeWithOptionalColumnFallback,
+  isOptionalColumnKnownMissing,
+} from "@/lib/supabase/schema-fallback";
 import {
   encodeHighlightsWithInstagramFallback,
   normalizeEventRecord,
@@ -22,6 +25,13 @@ import {
   safeSlug,
 } from "@/lib/utils/format";
 import type { EventCategory, EventRecord, EventStatus } from "@/types/database";
+
+const EVENT_REVALIDATE_PATHS = ["/", "/events", "/treks", "/trips", "/camping", "/kids", "/volunteers", "/sitemap.xml"];
+
+function isUniqueViolation(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === "23505" || /duplicate key|unique constraint/i.test(error.message || "");
+}
 
 const DIRECT_STRING_FIELDS = [
   "category",
@@ -61,7 +71,7 @@ export async function GET() {
     );
   }
 
-  await syncConductedEventsToDraft({ force: true, revalidate: true });
+  await syncConductedEventsToDraft({ revalidate: true });
 
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
@@ -185,21 +195,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ item: normalizeEventRecord(item) }, { status: 201 });
   }
 
-  const { data: existingSlug } = await supabase
-    .from("events")
-    .select("id")
-    .eq("slug", baseSlug)
-    .maybeSingle();
-
-  const finalSlug = existingSlug
-    ? `${baseSlug}-${Date.now().toString(36)}`
-    : baseSlug;
+  const knownMissingIg = isOptionalColumnKnownMissing("events", "instagram_highlights_url");
+  const insertHighlights =
+    knownMissingIg && parsedIg.value
+      ? encodeHighlightsWithInstagramFallback(cleanHighlights, parsedIg.value)
+      : cleanHighlights;
 
   const insertPayload: Record<string, unknown> = {
     adventure_id: body.adventure_id || null,
     category: body.category || "trek",
     title,
-    slug: finalSlug,
+    slug: baseSlug,
     short_description: body.short_description || "",
     description: body.description || "",
     location: body.location || "",
@@ -220,18 +226,28 @@ export async function POST(request: Request) {
     difficulty: body.difficulty || null,
     duration: body.duration || null,
     fitness_requirements: body.fitness_requirements || null,
-    highlights: cleanHighlights,
+    highlights: insertHighlights,
     instagram_highlights_url: parsedIg.value,
     itinerary: Array.isArray(body.itinerary) ? body.itinerary : [],
     inclusions: Array.isArray(body.inclusions) ? body.inclusions : [],
     exclusions: Array.isArray(body.exclusions) ? body.exclusions : [],
   };
 
-  const { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
+  let { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
     insertPayload,
     async (safePayload) =>
-      supabase.from("events").insert(safePayload).select("*").single()
+      supabase.from("events").insert(safePayload).select("*").single(),
+    "events"
   );
+
+  if (isUniqueViolation(error)) {
+    ({ data, error, omittedColumns } = await executeWithOptionalColumnFallback(
+      { ...insertPayload, slug: `${baseSlug}-${Date.now().toString(36)}` },
+      async (safePayload) =>
+        supabase.from("events").insert(safePayload).select("*").single(),
+      "events"
+    ));
+  }
 
   if (error || !data) {
     return NextResponse.json({ error: error?.message || "Insert failed." }, { status: 400 });
@@ -239,7 +255,11 @@ export async function POST(request: Request) {
 
   let finalRow = data as EventRecord;
   let warning: string | undefined;
-  if (omittedColumns.includes("instagram_highlights_url") && parsedIg.value) {
+  if (
+    !knownMissingIg &&
+    omittedColumns.includes("instagram_highlights_url") &&
+    parsedIg.value
+  ) {
     if (!omittedColumns.includes("highlights")) {
       const { data: fallbackRow } = await supabase
         .from("events")
@@ -256,7 +276,7 @@ export async function POST(request: Request) {
     }
   }
 
-  revalidatePublicContent();
+  revalidatePublicContent(EVENT_REVALIDATE_PATHS);
   return NextResponse.json(
     { item: normalizeEventRecord(finalRow), omittedColumns, warning },
     { status: 201 }
@@ -388,24 +408,16 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ item: normalizeEventRecord(db.events[idx]) });
   }
 
-  if (typeof updates.slug === "string") {
-    const { data: slugOwner } = await supabase
-      .from("events")
-      .select("id")
-      .eq("slug", updates.slug)
-      .neq("id", body.id)
-      .maybeSingle();
-    if (slugOwner) {
-      return NextResponse.json(
-        { error: "Another event already uses that URL slug." },
-        { status: 409 }
-      );
-    }
-  }
-
+  const hasHighlightsField = "highlights" in body && Array.isArray(body.highlights);
+  const knownMissingIg = isOptionalColumnKnownMissing("events", "instagram_highlights_url");
   let targetCleanHighlights: string[] | null = null;
   let targetIgUrl: string | null = null;
-  if (needsHighlightMerge) {
+
+  const mustReadExisting =
+    needsHighlightMerge &&
+    (staff.role !== "admin" || !hasHighlightsField || (knownMissingIg && !hasIgField));
+
+  if (mustReadExisting) {
     const { data: existingRow, error: existingErr } = await supabase
       .from("events")
       .select("*")
@@ -425,17 +437,25 @@ export async function PATCH(request: Request) {
         { status: 403 }
       );
     }
-    targetCleanHighlights =
-      "highlights" in body && Array.isArray(body.highlights)
-        ? splitHighlightsAndInstagramUrl(body.highlights).highlights
-        : (existingNormalized.highlights || []);
+    targetCleanHighlights = hasHighlightsField
+      ? splitHighlightsAndInstagramUrl(body.highlights).highlights
+      : (existingNormalized.highlights || []);
     targetIgUrl = hasIgField
       ? parsedIg.value
       : (existingNormalized.instagram_highlights_url ?? null);
-    updates.highlights = targetCleanHighlights;
-    if (hasIgField) {
-      updates.instagram_highlights_url = targetIgUrl;
-    }
+  } else if (needsHighlightMerge) {
+    targetCleanHighlights = splitHighlightsAndInstagramUrl(body.highlights).highlights;
+    targetIgUrl = parsedIg.value;
+  }
+
+  if (targetCleanHighlights !== null) {
+    updates.highlights =
+      knownMissingIg && hasIgField
+        ? encodeHighlightsWithInstagramFallback(targetCleanHighlights, targetIgUrl)
+        : targetCleanHighlights;
+  }
+  if (hasIgField) {
+    updates.instagram_highlights_url = targetIgUrl;
   }
 
   const { data, error, omittedColumns } = await executeWithOptionalColumnFallback(
@@ -446,16 +466,24 @@ export async function PATCH(request: Request) {
         .update(safeUpdates)
         .eq("id", body.id)
         .select("*")
-        .single()
+        .single(),
+    "events"
   );
 
   if (error || !data) {
+    if (isUniqueViolation(error)) {
+      return NextResponse.json(
+        { error: "Another event already uses that URL slug." },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ error: error?.message || "Update failed." }, { status: 400 });
   }
 
   let finalRow = data as EventRecord;
   let warning: string | undefined;
   if (
+    !knownMissingIg &&
     needsHighlightMerge &&
     targetCleanHighlights !== null &&
     (omittedColumns.includes("instagram_highlights_url") ||
@@ -477,7 +505,7 @@ export async function PATCH(request: Request) {
     }
   }
 
-  revalidatePublicContent();
+  revalidatePublicContent(EVENT_REVALIDATE_PATHS);
   return NextResponse.json({
     item: normalizeEventRecord(finalRow),
     omittedColumns,
@@ -527,6 +555,6 @@ export async function DELETE(request: Request) {
     }
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
-  revalidatePublicContent();
+  revalidatePublicContent(EVENT_REVALIDATE_PATHS);
   return NextResponse.json({ success: true });
 }

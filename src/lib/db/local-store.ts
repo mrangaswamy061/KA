@@ -8,6 +8,7 @@ import type {
   Enquiry,
   EventImage,
   EventRecord,
+  OfferRecord,
   Registration,
   TrekLeader,
   VolunteerRegistration,
@@ -40,6 +41,7 @@ export interface LocalDatabase {
   enquiries: Enquiry[];
   collaboration_enquiries: CollaborationEnquiry[];
   website_settings: WebsiteSettings;
+  offers?: OfferRecord[];
   media_items?: LocalMediaItem[];
   admin_sessions?: StoredAdminSession[];
 }
@@ -114,6 +116,7 @@ function createInitialDb(): LocalDatabase {
     enquiries: [],
     collaboration_enquiries: [],
     website_settings: createDefaultSettings(),
+    offers: [],
     media_items: [],
   };
 }
@@ -122,6 +125,7 @@ function normalizeDb(parsed: Partial<LocalDatabase>): LocalDatabase {
   return {
     ...createInitialDb(),
     ...parsed,
+    offers: Array.isArray(parsed.offers) ? parsed.offers : [],
     media_items: Array.isArray(parsed.media_items) ? parsed.media_items : [],
     admin_sessions: Array.isArray(parsed.admin_sessions)
       ? parsed.admin_sessions

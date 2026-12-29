@@ -26,17 +26,17 @@ export default async function TreksPage() {
   ]);
 
   return (
-    <div className="pt-24 sm:pt-28 pb-16 sm:pb-20 bg-[#FAF9F6]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
-        <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0f291e]">
-            Mountain Trails & Peaks
+    <div className="pt-20 sm:pt-24 pb-24 md:pb-20 bg-[#FFFFFF]">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+        <div className="max-w-2xl space-y-2 pt-2">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
+            Mountain Trails &amp; Peaks
           </p>
-          <h1 className="font-editorial text-[clamp(2rem,4.5vw,3rem)] leading-[1.1] font-semibold text-[#0f291e]">
+          <h1 className="font-editorial text-[clamp(1.85rem,4vw,2.75rem)] leading-[1.08] font-extrabold text-[#0B2219]">
             Treks
           </h1>
-          <p className="text-base text-[#526058] leading-relaxed">
-            Explore mountain trails, peaks and hidden landscapes across the Western Ghats with safety-first itineraries and experienced leadership.
+          <p className="text-sm sm:text-base text-[#55615B] leading-relaxed">
+            Explore guided mountain trails, peaks, and misty ridges across the Western Ghats.
           </p>
         </div>
 

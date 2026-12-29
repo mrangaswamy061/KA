@@ -116,7 +116,7 @@ export function BookingPaymentPanel({
       width: 240,
       margin: 2,
       color: {
-        dark: "#0f291e",
+        dark: "#0B2219",
         light: "#FFFFFF",
       },
     })
@@ -145,9 +145,9 @@ export function BookingPaymentPanel({
   const displayedQrUrl = CONFIGURED_QR_IMAGE_URL || qrDataUrl;
 
   return (
-    <div className="rounded-xl border border-[#b8431d]/25 bg-[#FAF9F6] p-4 space-y-3.5">
+    <div className="rounded-xl border border-[#E04F16]/25 bg-[#F6F7F6] p-4 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#b8431d]">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E04F16]">
           <Wallet className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             {advanceAmount !== null
@@ -157,7 +157,7 @@ export function BookingPaymentPanel({
               : "Complete Payment to Confirm Slot"}
           </span>
         </div>
-        <span className="rounded-full bg-[#0f291e] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#FFFFFF]">
+        <span className="rounded-full bg-[#0B2219] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#FFFFFF]">
           Pay No: {PAYMENT_PHONE}
         </span>
       </div>
@@ -165,12 +165,12 @@ export function BookingPaymentPanel({
       {advanceAmount !== null && balanceAmount !== null && (
         <p className="text-xs text-[#1A241F]/85 leading-relaxed">
           Pay{" "}
-          <strong className="text-[#b8431d]">
+          <strong className="text-[#E04F16]">
             {BOOKING_ADVANCE_PERCENT}% advance ({formatINR(advanceAmount)})
           </strong>{" "}
           via QR Code, UPI Pay, or WhatsApp Pay ({PAYMENT_PHONE}) to confirm your
           slot. Remaining{" "}
-          <strong className="text-[#0f291e]">
+          <strong className="text-[#0B2219]">
             {BOOKING_BALANCE_PERCENT}% ({formatINR(balanceAmount)})
           </strong>{" "}
           is payable at the pickup point.
@@ -196,8 +196,8 @@ export function BookingPaymentPanel({
           onClick={() => setActiveTab("qr")}
           className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] sm:text-xs font-semibold transition-all ${
             activeTab === "qr"
-              ? "bg-[#0f291e] text-[#FFFFFF] shadow-xs"
-              : "text-[#526058] hover:text-[#0f291e]"
+              ? "bg-[#0B2219] text-[#FFFFFF] shadow-xs"
+              : "text-[#526058] hover:text-[#0B2219]"
           }`}
         >
           <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -210,8 +210,8 @@ export function BookingPaymentPanel({
           onClick={() => setActiveTab("upi")}
           className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] sm:text-xs font-semibold transition-all ${
             activeTab === "upi"
-              ? "bg-[#0f291e] text-[#FFFFFF] shadow-xs"
-              : "text-[#526058] hover:text-[#0f291e]"
+              ? "bg-[#0B2219] text-[#FFFFFF] shadow-xs"
+              : "text-[#526058] hover:text-[#0B2219]"
           }`}
         >
           <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -224,8 +224,8 @@ export function BookingPaymentPanel({
           onClick={() => setActiveTab("whatsapp")}
           className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] sm:text-xs font-semibold transition-all ${
             activeTab === "whatsapp"
-              ? "bg-[#0f291e] text-[#FFFFFF] shadow-xs"
-              : "text-[#526058] hover:text-[#0f291e]"
+              ? "bg-[#0B2219] text-[#FFFFFF] shadow-xs"
+              : "text-[#526058] hover:text-[#0B2219]"
           }`}
         >
           <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -248,23 +248,23 @@ export function BookingPaymentPanel({
               />
             </div>
           ) : (
-            <div className="h-[184px] w-[184px] rounded-xl bg-[#FAF9F6] border border-black/10 flex items-center justify-center text-xs text-[#526058]">
+            <div className="h-[184px] w-[184px] rounded-xl bg-[#F6F7F6] border border-black/10 flex items-center justify-center text-xs text-[#526058]">
               Generating QR...
             </div>
           )}
 
           <div className="space-y-1">
-            <p className="text-xs font-bold text-[#0f291e]">
+            <p className="text-xs font-bold text-[#0B2219]">
               Scan with GPay, PhonePe, Paytm, BHIM, or WhatsApp Pay
             </p>
             <p className="text-[11px] text-[#526058]">
               Mobile / UPI Number:{" "}
-              <strong className="font-mono text-[#0f291e]">{PAYMENT_PHONE}</strong>
+              <strong className="font-mono text-[#0B2219]">{PAYMENT_PHONE}</strong>
               {payAmount !== null && (
                 <>
                   {" "}
                   • Amount:{" "}
-                  <strong className="text-[#b8431d]">{formatINR(payAmount)}</strong>
+                  <strong className="text-[#E04F16]">{formatINR(payAmount)}</strong>
                 </>
               )}
             </p>
@@ -274,11 +274,11 @@ export function BookingPaymentPanel({
             <button
               type="button"
               onClick={() => handleCopy(PAYMENT_PHONE, "phone")}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-black/15 px-3.5 py-1.5 text-xs font-semibold text-[#0f291e] hover:border-[#0f291e]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-black/15 px-3.5 py-1.5 text-xs font-semibold text-[#0B2219] hover:border-[#0B2219]"
             >
               {copiedKey === "phone" ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#0f291e]" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 text-[#0B2219]" aria-hidden="true" />
                   Copied {PAYMENT_PHONE}
                 </>
               ) : (
@@ -293,7 +293,7 @@ export function BookingPaymentPanel({
               <a
                 href={displayedQrUrl}
                 download={`kaggadu-${referenceCode}-qr.png`}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-black/15 px-3.5 py-1.5 text-xs font-semibold text-[#0f291e] hover:border-[#0f291e]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-black/15 px-3.5 py-1.5 text-xs font-semibold text-[#0B2219] hover:border-[#0B2219]"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Save QR
@@ -311,7 +311,7 @@ export function BookingPaymentPanel({
               <span className="text-[11px] uppercase tracking-wider text-[#526058] block">
                 UPI / Phone Number
               </span>
-              <span className="font-mono text-sm font-bold text-[#0f291e]">
+              <span className="font-mono text-sm font-bold text-[#0B2219]">
                 {PAYMENT_PHONE}
               </span>
               <span className="block font-mono text-[11px] text-[#526058]">
@@ -322,14 +322,14 @@ export function BookingPaymentPanel({
               <button
                 type="button"
                 onClick={() => handleCopy(PAYMENT_PHONE, "phone")}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-black/15 px-3 py-1 text-xs font-semibold text-[#0f291e]"
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-black/15 px-3 py-1 text-xs font-semibold text-[#0B2219]"
               >
                 {copiedKey === "phone" ? "Copied" : "Copy Number"}
               </button>
               <button
                 type="button"
                 onClick={() => handleCopy(activeUpiId, "upi")}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-black/15 px-3 py-1 text-xs font-semibold text-[#0f291e]"
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-black/15 px-3 py-1 text-xs font-semibold text-[#0B2219]"
               >
                 {copiedKey === "upi" ? "Copied" : "Copy UPI ID"}
               </button>
@@ -338,7 +338,7 @@ export function BookingPaymentPanel({
 
           <a
             href={upiDeepLink}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#b8431d] px-5 py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#E04F16] px-5 py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#C6400C] transition-colors shadow-xs"
           >
             <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
@@ -360,10 +360,10 @@ export function BookingPaymentPanel({
         <div className="rounded-xl bg-[#FFFFFF] border border-black/10 p-4 space-y-3">
           <p className="text-xs text-[#1A241F]/85 leading-relaxed">
             Open WhatsApp chat with{" "}
-            <strong className="font-mono text-[#0f291e]">{PAYMENT_PHONE}</strong>, tap
+            <strong className="font-mono text-[#0B2219]">{PAYMENT_PHONE}</strong>, tap
             the <strong>₹ (Pay)</strong> button inside WhatsApp to pay{" "}
             {payAmount !== null ? (
-              <strong className="text-[#b8431d]">{formatINR(payAmount)}</strong>
+              <strong className="text-[#E04F16]">{formatINR(payAmount)}</strong>
             ) : (
               "the advance"
             )}{" "}
@@ -374,7 +374,7 @@ export function BookingPaymentPanel({
             href={whatsappPayHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#0f291e] px-5 py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#1A241F] transition-colors shadow-xs"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#0B2219] px-5 py-3 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:bg-[#1A241F] transition-colors shadow-xs"
           >
             <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
@@ -390,7 +390,7 @@ export function BookingPaymentPanel({
         href={whatsappPayHref}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#0f291e]/25 bg-[#FFFFFF] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0f291e] hover:bg-[#0f291e] hover:text-[#FFFFFF] transition-colors"
+        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#0B2219]/25 bg-[#FFFFFF] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0B2219] hover:bg-[#0B2219] hover:text-[#FFFFFF] transition-colors"
       >
         <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>Send Payment Screenshot &amp; Ref to {PAYMENT_PHONE}</span>

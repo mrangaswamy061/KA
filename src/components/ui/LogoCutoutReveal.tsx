@@ -71,7 +71,7 @@ export function LogoCutoutReveal({
       aria-hidden="true"
       className="kaggadu-cutout-root animate-cutout-overlay fixed inset-0 z-40 flex items-center justify-center overflow-hidden pointer-events-none"
     >
-      {/* Forest Green (#0f291e) & Charcoal (#1A241F) Curtain with Expanding Circular Cutout Aperture */}
+      {/* Forest Green (#0B2219) & Charcoal (#1A241F) Curtain with Expanding Circular Cutout Aperture */}
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="xMidYMid slice"
@@ -79,7 +79,7 @@ export function LogoCutoutReveal({
       >
         <defs>
           <radialGradient id="kaggaduCurtainGrad" cx="50%" cy="45%" r="70%">
-            <stop offset="0%" stopColor="#0f291e" />
+            <stop offset="0%" stopColor="#0B2219" />
             <stop offset="100%" stopColor="#1A241F" />
           </radialGradient>
           <mask id="kaggaduCutoutMask">
@@ -123,7 +123,7 @@ export function LogoCutoutReveal({
               cy="54"
               r="50"
               fill="none"
-              stroke="#b8431d"
+              stroke="#E04F16"
               strokeWidth="3.5"
               strokeLinecap="round"
               strokeDasharray="314"
@@ -140,7 +140,7 @@ export function LogoCutoutReveal({
                 className="h-full w-full rounded-full object-cover"
               />
             ) : (
-              <span className="flex h-full w-full items-center justify-center rounded-full bg-[#0f291e] text-[#FFFFFF]">
+              <span className="flex h-full w-full items-center justify-center rounded-full bg-[#0B2219] text-[#FFFFFF]">
                 <Mountain className="h-10 w-10 sm:h-12 sm:w-12" />
               </span>
             )}
@@ -151,7 +151,7 @@ export function LogoCutoutReveal({
           <p className="font-editorial text-xl sm:text-2xl font-semibold tracking-tight text-[#FFFFFF]">
             {siteName}
           </p>
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.26em] text-[#FAF9F6]/80">
+          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.26em] text-[#F6F7F6]/80">
             {tagline}
           </p>
         </div>
@@ -161,7 +161,7 @@ export function LogoCutoutReveal({
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        className="pointer-events-auto absolute top-20 sm:top-24 right-4 sm:right-6 z-20 inline-flex min-h-[40px] items-center rounded-full border border-white/25 bg-[#1A241F]/75 backdrop-blur-md px-4 py-1.5 text-xs font-semibold text-[#FAF9F6] hover:bg-[#b8431d] hover:border-[#b8431d] transition-colors"
+        className="pointer-events-auto absolute top-20 sm:top-24 right-4 sm:right-6 z-20 inline-flex min-h-[40px] items-center rounded-full border border-white/25 bg-[#1A241F]/75 backdrop-blur-md px-4 py-1.5 text-xs font-semibold text-[#F6F7F6] hover:bg-[#E04F16] hover:border-[#E04F16] transition-colors"
       >
         Skip
       </button>

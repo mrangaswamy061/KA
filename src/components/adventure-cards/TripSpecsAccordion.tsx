@@ -43,21 +43,21 @@ export function TripSpecsAccordion({
 
   const isDark = variant === "dark";
   const boxClass = isDark
-    ? "rounded-xl border border-[#FFFFFF]/15 bg-[#0f291e]/70 text-[#FAF9F6]"
-    : "rounded-xl border border-black/5 bg-[#FAF9F6]/90 text-[#1A241F]";
+    ? "rounded-xl border border-[#FFFFFF]/15 bg-[#0B2219]/70 text-[#F6F7F6]"
+    : "rounded-xl border border-black/5 bg-[#F6F7F6]/90 text-[#1A241F]";
   const summaryClass = isDark
-    ? "flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] text-xs sm:text-[11px] font-semibold text-[#FAF9F6]/90 hover:text-[#FFFFFF]"
-    : "flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold text-[#0f291e] hover:text-[#0f291e]";
+    ? "flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] text-xs sm:text-[11px] font-semibold text-[#F6F7F6]/90 hover:text-[#FFFFFF]"
+    : "flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 min-h-[44px] text-xs font-semibold text-[#0B2219] hover:text-[#0B2219]";
   const headingClass = isDark
     ? "text-[11px] font-semibold uppercase tracking-wider text-[#E3E6E2]"
-    : "text-[11px] font-semibold uppercase tracking-wider text-[#0f291e]";
-  const bodyClass = isDark ? "text-[11px] text-[#FAF9F6]/85" : "text-xs text-[#1A241F]/80";
+    : "text-[11px] font-semibold uppercase tracking-wider text-[#0B2219]";
+  const bodyClass = isDark ? "text-[11px] text-[#F6F7F6]/85" : "text-xs text-[#1A241F]/80";
 
   return (
     <details className={`group/specs ${boxClass}`}>
       <summary className={summaryClass}>
         <span className="inline-flex items-center gap-1.5">
-          <Route className="h-3.5 w-3.5 text-[#b8431d]" aria-hidden="true" />
+          <Route className="h-3.5 w-3.5 text-[#E04F16]" aria-hidden="true" />
           Itinerary, Inclusions & Fitness
         </span>
         <ChevronDown
@@ -74,7 +74,7 @@ export function TripSpecsAccordion({
         {fitnessRequirements?.trim() && (
           <div className="space-y-0.5">
             <p className={`${headingClass} inline-flex items-center gap-1`}>
-              <ShieldAlert className="h-3 w-3 text-[#b8431d]" aria-hidden="true" />
+              <ShieldAlert className="h-3 w-3 text-[#E04F16]" aria-hidden="true" />
               Fitness Requirements
             </p>
             <p className={bodyClass}>{fitnessRequirements}</p>
@@ -89,7 +89,7 @@ export function TripSpecsAccordion({
                 <li key={i} className={`flex items-start gap-1.5 ${bodyClass}`}>
                   <CheckCircle2
                     className={`h-3.5 w-3.5 shrink-0 mt-0.5 ${
-                      isDark ? "text-[#E3E6E2]" : "text-[#0f291e]"
+                      isDark ? "text-[#E3E6E2]" : "text-[#0B2219]"
                     }`}
                     aria-hidden="true"
                   />
@@ -106,7 +106,7 @@ export function TripSpecsAccordion({
             <ul className="space-y-1">
               {exclusions.slice(0, 2).map((item, i) => (
                 <li key={i} className={`flex items-start gap-1.5 ${bodyClass}`}>
-                  <XCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#b8431d]" aria-hidden="true" />
+                  <XCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#E04F16]" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -124,7 +124,7 @@ export function TripSpecsAccordion({
                   <li key={i} className={bodyClass}>
                     <span
                       className={`font-bold ${
-                        isDark ? "text-[#FFFFFF]" : "text-[#0f291e]"
+                        isDark ? "text-[#FFFFFF]" : "text-[#0B2219]"
                       }`}
                     >
                       {step.day}
@@ -147,7 +147,7 @@ export function TripSpecsAccordion({
                   <button
                     type="button"
                     onClick={() => quickBook.openQuickBook(quickBookTarget)}
-                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-full bg-[#b8431d] px-4 py-1.5 text-[11px] font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors"
+                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-full bg-[#E04F16] px-4 py-1.5 text-[11px] font-semibold text-[#FFFFFF] hover:bg-[#C6400C] transition-colors"
                   >
                     {bookLabel}
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -155,7 +155,7 @@ export function TripSpecsAccordion({
                 ) : bookHref ? (
                   <Link
                     href={bookHref}
-                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-full bg-[#b8431d] px-4 py-1.5 text-[11px] font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors"
+                    className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-full bg-[#E04F16] px-4 py-1.5 text-[11px] font-semibold text-[#FFFFFF] hover:bg-[#C6400C] transition-colors"
                   >
                     {bookLabel}
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />

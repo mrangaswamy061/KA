@@ -79,25 +79,15 @@ export async function POST(request: Request) {
     };
     db.trek_leaders.push(item);
     writeLocalDb(db);
-    revalidatePublicContent();
+    revalidatePublicContent(["/", "/trek-leaders", "/sitemap.xml"]);
     return NextResponse.json({ item }, { status: 201 });
   }
 
-  const { data: existingSlug } = await supabase
-    .from("trek_leaders")
-    .select("id")
-    .eq("slug", baseSlug)
-    .maybeSingle();
-
-  const finalSlug = existingSlug
-    ? `${baseSlug}-${Date.now().toString(36)}`
-    : baseSlug;
-
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("trek_leaders")
     .insert({
       full_name: fullName,
-      slug: finalSlug,
+      slug: baseSlug,
       bio: body.bio || "",
       experience: body.experience || "",
       specialisation: body.specialisation || "",
@@ -109,8 +99,26 @@ export async function POST(request: Request) {
     .select("*")
     .single();
 
+  if (error && (error.code === "23505" || /duplicate key/i.test(error.message))) {
+    ({ data, error } = await supabase
+      .from("trek_leaders")
+      .insert({
+        full_name: fullName,
+        slug: `${baseSlug}-${Date.now().toString(36)}`,
+        bio: body.bio || "",
+        experience: body.experience || "",
+        specialisation: body.specialisation || "",
+        avatar_url: body.avatar_url || null,
+        avatar_alt: body.avatar_alt || null,
+        is_published: Boolean(body.is_published),
+        sort_order: sortOrder,
+      })
+      .select("*")
+      .single());
+  }
+
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePublicContent();
+  revalidatePublicContent(["/", "/trek-leaders", "/sitemap.xml"]);
   return NextResponse.json({ item: data }, { status: 201 });
 }
 
@@ -177,23 +185,8 @@ export async function PATCH(request: Request) {
       updated_at: new Date().toISOString(),
     };
     writeLocalDb(db);
-    revalidatePublicContent();
+    revalidatePublicContent(["/", "/trek-leaders", "/sitemap.xml"]);
     return NextResponse.json({ item: db.trek_leaders[idx] });
-  }
-
-  if (typeof updates.slug === "string") {
-    const { data: slugOwner } = await supabase
-      .from("trek_leaders")
-      .select("id")
-      .eq("slug", updates.slug)
-      .neq("id", body.id)
-      .maybeSingle();
-    if (slugOwner) {
-      return NextResponse.json(
-        { error: "Another trek leader already uses that URL slug." },
-        { status: 409 }
-      );
-    }
   }
 
   const { data, error } = await supabase
@@ -203,8 +196,16 @@ export async function PATCH(request: Request) {
     .select("*")
     .single();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePublicContent();
+  if (error) {
+    if (error.code === "23505" || /duplicate key/i.test(error.message)) {
+      return NextResponse.json(
+        { error: "Another trek leader already uses that URL slug." },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+  revalidatePublicContent(["/", "/trek-leaders", "/sitemap.xml"]);
   return NextResponse.json({ item: data });
 }
 
@@ -227,12 +228,12 @@ export async function DELETE(request: Request) {
     const db = readLocalDb();
     db.trek_leaders = db.trek_leaders.filter((l) => l.id !== id);
     writeLocalDb(db);
-    revalidatePublicContent();
+    revalidatePublicContent(["/", "/trek-leaders", "/sitemap.xml"]);
     return NextResponse.json({ success: true });
   }
 
   const { error } = await supabase.from("trek_leaders").delete().eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePublicContent();
+  revalidatePublicContent(["/", "/trek-leaders", "/sitemap.xml"]);
   return NextResponse.json({ success: true });
 }

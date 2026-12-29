@@ -70,7 +70,7 @@ export default async function VolunteerDetailPage({
   );
 
   return (
-    <div className="pt-20 sm:pt-24 pb-20 bg-[#FAF9F6]">
+    <div className="pt-20 sm:pt-24 pb-20 bg-[#F6F7F6]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(volunteerJsonLd) }}
@@ -78,7 +78,7 @@ export default async function VolunteerDetailPage({
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         <Link
           href="/volunteers"
-          className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 text-sm font-medium text-[#0f291e] hover:underline"
+          className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 text-sm font-medium text-[#0B2219] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Volunteers Program
@@ -99,10 +99,10 @@ export default async function VolunteerDetailPage({
             </div>
 
             <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-5 sm:p-8 space-y-4">
-              <h1 className="font-editorial text-[clamp(1.65rem,4.5vw,2.25rem)] leading-tight font-semibold text-[#0f291e]">
+              <h1 className="font-editorial text-[clamp(1.65rem,4.5vw,2.25rem)] leading-tight font-semibold text-[#0B2219]">
                 {event.title}
               </h1>
-              <div className="flex flex-wrap gap-4 text-sm text-[#0f291e]">
+              <div className="flex flex-wrap gap-4 text-sm text-[#0B2219]">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {dateLabel}

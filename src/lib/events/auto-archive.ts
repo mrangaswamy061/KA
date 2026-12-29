@@ -17,13 +17,62 @@ let lastSyncedAt = 0;
 let lastSyncedDate = "";
 let inFlightSync: Promise<number> | null = null;
 
-function isConducted(
+export function isConductedEvent(
   event: { start_date: string; end_date: string | null; status: EventStatus },
-  todayIst: string
+  todayIst = getIstTodayDateString()
 ): boolean {
   if (!ARCHIVABLE_STATUSES.includes(event.status)) return false;
   const effectiveEnd = event.end_date || event.start_date;
   return Boolean(effectiveEnd && effectiveEnd < todayIst);
+}
+
+/**
+ * Moves already-identified conducted event IDs back to "draft" without an extra SELECT.
+ */
+export async function archiveConductedEventIds(
+  expiredIds: string[],
+  options?: { revalidate?: boolean }
+): Promise<number> {
+  if (expiredIds.length === 0) return 0;
+  try {
+    const supabase = createAdminSupabaseClient();
+    const updatedAt = new Date().toISOString();
+    let changedCount = 0;
+
+    if (!supabase) {
+      const idSet = new Set(expiredIds);
+      const db = readLocalDb();
+      for (let i = 0; i < db.events.length; i++) {
+        if (idSet.has(db.events[i].id) && ARCHIVABLE_STATUSES.includes(db.events[i].status)) {
+          db.events[i] = { ...db.events[i], status: "draft", updated_at: updatedAt };
+          changedCount++;
+        }
+      }
+      if (changedCount > 0) writeLocalDb(db);
+    } else {
+      const { error: updateErr } = await supabase
+        .from("events")
+        .update({ status: "draft", updated_at: updatedAt })
+        .in("id", expiredIds);
+      if (!updateErr) {
+        changedCount = expiredIds.length;
+      }
+    }
+
+    lastSyncedAt = Date.now();
+    lastSyncedDate = getIstTodayDateString();
+
+    if (changedCount > 0 && options?.revalidate !== false) {
+      try {
+        revalidatePublicContent();
+      } catch {
+        // Ignore when called during server render.
+      }
+    }
+    return changedCount;
+  } catch {
+    return 0;
+  }
 }
 
 /**
@@ -58,7 +107,7 @@ export async function syncConductedEventsToDraft(options?: {
       if (!supabase) {
         const db = readLocalDb();
         for (let i = 0; i < db.events.length; i++) {
-          if (isConducted(db.events[i], todayIst)) {
+          if (isConductedEvent(db.events[i], todayIst)) {
             db.events[i] = {
               ...db.events[i],
               status: "draft",
@@ -79,7 +128,7 @@ export async function syncConductedEventsToDraft(options?: {
         if (!fetchErr && candidates) {
           const expiredIds = candidates
             .filter((ev) =>
-              isConducted(
+              isConductedEvent(
                 {
                   start_date: String(ev.start_date),
                   end_date: ev.end_date ? String(ev.end_date) : null,

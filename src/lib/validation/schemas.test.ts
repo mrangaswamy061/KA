@@ -45,8 +45,20 @@ import {
   resolveEventBookingDetails,
 } from "../events/weekend.ts";
 import {
+  executeWithOptionalColumnFallback,
   extractMissingOptionalColumn,
+  isOptionalColumnKnownMissing,
 } from "../supabase/schema-fallback.ts";
+import {
+  filterActiveOffers,
+  formatOfferValidUntil,
+  isOfferActive,
+  isOfferExpired,
+  sanitizeOfferCtaUrl,
+  sanitizeOfferImageUrl,
+  validateOfferCreatePayload,
+  validateOfferPatchPayload,
+} from "../offers/helpers.ts";
 import {
   encodeHighlightsWithInstagramFallback,
   normalizeInstagramHighlightsUrl,
@@ -927,4 +939,191 @@ test("extractItineraryFromDescription parses day-by-day description blocks and c
     primary: "Have lunch",
     note: "(self sponsored)",
   });
+});
+
+test("executeWithOptionalColumnFallback caches missing optional columns per table", async () => {
+  const tableKey = `test-table-${Date.now()}`;
+  let attempts = 0;
+
+  const first = await executeWithOptionalColumnFallback(
+    { title: "Test", instagram_highlights_url: "https://instagram.com/s/abc" },
+    async (safePayload) => {
+      attempts++;
+      if ("instagram_highlights_url" in safePayload) {
+        return {
+          data: null,
+          error: {
+            message:
+              "Could not find the 'instagram_highlights_url' column of 'events' in the schema cache",
+          },
+        };
+      }
+      return { data: safePayload, error: null };
+    },
+    tableKey
+  );
+
+  assert.equal(attempts, 2);
+  assert.equal(first.error, null);
+  assert.deepEqual(first.omittedColumns, ["instagram_highlights_url"]);
+  assert.equal(isOptionalColumnKnownMissing(tableKey, "instagram_highlights_url"), true);
+
+  let secondAttempts = 0;
+  const second = await executeWithOptionalColumnFallback(
+    { title: "Test 2", instagram_highlights_url: "https://instagram.com/s/def" },
+    async (safePayload) => {
+      secondAttempts++;
+      assert.equal("instagram_highlights_url" in safePayload, false);
+      return { data: safePayload, error: null };
+    },
+    tableKey
+  );
+
+  assert.equal(secondAttempts, 1);
+  assert.equal(second.error, null);
+  assert.deepEqual(second.omittedColumns, ["instagram_highlights_url"]);
+});
+
+test("offer helpers validate URLs, filter expired/draft offers, and normalize payloads", () => {
+  assert.deepEqual(getNextWeekendRange("2026-12-07", 0), {
+    start_date: "2026-12-12",
+    end_date: "2026-12-13",
+  });
+  assert.deepEqual(getNextWeekendRange("2026-12-07", 1), {
+    start_date: "2026-12-19",
+    end_date: "2026-12-20",
+  });
+
+  assert.deepEqual(sanitizeOfferCtaUrl("/events"), { ok: true, value: "/events" });
+  assert.deepEqual(sanitizeOfferCtaUrl("https://www.kaggadu.com/treks"), {
+    ok: true,
+    value: "https://www.kaggadu.com/treks",
+  });
+  assert.equal(sanitizeOfferCtaUrl("//evil.example/path").ok, false);
+  assert.equal(sanitizeOfferCtaUrl("javascript:alert(1)").ok, false);
+
+  assert.equal(sanitizeOfferImageUrl("data:image/svg+xml;base64,PHN2Zz4=").ok, false);
+  assert.equal(sanitizeOfferImageUrl("data:image/webp;base64,AAAA").ok, true);
+
+  const created = validateOfferCreatePayload({
+    title: "Early Bird Deal",
+    badge: "early bird",
+    coupon_code: " kaggadu 15 ",
+    discount_text: "15% OFF",
+    original_price: "3,999",
+    offer_price: "3399",
+    valid_until: "2026-12-31",
+    cta_url: "/events",
+  });
+  assert.equal(created.ok, true);
+  if (created.ok) {
+    assert.equal(created.data.coupon_code, "KAGGADU15");
+    assert.equal(created.data.original_price, 3999);
+    assert.equal(created.data.offer_price, 3399);
+    assert.equal(created.data.is_published, true);
+  }
+
+  assert.equal(validateOfferCreatePayload({ title: "   " }).ok, false);
+  assert.equal(
+    validateOfferCreatePayload({ title: "Bad date", valid_until: "31-12-2026" }).ok,
+    false
+  );
+  assert.equal(
+    validateOfferCreatePayload({ title: "Neg price", offer_price: "-10" }).ok,
+    false
+  );
+  assert.equal(
+    validateOfferPatchPayload({ cta_url: "javascript:void(0)" }).ok,
+    false
+  );
+
+  assert.equal(isOfferExpired({ valid_until: "2026-12-28" }, "2026-12-29"), true);
+  assert.equal(isOfferExpired({ valid_until: "2026-12-29" }, "2026-12-29"), false);
+  assert.equal(
+    isOfferActive({ is_published: false, valid_until: "2027-01-10" }, "2026-12-29"),
+    false
+  );
+  assert.equal(formatOfferValidUntil("2026-12-31"), "31 Dec 2026");
+
+  const active = filterActiveOffers(
+    [
+      {
+        id: "draft",
+        title: "Draft Offer",
+        badge: null,
+        description: "",
+        coupon_code: null,
+        discount_text: null,
+        original_price: null,
+        offer_price: null,
+        valid_until: null,
+        cta_label: null,
+        cta_url: null,
+        cover_image_url: null,
+        is_published: false,
+        sort_order: 0,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+      },
+      {
+        id: "expired",
+        title: "Expired Offer",
+        badge: null,
+        description: "",
+        coupon_code: null,
+        discount_text: null,
+        original_price: null,
+        offer_price: null,
+        valid_until: "2026-12-20",
+        cta_label: null,
+        cta_url: null,
+        cover_image_url: null,
+        is_published: true,
+        sort_order: 0,
+        created_at: "2026-12-02T00:00:00Z",
+        updated_at: "2026-12-02T00:00:00Z",
+      },
+      {
+        id: "live-2",
+        title: "Live Second",
+        badge: null,
+        description: "",
+        coupon_code: null,
+        discount_text: null,
+        original_price: null,
+        offer_price: null,
+        valid_until: "2027-01-15",
+        cta_label: null,
+        cta_url: null,
+        cover_image_url: null,
+        is_published: true,
+        sort_order: 2,
+        created_at: "2026-12-03T00:00:00Z",
+        updated_at: "2026-12-03T00:00:00Z",
+      },
+      {
+        id: "live-1",
+        title: "Live First",
+        badge: null,
+        description: "",
+        coupon_code: null,
+        discount_text: null,
+        original_price: null,
+        offer_price: null,
+        valid_until: null,
+        cta_label: null,
+        cta_url: null,
+        cover_image_url: null,
+        is_published: true,
+        sort_order: 1,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+      },
+    ],
+    "2026-12-29"
+  );
+  assert.deepEqual(
+    active.map((o) => o.id),
+    ["live-1", "live-2"]
+  );
 });

@@ -3,23 +3,31 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Menu, X, Mountain, ChevronDown, ExternalLink, MessageCircle } from "lucide-react";
+import {
+  Menu,
+  X,
+  Mountain,
+  ChevronDown,
+  ExternalLink,
+  MessageCircle,
+} from "lucide-react";
 import type { WebsiteSettings } from "@/types/database";
 import { DECATHLON_SHOP_URL } from "@/components/sections/DecathlonGearBanner";
 import { InstagramIcon, resolveInstagramUrl } from "@/components/ui/InstagramCta";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp/links";
 
 const TREK_SUB_ITEMS = [
-  { label: "All Treks", href: "/treks" },
-  { label: "Trips", href: "/trips" },
-  { label: "Camping", href: "/camping" },
-  { label: "For Kids", href: "/kids" },
+  { label: "Treks", desc: "Peaks & misty ridges", href: "/treks" },
+  { label: "Trips", desc: "Coastal & weekend escapes", href: "/trips" },
+  { label: "Camping", desc: "Forest stays & stargazing", href: "/camping" },
+  { label: "For Kids", desc: "Guided youth camps", href: "/kids" },
 ];
 
 const NAV_ITEMS = [
-  { label: "Trek Leaders", href: "/trek-leaders" },
+  { label: "Events", href: "/events" },
+  { label: "Leaders", href: "/trek-leaders" },
+  { label: "Volunteers", href: "/volunteers" },
   { label: "Collaborations", href: "/collaborations" },
-  { label: "Volunteers Program", href: "/volunteers" },
 ];
 
 const emptySubscribe = () => () => {};
@@ -31,28 +39,17 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
     () => true,
     () => false
   );
-  // Only expose active route highlights/drawers after hydration so Vercel ISR null pathnames never mismatch React hydration (#418).
+  // Defer active highlights until hydration so ISR null pathnames never mismatch React hydration (#418).
   const pathname = isHydrated ? rawPathname : null;
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpenPath, setMobileOpenPath] = useState<string | null>(null);
   const [treksOpenPath, setTreksOpenPath] = useState<string | null>(null);
-  const [mobileTreksOpenPath, setMobileTreksOpenPath] = useState<string | null>(null);
   const treksMenuRef = useRef<HTMLDivElement>(null);
   const hoverOpenedAtRef = useRef<number>(0);
 
   const activeRouteKey = rawPathname || "/";
-
   const mobileOpen = mobileOpenPath === activeRouteKey;
   const treksOpen = treksOpenPath === activeRouteKey;
-  const mobileTreksOpen = mobileTreksOpenPath === activeRouteKey;
-
-  const setMobileTreksOpen = (next: boolean | ((prev: boolean) => boolean)) => {
-    setMobileTreksOpenPath((prevPath) => {
-      const prev = prevPath === activeRouteKey;
-      const resolved = typeof next === "function" ? next(prev) : next;
-      return resolved ? activeRouteKey : null;
-    });
-  };
 
   const setMobileOpen = (next: boolean | ((prev: boolean) => boolean)) => {
     setMobileOpenPath((prevPath) => {
@@ -73,7 +70,6 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   const handleHomeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     setMobileOpenPath(null);
     setTreksOpenPath(null);
-    setMobileTreksOpenPath(null);
     if (rawPathname === "/") {
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -93,8 +89,6 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   };
 
   const handleTreksToggleClick = () => {
-    // If hover opened the menu right before this click (e.g. moving pointer onto the chevron),
-    // keep it open instead of immediately toggling it shut.
     if (treksOpen && Date.now() - hoverOpenedAtRef.current < 350) {
       hoverOpenedAtRef.current = 0;
       return;
@@ -104,7 +98,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   };
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -142,12 +136,10 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
     };
   }, [mobileOpen]);
 
-  // Hide public header on admin routes (matched through proxy.ts)
   if (rawPathname?.startsWith("/admin")) {
     return null;
   }
 
-  const atTopClosed = !scrolled && !mobileOpen;
   const isTreksSectionActive = TREK_SUB_ITEMS.some(
     (sub) => pathname === sub.href || pathname?.startsWith(`${sub.href}/`)
   );
@@ -156,32 +148,28 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
   });
   const instagramUrl = resolveInstagramUrl(settings.instagram_url);
 
-  const navLinkClass = (active: boolean) =>
-    `hdr-nav-link text-[13px] xl:text-sm font-medium relative py-1 whitespace-nowrap ${
+  const navPillClass = (active: boolean) =>
+    `inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors whitespace-nowrap ${
       active
-        ? "text-[#0f291e] font-semibold"
-        : "text-[#1A241F]/80 hover:text-[#0f291e]"
+        ? "bg-[#0B2219] text-[#FFFFFF]"
+        : "text-[#181E1B]/80 hover:bg-[#F2F4F3] hover:text-[#0B2219]"
     }`;
-
-  const activeUnderline = (
-    <span
-      aria-hidden="true"
-      className="hdr-underline absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-[#b8431d]"
-    />
-  );
 
   return (
     <header
-      data-at-top={atTopClosed ? "true" : "false"}
-      className="kaggadu-site-header fixed top-0 inset-x-0 z-50 bg-[#FFFFFF]/95 backdrop-blur-lg text-[#1A241F] border-b border-black/5 shadow-[0_2px_16px_-4px_rgba(23,23,23,0.06)]"
+      className={`kaggadu-site-header fixed top-0 inset-x-0 z-50 transition-all duration-200 border-b ${
+        scrolled || mobileOpen
+          ? "bg-[#FFFFFF]/96 backdrop-blur-xl border-black/[0.08] shadow-[0_4px_20px_-8px_rgba(11,34,25,0.12)]"
+          : "bg-[#FFFFFF]/92 backdrop-blur-md border-black/[0.05]"
+      }`}
     >
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 sm:h-20 items-center justify-between gap-2.5 lg:gap-3 xl:gap-4">
-          {/* Logo */}
+        <div className="flex h-[60px] sm:h-[72px] items-center justify-between gap-3">
+          {/* Brand Logo */}
           <Link
             href="/"
             onClick={handleHomeClick}
-            className="flex items-center gap-2 sm:gap-2.5 shrink-0 group min-w-0"
+            className="flex items-center gap-2.5 shrink-0 group min-w-0"
             aria-label={`${settings.site_name} Home`}
           >
             {settings.logo_url ? (
@@ -189,63 +177,52 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
               <img
                 src={settings.logo_url}
                 alt={settings.site_name}
-                className="h-9 w-9 sm:h-11 sm:w-11 rounded-full object-cover bg-[#FFFFFF] border border-[#CBD5CE] shadow-sm shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:ring-2 group-hover:ring-[#b8431d]/70"
+                className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover bg-[#FFFFFF] border border-black/10 shrink-0 transition-transform duration-200 group-hover:scale-105"
               />
             ) : (
-              <span className="hdr-logo-fallback flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-black/10 bg-[#0f291e] text-[#FFFFFF] transition-all duration-300 shrink-0 group-hover:scale-105 group-hover:ring-2 group-hover:ring-[#b8431d]/70">
+              <span className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-[#0B2219] text-[#FFFFFF] shrink-0">
                 <Mountain className="h-5 w-5" aria-hidden="true" />
               </span>
             )}
-            <div className="flex flex-col leading-tight min-w-0">
-              <span className="hdr-brand-title font-editorial text-[15px] lg:text-base xl:text-lg font-semibold tracking-tight truncate">
+            <div className="flex flex-col leading-none min-w-0">
+              <span className="font-editorial text-[15px] sm:text-[17px] font-bold tracking-tight text-[#0B2219] truncate">
                 {settings.site_name}
               </span>
-              <span className="hdr-tagline text-[9px] sm:text-[10px] uppercase tracking-[0.12em] xl:tracking-[0.2em] text-[#0f291e] truncate">
+              <span className="mt-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E04F16] truncate">
                 {settings.tagline}
               </span>
             </div>
           </Link>
 
-          {/* Desktop Nav (1024px+ horizontal bar with compact spacing) */}
+          {/* Desktop Center Nav */}
           <nav
             aria-label="Main navigation"
-            className="hidden lg:flex items-center gap-3 xl:gap-5"
+            className="hidden lg:flex items-center gap-1"
           >
             <Link
               href="/"
               onClick={handleHomeClick}
-              data-active={pathname === "/" ? "true" : undefined}
-              className={navLinkClass(pathname === "/")}
+              className={navPillClass(pathname === "/")}
             >
               Home
-              {pathname === "/" && activeUnderline}
             </Link>
 
-            {/* Treks Dropdown containing Trips, Camping, For Kids */}
+            {/* Explore Dropdown */}
             <div
               ref={treksMenuRef}
               className="relative"
               onMouseEnter={handleTreksMouseEnter}
               onMouseLeave={handleTreksMouseLeave}
             >
-              <div className="flex items-center gap-1">
-                <Link
-                  href="/treks"
-                  data-active={isTreksSectionActive ? "true" : undefined}
-                  onClick={() => setTreksOpen(false)}
-                  className={navLinkClass(isTreksSectionActive)}
-                >
-                  Treks
-                  {isTreksSectionActive && activeUnderline}
-                </Link>
+              <div className="flex items-center">
                 <button
                   type="button"
                   onClick={handleTreksToggleClick}
                   aria-expanded={treksOpen}
                   aria-haspopup="true"
-                  aria-label="Toggle Treks sub-menu"
-                  className="hdr-nav-link p-1 rounded transition-colors text-[#1A241F]/80 hover:text-[#0f291e]"
+                  className={navPillClass(isTreksSectionActive)}
                 >
+                  <span>Explore</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform ${
                       treksOpen ? "rotate-180" : ""
@@ -256,8 +233,8 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
               </div>
 
               {treksOpen && (
-                <div className="absolute left-0 top-full pt-2 w-48 z-50">
-                  <div className="rounded-lg border border-[#CBD5CE] bg-[#FFFFFF] py-1.5 shadow-lg text-[#1A241F]">
+                <div className="absolute left-0 top-full pt-2.5 w-64 z-50">
+                  <div className="rounded-2xl border border-black/[0.08] bg-[#FFFFFF] p-1.5 shadow-[0_20px_50px_-15px_rgba(11,34,25,0.22)]">
                     {TREK_SUB_ITEMS.map((sub) => {
                       const subActive =
                         pathname === sub.href ||
@@ -267,13 +244,22 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                           key={sub.href}
                           href={sub.href}
                           onClick={() => setTreksOpen(false)}
-                          className={`block px-4 py-2 text-sm font-medium transition-colors ${
+                          className={`block rounded-xl px-3.5 py-2.5 transition-colors ${
                             subActive
-                              ? "bg-[#0f291e] text-[#FFFFFF]"
-                              : "hover:bg-[#FAF9F6] hover:text-[#0f291e]"
+                              ? "bg-[#0B2219] text-[#FFFFFF]"
+                              : "text-[#181E1B] hover:bg-[#F6F7F6]"
                           }`}
                         >
-                          {sub.label}
+                          <p className="text-sm font-semibold leading-tight">
+                            {sub.label}
+                          </p>
+                          <p
+                            className={`text-xs leading-tight mt-0.5 ${
+                              subActive ? "text-white/75" : "text-[#55615B]"
+                            }`}
+                          >
+                            {sub.desc}
+                          </p>
                         </Link>
                       );
                     })}
@@ -291,11 +277,9 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  data-active={active ? "true" : undefined}
-                  className={navLinkClass(active)}
+                  className={navPillClass(active)}
                 >
                   {item.label}
-                  {active && activeUnderline}
                 </Link>
               );
             })}
@@ -304,169 +288,148 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
               href={DECATHLON_SHOP_URL}
               target="_blank"
               rel="noopener noreferrer sponsored"
-              className={`${navLinkClass(false)} inline-flex items-center gap-1`}
+              className={`${navPillClass(false)}`}
             >
-              <span>Shop Gear</span>
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Gear</span>
+              <ExternalLink className="h-3 w-3 opacity-70" aria-hidden="true" />
             </a>
           </nav>
 
           {/* Right CTAs */}
-          <div className="hidden lg:flex items-center gap-3 xl:gap-4 shrink-0">
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
             <Link
               href="/contact"
-              data-active={pathname === "/contact" ? "true" : undefined}
-              className={navLinkClass(pathname === "/contact")}
+              className={navPillClass(pathname === "/contact")}
             >
-              Contact Us
-              {pathname === "/contact" && activeUnderline}
+              Contact
             </Link>
             <Link
               href="/events"
-              className="hdr-cta inline-flex items-center justify-center rounded-full px-3.5 xl:px-5 py-2 xl:py-2.5 text-xs xl:text-sm font-semibold transition-colors bg-[#b8431d] text-[#FFFFFF] hover:bg-[#963414] shadow-sm whitespace-nowrap"
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[#E04F16] px-5 text-[13px] font-semibold text-[#FFFFFF] hover:bg-[#C6400C] active:scale-[0.98] transition-all shadow-[0_6px_16px_-6px_rgba(224,79,22,0.55)] whitespace-nowrap"
             >
-              Book an Adventure
+              Book Now
             </Link>
           </div>
 
-          {/* Mobile & Tablet Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="hdr-menu-btn lg:hidden inline-flex items-center justify-center rounded-md p-2 min-h-[44px] min-w-[44px] transition-colors duration-200 focus-visible:outline-2"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-          >
-            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+          {/* Mobile Action Icons + Drawer Toggle */}
+          <div className="flex lg:hidden items-center gap-1.5">
+            <Link
+              href="/events"
+              className="inline-flex h-9 items-center justify-center rounded-full bg-[#E04F16] px-3.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#C6400C] transition-colors whitespace-nowrap"
+            >
+              Book
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#F6F7F6] text-[#0B2219] transition-colors"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-drawer"
+              aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Mobile & Tablet Drawer */}
+      {/* Modern Mobile Drawer */}
       {mobileOpen && (
         <div
           id="mobile-nav-drawer"
-          className="lg:hidden h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] overflow-y-auto bg-[#FAF9F6] text-[#1A241F] border-t border-black/5 px-4 py-5 pb-24 flex flex-col justify-between gap-6 shadow-xl"
+          className="lg:hidden h-[calc(100dvh-60px)] sm:h-[calc(100dvh-72px)] overflow-y-auto bg-[#FFFFFF] text-[#181E1B] border-t border-black/[0.06] px-4 py-5 pb-28 flex flex-col justify-between gap-6"
         >
-          <nav aria-label="Mobile navigation" className="flex flex-col space-y-1.5">
-            <Link
-              href="/"
-              onClick={handleHomeClick}
-              className={`min-h-[44px] flex items-center rounded-xl px-3.5 py-2.5 text-base font-medium transition-colors ${
-                pathname === "/"
-                  ? "bg-[#0f291e] text-[#FFFFFF]"
-                  : "text-[#1A241F] hover:bg-[#FFFFFF]"
-              }`}
-            >
-              Home
-            </Link>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between rounded-xl hover:bg-[#FFFFFF]">
-                <Link
-                  href="/treks"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex-1 min-h-[44px] flex items-center rounded-xl px-3.5 py-2.5 text-base font-medium transition-colors ${
-                    isTreksSectionActive
-                      ? "text-[#0f291e] font-semibold"
-                      : "text-[#1A241F]"
-                  }`}
-                >
-                  Adventures &amp; Treks
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setMobileTreksOpen((prev) => !prev)}
-                  aria-expanded={mobileTreksOpen}
-                  aria-label="Toggle Treks sub-menu"
-                  className="px-3 py-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-[#1A241F]"
-                >
-                  <ChevronDown
-                    className={`h-4 w-4 transition-transform ${
-                      mobileTreksOpen ? "rotate-180" : ""
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-              </div>
-              {mobileTreksOpen && (
-                <div className="pl-4 space-y-1 border-l-2 border-[#0f291e]/25 ml-3.5">
-                  {TREK_SUB_ITEMS.map((sub) => {
-                    const subActive =
-                      pathname === sub.href ||
-                      pathname?.startsWith(`${sub.href}/`);
-                    return (
-                      <Link
-                        key={sub.href}
-                        href={sub.href}
-                        onClick={() => setMobileOpen(false)}
-                        className={`min-h-[44px] flex items-center rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
-                          subActive
-                            ? "bg-[#0f291e] text-[#FFFFFF]"
-                            : "text-[#1A241F]/85 hover:bg-[#FFFFFF]"
+          <div className="space-y-5">
+            {/* Quick Category Grid */}
+            <div className="space-y-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#55615B] px-1">
+                Explore Adventures
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {TREK_SUB_ITEMS.map((sub) => {
+                  const subActive =
+                    pathname === sub.href ||
+                    pathname?.startsWith(`${sub.href}/`);
+                  return (
+                    <Link
+                      key={sub.href}
+                      href={sub.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`rounded-xl border px-3.5 py-3 transition-colors ${
+                        subActive
+                          ? "bg-[#0B2219] border-[#0B2219] text-[#FFFFFF]"
+                          : "bg-[#F6F7F6] border-black/[0.06] text-[#0B2219] hover:border-[#0B2219]/20"
+                      }`}
+                    >
+                      <p className="text-sm font-bold leading-tight">{sub.label}</p>
+                      <p
+                        className={`text-[11px] mt-0.5 leading-tight ${
+                          subActive ? "text-white/75" : "text-[#55615B]"
                         }`}
                       >
-                        {sub.label}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
+                        {sub.desc}
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
 
-            {NAV_ITEMS.map((item) => {
-              const active = Boolean(
-                pathname &&
-                  (pathname === item.href || pathname.startsWith(`${item.href}/`))
-              );
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`min-h-[44px] flex items-center rounded-xl px-3.5 py-2.5 text-base font-medium transition-colors ${
-                    active
-                      ? "bg-[#0f291e] text-[#FFFFFF]"
-                      : "text-[#1A241F] hover:bg-[#FFFFFF]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            <nav aria-label="Mobile navigation" className="space-y-1">
+              {[
+                { label: "Home", href: "/" },
+                ...NAV_ITEMS,
+                { label: "Contact Us", href: "/contact" },
+              ].map((item) => {
+                const active = Boolean(
+                  pathname &&
+                    (item.href === "/"
+                      ? pathname === "/"
+                      : pathname === item.href || pathname.startsWith(`${item.href}/`))
+                );
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={
+                      item.href === "/"
+                        ? handleHomeClick
+                        : () => setMobileOpen(false)
+                    }
+                    className={`min-h-[46px] flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-semibold transition-colors ${
+                      active
+                        ? "bg-[#ECF4F0] text-[#0B2219]"
+                        : "text-[#181E1B] hover:bg-[#F6F7F6]"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {active && (
+                      <span className="h-2 w-2 rounded-full bg-[#E04F16]" aria-hidden="true" />
+                    )}
+                  </Link>
+                );
+              })}
+
+              <a
+                href={DECATHLON_SHOP_URL}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                onClick={() => setMobileOpen(false)}
+                className="min-h-[46px] rounded-xl px-3.5 py-2.5 text-[15px] font-semibold text-[#00529B] bg-[#F2F7FC] hover:bg-[#E7F1FA] flex items-center justify-between gap-2 mt-2"
+              >
+                <span>Shop Trekking Gear (Decathlon)</span>
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </a>
+            </nav>
+          </div>
+
+          <div className="pt-4 border-t border-black/[0.08] space-y-2.5">
             <Link
               href="/events"
               onClick={() => setMobileOpen(false)}
-              className="min-h-[44px] flex items-center rounded-xl px-3.5 py-2.5 text-base font-medium text-[#1A241F] hover:bg-[#FFFFFF]"
+              className="min-h-[48px] flex items-center justify-center w-full rounded-full bg-[#E04F16] px-4 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#C6400C] shadow-sm"
             >
-              Upcoming Events
-            </Link>
-            <a
-              href={DECATHLON_SHOP_URL}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              onClick={() => setMobileOpen(false)}
-              className="min-h-[44px] rounded-xl px-3.5 py-2.5 text-base font-semibold text-[#0f291e] bg-[#0f291e]/10 hover:bg-[#1A241F]/15 flex items-center justify-between gap-2"
-            >
-              <span>Shop Gear (Decathlon)</span>
-              <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </a>
-            <Link
-              href="/contact"
-              onClick={() => setMobileOpen(false)}
-              className="min-h-[44px] flex items-center rounded-xl px-3.5 py-2.5 text-base font-medium text-[#1A241F] hover:bg-[#FFFFFF]"
-            >
-              Contact Us
-            </Link>
-          </nav>
-          <div className="pt-4 border-t border-black/10 space-y-2.5">
-            <Link
-              href="/events"
-              onClick={() => setMobileOpen(false)}
-              className="min-h-[46px] flex items-center justify-center w-full text-center rounded-xl bg-[#b8431d] px-4 py-3 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] shadow-sm"
-            >
-              Book an Adventure
+              Browse Upcoming Dates
             </Link>
             <div className={`grid gap-2 ${whatsappUrl ? "grid-cols-2" : "grid-cols-1"}`}>
               {whatsappUrl && (
@@ -475,9 +438,9 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMobileOpen(false)}
-                  className="min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl border border-[#0f291e]/30 bg-[#FFFFFF] px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
+                  className="min-h-[44px] flex items-center justify-center gap-1.5 rounded-full border border-black/10 bg-[#F6F7F6] px-3 py-2.5 text-xs font-semibold text-[#0B2219]"
                 >
-                  <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <MessageCircle className="h-4 w-4 shrink-0 text-[#0B2219]" aria-hidden="true" />
                   <span>WhatsApp</span>
                 </a>
               )}
@@ -487,7 +450,7 @@ export function SiteHeader({ settings }: { settings: WebsiteSettings }) {
                 rel="noopener noreferrer"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Follow Kaggadu Adventures on Instagram"
-                className="min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#831843] to-[#b8431d] px-3 py-2.5 text-xs sm:text-sm font-semibold text-[#FFFFFF] hover:brightness-110 transition-all shadow-xs"
+                className="min-h-[44px] flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#831843] to-[#E04F16] px-3 py-2.5 text-xs font-semibold text-[#FFFFFF]"
               >
                 <InstagramIcon className="h-4 w-4 shrink-0" />
                 <span>Instagram</span>

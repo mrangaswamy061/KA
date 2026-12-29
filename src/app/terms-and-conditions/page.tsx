@@ -58,16 +58,16 @@ const CANCELLATION_ROWS = [
 
 export default function TermsPage() {
   return (
-    <div className="pt-24 sm:pt-28 pb-20 bg-[#FAF9F6]">
+    <div className="pt-24 sm:pt-28 pb-20 bg-[#F6F7F6]">
       <article className="mx-auto max-w-[920px] px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         {/* Header & Section Jump Chips */}
         <header className="space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#0f291e]/8 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0f291e]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#b8431d]" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#0B2219]/8 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0B2219]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#E04F16]" aria-hidden="true" />
             <span>Kaggadu Adventures Policy</span>
           </div>
 
-          <h1 className="font-editorial text-[clamp(2rem,5vw,2.85rem)] leading-[1.08] font-semibold text-[#0f291e]">
+          <h1 className="font-editorial text-[clamp(2rem,5vw,2.85rem)] leading-[1.08] font-semibold text-[#0B2219]">
             Terms &amp; Conditions
           </h1>
 
@@ -80,7 +80,7 @@ export default function TermsPage() {
               <a
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-[36px] items-center rounded-full border border-black/10 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0f291e] hover:border-[#b8431d] hover:text-[#b8431d] transition-colors"
+                className="inline-flex min-h-[36px] items-center rounded-full border border-black/10 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0B2219] hover:border-[#E04F16] hover:text-[#E04F16] transition-colors"
               >
                 {item.label}
               </a>
@@ -91,9 +91,9 @@ export default function TermsPage() {
         {/* Zero-tolerance Alert Banner */}
         <section
           id="important-note"
-          className="scroll-mt-24 rounded-2xl border border-[#b8431d]/25 bg-[#b8431d]/[0.05] p-5 sm:p-6 space-y-2"
+          className="scroll-mt-24 rounded-2xl border border-[#E04F16]/25 bg-[#E04F16]/[0.05] p-5 sm:p-6 space-y-2"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#b8431d]">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#E04F16]">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Important Note for All Participants</span>
           </div>
@@ -107,10 +107,10 @@ export default function TermsPage() {
           {/* 1. Environmental Responsibility */}
           <section id="environmental-responsibility" className="scroll-mt-24 space-y-2.5">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0f291e] text-[#FFFFFF]">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B2219] text-[#FFFFFF]">
                 <Leaf className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
                 1. Environmental Responsibility
               </h2>
             </div>
@@ -132,10 +132,10 @@ export default function TermsPage() {
           {/* 2. Code of Conduct */}
           <section id="code-of-conduct" className="scroll-mt-24 space-y-2.5">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0f291e] text-[#FFFFFF]">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B2219] text-[#FFFFFF]">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
                 2. Code of Conduct
               </h2>
             </div>
@@ -160,10 +160,10 @@ export default function TermsPage() {
           {/* 3. Health & Fitness */}
           <section id="health-fitness" className="scroll-mt-24 space-y-2.5">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#b8431d] text-[#FFFFFF]">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E04F16] text-[#FFFFFF]">
                 <HeartPulse className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
                 3. Health, Fitness &amp; Declaration
               </h2>
             </div>
@@ -188,10 +188,10 @@ export default function TermsPage() {
           {/* 4. Liability & Personal Belongings */}
           <section id="liability" className="scroll-mt-24 space-y-2.5">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0f291e] text-[#FFFFFF]">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B2219] text-[#FFFFFF]">
                 <ShieldAlert className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
                 4. Liability, Insurance &amp; Personal Belongings
               </h2>
             </div>
@@ -212,7 +212,7 @@ export default function TermsPage() {
 
           {/* 5. Important Notes & Trail Restrictions */}
           <section id="restrictions" className="scroll-mt-24 space-y-2.5">
-            <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+            <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
               5. Restrictions, Weather &amp; Travel Conditions
             </h2>
             <ul className="list-disc pl-5 space-y-2">
@@ -248,10 +248,10 @@ export default function TermsPage() {
           {/* 6. Photography Rights */}
           <section id="photography-rights" className="scroll-mt-24 space-y-2.5">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0f291e] text-[#FFFFFF]">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0B2219] text-[#FFFFFF]">
                 <Camera className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+              <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
                 6. Photography Rights
               </h2>
             </div>
@@ -264,7 +264,7 @@ export default function TermsPage() {
 
           {/* 7. Emergency Situations & Awareness */}
           <section id="emergency-awareness" className="scroll-mt-24 space-y-2.5">
-            <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+            <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
               7. Emergency Situations &amp; Risk Awareness
             </h2>
             <p>
@@ -280,11 +280,11 @@ export default function TermsPage() {
           {/* 8. No Smoking / Alcohol / Intoxicants */}
           <section
             id="no-alcohol-smoking"
-            className="scroll-mt-24 rounded-xl border border-[#b8431d]/25 bg-[#b8431d]/[0.04] p-4 sm:p-5 space-y-2"
+            className="scroll-mt-24 rounded-xl border border-[#E04F16]/25 bg-[#E04F16]/[0.04] p-4 sm:p-5 space-y-2"
           >
-            <div className="flex items-center gap-2 text-[#b8431d]">
+            <div className="flex items-center gap-2 text-[#E04F16]">
               <Ban className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[#0f291e]">
+              <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[#0B2219]">
                 8. No Smoking, Alcohol or Any Intoxicants
               </h2>
             </div>
@@ -304,19 +304,19 @@ export default function TermsPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#b8431d] text-[#FFFFFF]">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E04F16] text-[#FFFFFF]">
                 <RefreshCcw className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#b8431d]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E04F16]">
                   Kaggadu Adventures
                 </p>
-                <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+                <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0B2219]">
                   Cancellation &amp; Refund Policy
                 </h2>
               </div>
             </div>
-            <span className="rounded-full bg-[#0f291e]/6 px-3 py-1 text-xs font-medium text-[#0f291e]">
+            <span className="rounded-full bg-[#0B2219]/6 px-3 py-1 text-xs font-medium text-[#0B2219]">
               Refund timeline: 5–7 working days
             </span>
           </div>
@@ -326,7 +326,7 @@ export default function TermsPage() {
             {CANCELLATION_ROWS.map((row) => (
               <div
                 key={row.situation}
-                className="rounded-xl border border-black/10 bg-[#FAF9F6] p-4 space-y-1.5"
+                className="rounded-xl border border-black/10 bg-[#F6F7F6] p-4 space-y-1.5"
               >
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#526058]">
                   {row.situation}
@@ -334,9 +334,9 @@ export default function TermsPage() {
                 <p
                   className={`text-sm font-medium leading-relaxed ${
                     row.highlight === "crimson"
-                      ? "text-[#b8431d]"
+                      ? "text-[#E04F16]"
                       : row.highlight === "forest"
-                        ? "text-[#0f291e] font-semibold"
+                        ? "text-[#0B2219] font-semibold"
                         : "text-[#1A241F]"
                   }`}
                 >
@@ -350,7 +350,7 @@ export default function TermsPage() {
           <div className="hidden md:block overflow-hidden rounded-xl border border-black/10">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-[#0f291e] text-[#FFFFFF]">
+                <tr className="bg-[#0B2219] text-[#FFFFFF]">
                   <th className="py-3.5 px-4 font-semibold w-[40%]">
                     Cancellation Situation
                   </th>
@@ -359,14 +359,14 @@ export default function TermsPage() {
               </thead>
               <tbody className="divide-y divide-black/8 bg-[#FFFFFF]">
                 {CANCELLATION_ROWS.map((row) => (
-                  <tr key={row.situation} className="hover:bg-[#FAF9F6]/70">
-                    <td className="py-3.5 px-4 font-semibold text-[#0f291e] align-top">
+                  <tr key={row.situation} className="hover:bg-[#F6F7F6]/70">
+                    <td className="py-3.5 px-4 font-semibold text-[#0B2219] align-top">
                       {row.situation}
                     </td>
                     <td
                       className={`py-3.5 px-4 leading-relaxed ${
                         row.highlight === "crimson"
-                          ? "font-semibold text-[#b8431d]"
+                          ? "font-semibold text-[#E04F16]"
                           : "text-[#1A241F]/90"
                       }`}
                     >
@@ -378,15 +378,15 @@ export default function TermsPage() {
             </table>
           </div>
 
-          <div className="rounded-xl border border-black/8 bg-[#FAF9F6] p-4 text-xs sm:text-sm text-[#1A241F]/85 leading-relaxed space-y-1">
+          <div className="rounded-xl border border-black/8 bg-[#F6F7F6] p-4 text-xs sm:text-sm text-[#1A241F]/85 leading-relaxed space-y-1">
             <p>
-              <strong className="text-[#0f291e]">Booking Payment Terms:</strong>{" "}
+              <strong className="text-[#0B2219]">Booking Payment Terms:</strong>{" "}
               A <strong>40% advance payment</strong> is required before departure to confirm your slot. The remaining <strong>60% balance</strong> is payable at the pickup point before boarding.
             </p>
             <p>
-              <strong className="text-[#0f291e]">Important:</strong> Natural disasters include heavy rain, floods, landslides, thunderstorms, and earthquakes. Unexpected situations include political unrest, curfews, riots, lockdowns, and sudden forest entry restrictions.
+              <strong className="text-[#0B2219]">Important:</strong> Natural disasters include heavy rain, floods, landslides, thunderstorms, and earthquakes. Unexpected situations include political unrest, curfews, riots, lockdowns, and sudden forest entry restrictions.
             </p>
-            <p className="font-medium text-[#0f291e] pt-1">
+            <p className="font-medium text-[#0B2219] pt-1">
               Thank you for understanding and choosing Kaggadu Adventures! 🌿
             </p>
           </div>
@@ -396,7 +396,7 @@ export default function TermsPage() {
         <footer className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <Link
             href="/events"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#b8431d] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#E04F16] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#C6400C] transition-colors shadow-xs"
           >
             Browse Upcoming Adventures
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -404,7 +404,7 @@ export default function TermsPage() {
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <Link
               href="/privacy-policy"
-              className="inline-flex min-h-[44px] items-center font-medium text-[#0f291e] hover:underline"
+              className="inline-flex min-h-[44px] items-center font-medium text-[#0B2219] hover:underline"
             >
               Privacy Policy
             </Link>
@@ -413,7 +413,7 @@ export default function TermsPage() {
             </span>
             <Link
               href="/contact"
-              className="inline-flex min-h-[44px] items-center font-medium text-[#0f291e] hover:underline"
+              className="inline-flex min-h-[44px] items-center font-medium text-[#0B2219] hover:underline"
             >
               Questions? Contact Us
             </Link>

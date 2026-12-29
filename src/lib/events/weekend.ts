@@ -280,9 +280,13 @@ export function pickUpcomingWeekendEvents(
 }
 
 /**
- * Returns the next upcoming Saturday and Sunday dates (YYYY-MM-DD) from `today`.
+ * Returns the Saturday–Sunday date range (YYYY-MM-DD) `weeksAhead` weekends from `today`.
+ * `0` = upcoming weekend, `1` = next weekend after that.
  */
-export function getNextWeekendRange(today: string): {
+export function getNextWeekendRange(
+  today: string,
+  weeksAhead = 0
+): {
   start_date: string;
   end_date: string;
 } {
@@ -291,7 +295,7 @@ export function getNextWeekendRange(today: string): {
   const daysUntilSaturday = day === 6 ? 0 : (6 - day + 7) % 7;
 
   const saturday = new Date(base.getTime());
-  saturday.setUTCDate(saturday.getUTCDate() + daysUntilSaturday);
+  saturday.setUTCDate(saturday.getUTCDate() + daysUntilSaturday + weeksAhead * 7);
 
   const sunday = new Date(saturday.getTime());
   sunday.setUTCDate(sunday.getUTCDate() + 1);

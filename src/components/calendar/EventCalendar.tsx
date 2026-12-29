@@ -5,17 +5,13 @@ import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
-  Calendar as CalendarIcon,
-  MapPin,
   ArrowRight,
-  Clock,
-  Compass,
-  Users,
   MessageCircle,
 } from "lucide-react";
 import type { EventCategory, EventRecord } from "@/types/database";
 import {
   filterUpcomingEvents,
+  getEventCoverImageUrl,
   getEventSeatAvailability,
   resolveEventBookingDetails,
 } from "@/lib/events/weekend";
@@ -25,7 +21,7 @@ import {
   formatINR,
   getIstTodayDateString,
 } from "@/lib/utils/format";
-import { TripSpecsAccordion } from "@/components/adventure-cards/TripSpecsAccordion";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { QuickBookButton } from "@/components/booking/QuickBookProvider";
 import { eventToQuickBookTarget } from "@/lib/booking/quick-book";
 
@@ -33,18 +29,9 @@ const CATEGORY_LABELS: Record<EventCategory, string> = {
   trek: "Trek",
   trip: "Trip",
   camping: "Camping",
-  kids: "Kids Program",
+  kids: "Kids",
   volunteer: "Volunteer",
-  special: "Special Event",
-};
-
-const CATEGORY_BADGE_STYLES: Record<EventCategory, string> = {
-  trek: "bg-[#0f291e] text-[#FFFFFF]",
-  trip: "bg-[#0f291e] text-[#FFFFFF]",
-  camping: "bg-[#1A241F] text-[#FFFFFF]",
-  kids: "bg-[#b8431d]/12 text-[#0f291e] border border-[#b8431d]/30",
-  volunteer: "bg-[#0f291e]/12 text-[#0f291e] border border-[#0f291e]/25",
-  special: "bg-[#b8431d] text-[#FFFFFF]",
+  special: "Special",
 };
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -144,55 +131,61 @@ export function EventCalendar({
   }, [selectedDateKey, eventsByDate, currentMonth, filteredEvents]);
 
   return (
-    <div className="space-y-8">
-      {/* Category Filter Bar */}
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label="Filter calendar by category"
-      >
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedCategory("all");
-            setSelectedDateKey(null);
-          }}
-          className={`whitespace-nowrap min-h-[44px] sm:min-h-[36px] rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold transition-all ${
-            selectedCategory === "all"
-              ? "bg-[#0f291e] text-[#FFFFFF] shadow-sm"
-              : "bg-[#FFFFFF] text-[#1A241F] border border-black/10 hover:border-[#0f291e]/40 hover:bg-[#1A241F]/5"
-          }`}
+    <div className="space-y-6">
+      {/* Scrollable Category Pills */}
+      <div className="relative">
+        <div
+          className="flex overflow-x-auto no-scrollbar items-center gap-2 pb-0.5 pr-8 sm:pr-0"
+          role="group"
+          aria-label="Filter calendar by category"
         >
-          All Categories
-        </button>
-        {(Object.keys(CATEGORY_LABELS) as EventCategory[]).map((cat) => (
           <button
-            key={cat}
             type="button"
             onClick={() => {
-              setSelectedCategory(cat);
+              setSelectedCategory("all");
               setSelectedDateKey(null);
             }}
-            className={`whitespace-nowrap min-h-[44px] sm:min-h-[36px] rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold transition-all ${
-              selectedCategory === cat
-                ? "bg-[#0f291e] text-[#FFFFFF] shadow-sm"
-                : "bg-[#FFFFFF] text-[#1A241F] border border-black/10 hover:border-[#0f291e]/40 hover:bg-[#1A241F]/5"
+            className={`shrink-0 whitespace-nowrap h-10 rounded-full px-4 text-xs font-bold transition-all ${
+              selectedCategory === "all"
+                ? "bg-[#0B2219] text-white shadow-xs"
+                : "bg-[#FFFFFF] text-[#181E1B] border border-black/[0.08] hover:border-[#0B2219]/30"
             }`}
           >
-            {CATEGORY_LABELS[cat]}
+            All ({activeUpcomingEvents.length})
           </button>
-        ))}
+          {(Object.keys(CATEGORY_LABELS) as EventCategory[]).map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => {
+                setSelectedCategory(cat);
+                setSelectedDateKey(null);
+              }}
+              className={`shrink-0 whitespace-nowrap h-10 rounded-full px-4 text-xs font-bold transition-all ${
+                selectedCategory === cat
+                  ? "bg-[#0B2219] text-white shadow-xs"
+                  : "bg-[#FFFFFF] text-[#181E1B] border border-black/[0.08] hover:border-[#0B2219]/30"
+              }`}
+            >
+              {CATEGORY_LABELS[cat]}
+            </button>
+          ))}
+        </div>
+        <div
+          aria-hidden="true"
+          className="sm:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#F6F7F6] to-transparent"
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Monthly Grid & Legend */}
-        <div className="lg:col-span-6 xl:col-span-6 lg:sticky lg:top-24 space-y-4">
-          <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 p-5 sm:p-6 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)]">
-            <div className="flex items-center justify-between mb-4 sm:mb-6">
-              <h3 className="font-editorial text-xl sm:text-2xl font-semibold text-[#0f291e]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* Monthly Calendar Grid */}
+        <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-3">
+          <div className="rounded-2xl bg-[#FFFFFF] border border-black/[0.07] p-4 sm:p-5 shadow-[0_8px_28px_-14px_rgba(11,34,25,0.12)]">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-editorial text-lg sm:text-xl font-bold text-[#0B2219]">
                 {monthLabel}
               </h3>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -200,7 +193,7 @@ export function EventCalendar({
                     setSelectedDateKey(null);
                   }}
                   aria-label="Previous month"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-[#FAF9F6] text-[#0f291e] hover:bg-[#1A241F]/10 transition-colors"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.08] bg-[#F6F7F6] text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -211,24 +204,24 @@ export function EventCalendar({
                     setSelectedDateKey(null);
                   }}
                   aria-label="Next month"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-[#FAF9F6] text-[#0f291e] hover:bg-[#1A241F]/10 transition-colors"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.08] bg-[#F6F7F6] text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] sm:text-xs font-semibold uppercase tracking-normal sm:tracking-wider text-[#0f291e] mb-2">
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-wider text-[#55615B] mb-2">
               {WEEKDAYS.map((day) => (
-                <div key={day} className="py-1.5 sm:py-2">
+                <div key={day} className="py-1">
                   {day}
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+            <div className="grid grid-cols-7 gap-1">
               {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-                <div key={`empty-${i}`} className="h-11 sm:h-14" aria-hidden="true" />
+                <div key={`empty-${i}`} className="h-10 sm:h-11" aria-hidden="true" />
               ))}
               {Array.from({ length: daysInMonth }).map((_, idx) => {
                 const dayNum = idx + 1;
@@ -247,96 +240,81 @@ export function EventCalendar({
                     aria-label={`${dayNum} ${monthLabel}${
                       hasEvents ? `, ${dayEvents.length} event(s)` : ""
                     }`}
-                    className={`relative flex flex-col items-center justify-center h-11 sm:h-13 rounded-full text-xs sm:text-sm font-medium transition-all ${
+                    className={`relative flex flex-col items-center justify-center h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                       isSelected
-                        ? "bg-[#0f291e] text-[#FFFFFF] shadow-sm"
+                        ? "bg-[#0B2219] text-white shadow-sm"
                         : hasEvents
-                        ? "bg-[#0f291e]/12 text-[#0f291e] hover:bg-[#1A241F]/20 font-semibold"
-                        : "text-[#1A241F] hover:bg-[#FAF9F6]"
+                        ? "bg-[#FFF3EE] text-[#C6400C] hover:bg-[#FFE4D8]"
+                        : "text-[#181E1B] hover:bg-[#F6F7F6]"
                     }`}
                   >
                     <span>{dayNum}</span>
                     {hasEvents && (
                       <span
                         aria-hidden="true"
-                        className="mt-1 h-1.5 w-1.5 rounded-full bg-[#b8431d]"
+                        className={`mt-0.5 h-1.5 w-1.5 rounded-full ${
+                          isSelected ? "bg-[#F2855A]" : "bg-[#E04F16]"
+                        }`}
                       />
                     )}
                   </button>
                 );
               })}
             </div>
-          </div>
 
-          <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 p-5 space-y-3 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)]">
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#1A241F]/80">
-              <div className="flex flex-wrap items-center gap-4">
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-full bg-[#0f291e]/20 border border-[#0f291e]/40 inline-block" aria-hidden="true" />
-                  <span>Scheduled departure</span>
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#b8431d] inline-block" aria-hidden="true" />
-                  <span>Active event dot</span>
-                </span>
-              </div>
-              <span className="font-semibold text-[#0f291e]">
-                {filteredEvents.length} upcoming {filteredEvents.length === 1 ? "batch" : "batches"}
-              </span>
-            </div>
-            <div className="pt-3 border-t border-black/5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-[#526058]">
-                Planning a private, family, or corporate departure date?
+            <div className="mt-4 pt-3 border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-[#55615B]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#E04F16]" aria-hidden="true" />
+                Departure date
               </span>
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-1 font-semibold text-[#b8431d] hover:underline"
+                className="font-bold text-[#E04F16] hover:underline"
               >
-                Request Custom Date <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                Request custom date →
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Upcoming / Selected Date Events Sidebar */}
-        <div ref={eventsListRef} className="lg:col-span-6 xl:col-span-6 scroll-mt-24 space-y-4">
+        {/* Clean Horizontal Departure Rows with Thumbnails */}
+        <div ref={eventsListRef} className="lg:col-span-7 scroll-mt-24 space-y-3.5">
           <div className="flex items-center justify-between">
-            <h3 className="font-editorial text-xl font-semibold text-[#0f291e]">
+            <h3 className="font-editorial text-lg font-bold text-[#0B2219]">
               {selectedDateKey
-                ? `Events on ${formatEventDate(selectedDateKey)}`
-                : "Scheduled Adventures"}
+                ? `Departures on ${formatEventDate(selectedDateKey)}`
+                : `${monthLabel} Departures (${sidebarEvents.length})`}
             </h3>
             {selectedDateKey && (
               <button
                 type="button"
                 onClick={() => setSelectedDateKey(null)}
-                className="text-xs font-semibold text-[#0f291e] underline"
+                className="text-xs font-bold text-[#E04F16] hover:underline"
               >
-                Show all
+                Show full month
               </button>
             )}
           </div>
 
           {sidebarEvents.length === 0 ? (
-            <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 p-8 text-center space-y-3 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)]">
-              <CalendarIcon className="h-8 w-8 mx-auto text-[#0f291e]" aria-hidden="true" />
-              <p className="font-editorial text-lg font-medium text-[#0f291e]">
-                No events scheduled yet
+            <div className="rounded-2xl bg-[#FFFFFF] border border-black/[0.07] p-8 text-center space-y-3">
+              <p className="font-editorial text-lg font-bold text-[#0B2219]">
+                No departures on this {selectedDateKey ? "date" : "month"}
               </p>
-              <p className="text-sm text-[#526058]">
+              <p className="text-sm text-[#55615B] max-w-md mx-auto">
                 {selectedDateKey
-                  ? "No published adventures fall on this date. Select another highlighted date or view all upcoming dates."
-                  : "New Western Ghats treks, camps, and volunteer drives are published regularly. Check back soon or reach out for custom group departures."}
+                  ? "Pick another highlighted date or switch months to explore upcoming batches."
+                  : "Check the next month or contact us to arrange a private group departure."}
               </p>
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#b8431d] hover:underline"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0B2219] px-5 text-xs font-bold text-white"
               >
-                Enquire for upcoming dates <ArrowRight className="h-4 w-4" />
+                Enquire for Custom Date <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {sidebarEvents.map((ev) => {
                 const details = resolveEventBookingDetails(ev);
                 const seats = getEventSeatAvailability(ev);
@@ -350,104 +328,90 @@ export function EventCalendar({
                   eventName: ev.title,
                   eventDate: dateLabel,
                 });
-                const fitnessInfo =
-                  details.fitnessRequirements || details.ageRequirement || null;
 
                 return (
                   <article
                     key={ev.id}
-                    className="rounded-2xl bg-[#FFFFFF] border border-black/5 p-5 sm:p-6 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] transition-all hover:shadow-[0_12px_32px_-12px_rgba(23,23,23,0.14)] space-y-3"
+                    className="group rounded-2xl bg-[#FFFFFF] border border-black/[0.07] p-3 sm:p-3.5 shadow-[0_6px_22px_-12px_rgba(11,34,25,0.12)] hover:shadow-[0_14px_32px_-14px_rgba(11,34,25,0.18)] transition-all flex gap-3 sm:gap-4"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            CATEGORY_BADGE_STYLES[ev.category]
-                          }`}
-                        >
-                          {CATEGORY_LABELS[ev.category]}
-                        </span>
-                        {details.difficulty && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] border border-black/10 px-2.5 py-0.5 text-[11px] font-medium text-[#0f291e]">
-                            <Compass className="h-3 w-3 text-[#0f291e]" aria-hidden="true" />
-                            {details.difficulty}
+                    <Link
+                      href={eventHref}
+                      className="relative h-24 w-24 sm:h-28 sm:w-32 shrink-0 overflow-hidden rounded-xl bg-[#E5E8E6]"
+                    >
+                      <SafeImage
+                        src={getEventCoverImageUrl(ev.category, ev.cover_image_url)}
+                        fallbackSrc={getEventCoverImageUrl(ev.category, null)}
+                        alt={ev.cover_image_alt || ev.title}
+                        fill
+                        loading="lazy"
+                        sizes="128px"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute top-1.5 left-1.5 rounded-full bg-[#0B2219]/85 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                        {CATEGORY_LABELS[ev.category]}
+                      </span>
+                    </Link>
+
+                    <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="text-[11px] font-bold uppercase tracking-wide text-[#E04F16]">
+                            {dateLabel}
                           </span>
-                        )}
+                          {seats.label && (
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                seats.isFull
+                                  ? "bg-[#181E1B]/90 text-white"
+                                  : "bg-[#ECF4F0] text-[#0B2219]"
+                              }`}
+                            >
+                              {seats.label}
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="font-editorial text-[15px] sm:text-base font-bold text-[#0B2219] leading-snug line-clamp-1">
+                          <Link href={eventHref} className="hover:text-[#E04F16] transition-colors">
+                            {ev.title}
+                          </Link>
+                        </h4>
+                        <p className="text-[11px] text-[#55615B] truncate">
+                          {ev.location.replace(/,([^\s])/g, ", $1")}
+                          {details.duration ? ` · ${details.duration}` : ""}
+                        </p>
                       </div>
-                      <span className="text-xs font-medium text-[#0f291e]">
-                        {dateLabel}
-                      </span>
-                    </div>
 
-                    <div>
-                      <h4 className="font-editorial text-lg font-semibold text-[#0f291e]">
-                        <Link href={eventHref} className="hover:text-[#0f291e] transition-colors">
-                          {ev.title}
-                        </Link>
-                      </h4>
-                      <p className="text-sm text-[#526058] line-clamp-2 mt-1">
-                        {ev.short_description}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#1A241F]/80">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-[#0f291e] shrink-0" aria-hidden="true" />
-                        {ev.location.replace(/,([^\s])/g, ", $1")}
-                      </span>
-                      {details.duration && (
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-[#0f291e]" aria-hidden="true" />
-                          {details.duration}
-                        </span>
-                      )}
-                      {seats.label && (
-                        <span className="inline-flex items-center gap-1 font-medium text-[#0f291e]">
-                          <Users className="h-3.5 w-3.5 text-[#b8431d]" aria-hidden="true" />
-                          {seats.label}
-                        </span>
-                      )}
-                    </div>
-
-                    <TripSpecsAccordion
-                      fitnessRequirements={fitnessInfo}
-                      inclusions={details.inclusions}
-                      exclusions={details.exclusions}
-                      itinerary={details.itinerary}
-                      bookHref={ev.status === "published" ? `${eventHref}#register` : eventHref}
-                      bookLabel={ev.status === "published" ? "Book Adventure" : "View Details"}
-                      quickBookTarget={eventToQuickBookTarget(ev)}
-                    />
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/5">
-                      <div>
-                        <span className="text-sm font-bold text-[#0f291e]">
-                          {formatINR(ev.price)}
-                        </span>
-                        {ev.price !== null && ev.price > 0 && (
-                          <span className="text-[11px] text-[#526058] ml-1">/ person</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {whatsappHref && (
-                          <a
-                            href={whatsappHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`WhatsApp enquiry for ${ev.title}`}
-                            className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full border border-[#0f291e]/30 bg-[#0f291e]/5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
-                          >
-                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                            WhatsApp
-                          </a>
-                        )}
-                        <QuickBookButton
-                          target={eventToQuickBookTarget(ev)}
-                          fallbackHref={eventHref}
-                          label="Book Now"
-                          fallbackLabel="View Details"
-                          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full bg-[#b8431d] px-4 py-2 sm:py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
-                        />
+                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-black/[0.05]">
+                        <div className="flex items-baseline gap-1 min-w-0">
+                          <span className="text-sm sm:text-base font-extrabold text-[#0B2219]">
+                            {formatINR(ev.price)}
+                          </span>
+                          {ev.price !== null && ev.price > 0 && (
+                            <span className="hidden min-[380px]:inline text-[10px] text-[#55615B]">
+                              / person
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {whatsappHref && (
+                            <a
+                              href={whatsappHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`WhatsApp enquiry for ${ev.title}`}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-[#F6F7F6] text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
+                          )}
+                          <QuickBookButton
+                            target={eventToQuickBookTarget(ev)}
+                            fallbackHref={eventHref}
+                            label="Book"
+                            fallbackLabel="Details"
+                            className="inline-flex h-9 items-center gap-1 rounded-full bg-[#E04F16] px-3.5 text-xs font-bold text-white hover:bg-[#C6400C] transition-colors whitespace-nowrap"
+                          />
+                        </div>
                       </div>
                     </div>
                   </article>

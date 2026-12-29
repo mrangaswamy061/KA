@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { getPublishedEvents, getWebsiteSettings } from "@/lib/services/public-data";
+import { getPublishedOffers } from "@/lib/services/offers";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { EventCalendar } from "@/components/calendar/EventCalendar";
 import { DecathlonGearCallout } from "@/components/sections/DecathlonGearBanner";
+import { OfferZoneSection } from "@/components/sections/OfferZoneSection";
 
 export const revalidate = 60;
 
@@ -15,25 +17,32 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function EventsPage() {
-  const [events, settings] = await Promise.all([
+  const [events, settings, activeOffers] = await Promise.all([
     getPublishedEvents({ upcomingOnly: true }),
     getWebsiteSettings(),
+    getPublishedOffers(),
   ]);
 
   return (
-    <div className="pt-24 sm:pt-28 pb-16 sm:pb-20 bg-[#FAF9F6]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
-        <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0f291e]">
-            Calendar & Departures
+    <div className="pt-20 sm:pt-24 pb-24 md:pb-20 bg-[#F6F7F6]">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+        <div className="max-w-2xl space-y-2 pt-2">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
+            Calendar &amp; Departures
           </p>
-          <h1 className="font-editorial text-[clamp(2rem,4.5vw,3rem)] leading-[1.1] font-semibold text-[#0f291e]">
+          <h1 className="font-editorial text-[clamp(1.85rem,4vw,2.75rem)] leading-[1.08] font-extrabold text-[#0B2219]">
             Upcoming Events
           </h1>
-          <p className="text-base text-[#526058] leading-relaxed">
-            Explore scheduled treks, coastal trips, overnight camps, kids’ nature sessions, and volunteer conservation drives. Select any highlighted date to view details and register.
+          <p className="text-sm sm:text-base text-[#55615B] leading-relaxed">
+            Pick a highlighted date to browse scheduled treks, trips, camps, kids programs, and volunteer drives.
           </p>
         </div>
+
+        <OfferZoneSection
+          offers={activeOffers}
+          whatsappNumber={settings.whatsapp_number}
+          compact
+        />
 
         <EventCalendar
           events={events}

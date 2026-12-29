@@ -13,7 +13,7 @@ export function CollapsibleFooterGroup({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="border-b border-[#0f291e]/35 md:border-b-0">
+    <div className="border-b border-[#0B2219]/35 md:border-b-0">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}

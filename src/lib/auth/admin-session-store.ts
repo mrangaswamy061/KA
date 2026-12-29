@@ -16,9 +16,17 @@ import {
 
 export const MAX_ACTIVE_ADMIN_SESSIONS = 2;
 const SESSIONS_OBJECT_PATH = "auth/admin-sessions.json";
+const SESSION_READ_CACHE_TTL_MS = 30_000;
+
+interface SessionCacheEntry {
+  urlKey: string;
+  sessions: StoredAdminSession[];
+  fetchedAt: number;
+}
 
 const globalSessions = globalThis as typeof globalThis & {
   __kaggaduAdminSessions?: StoredAdminSession[];
+  __kaggaduAdminSessionsCache?: SessionCacheEntry;
 };
 
 function pruneExpired(sessions: StoredAdminSession[], now = Date.now()): StoredAdminSession[] {
@@ -31,7 +39,7 @@ function pruneExpired(sessions: StoredAdminSession[], now = Date.now()): StoredA
   );
 }
 
-async function readActiveSessions(): Promise<StoredAdminSession[]> {
+async function readActiveSessions(options?: { allowCache?: boolean }): Promise<StoredAdminSession[]> {
   const now = Date.now();
   const supabase = createAdminSupabaseClient();
 
@@ -45,10 +53,26 @@ async function readActiveSessions(): Promise<StoredAdminSession[]> {
     return active;
   }
 
+  const urlKey = process.env.NEXT_PUBLIC_SUPABASE_URL || "default";
+  const cached = globalSessions.__kaggaduAdminSessionsCache;
+  if (
+    options?.allowCache &&
+    cached &&
+    cached.urlKey === urlKey &&
+    now - cached.fetchedAt < SESSION_READ_CACHE_TTL_MS
+  ) {
+    return pruneExpired(cached.sessions, now);
+  }
+
   const remote = await downloadPrivateJson<StoredAdminSession[]>(SESSIONS_OBJECT_PATH);
   if (Array.isArray(remote)) {
     const active = pruneExpired(remote, now);
     globalSessions.__kaggaduAdminSessions = active;
+    globalSessions.__kaggaduAdminSessionsCache = {
+      urlKey,
+      sessions: active,
+      fetchedAt: now,
+    };
     return active;
   }
 
@@ -57,7 +81,13 @@ async function readActiveSessions(): Promise<StoredAdminSession[]> {
 
 async function writeActiveSessions(sessions: StoredAdminSession[]): Promise<void> {
   const clean = pruneExpired(sessions);
+  const urlKey = process.env.NEXT_PUBLIC_SUPABASE_URL || "default";
   globalSessions.__kaggaduAdminSessions = clean;
+  globalSessions.__kaggaduAdminSessionsCache = {
+    urlKey,
+    sessions: clean,
+    fetchedAt: Date.now(),
+  };
 
   const supabase = createAdminSupabaseClient();
   if (!supabase) {
@@ -129,7 +159,7 @@ export async function isAdminSessionSlotActive(
   sessionId: string | null | undefined
 ): Promise<boolean> {
   if (!sessionId) return false;
-  const active = await readActiveSessions();
+  const active = await readActiveSessions({ allowCache: true });
   return active.some((s) => s.id === sessionId);
 }
 

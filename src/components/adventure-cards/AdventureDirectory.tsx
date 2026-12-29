@@ -4,16 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Search,
-  MapPin,
-  Clock,
   ArrowRight,
-  Mountain,
-  Calendar,
-  Users,
   MessageCircle,
-  CheckCircle2,
   ShieldCheck,
   Compass,
+  BadgeCheck,
 } from "lucide-react";
 import type { Adventure, AdventureCategory, EventRecord } from "@/types/database";
 import {
@@ -23,12 +18,14 @@ import {
   resolveEventBookingDetails,
 } from "@/lib/events/weekend";
 import { buildWhatsAppEnquiryUrl } from "@/lib/whatsapp/links";
-import { formatEventDate, formatINR } from "@/lib/utils/format";
+import {
+  BOOKING_ADVANCE_PERCENT,
+  formatEventDate,
+  formatINR,
+} from "@/lib/utils/format";
 import { matchesFuzzyQuery, rankBestMatches } from "@/lib/utils/fuzzy";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { DecathlonGearCallout } from "@/components/sections/DecathlonGearBanner";
-import { InstagramHighlightsLink } from "@/components/ui/InstagramCta";
-import { TripSpecsAccordion } from "./TripSpecsAccordion";
 import { QuickBookButton } from "@/components/booking/QuickBookProvider";
 import { eventToQuickBookTarget } from "@/lib/booking/quick-book";
 
@@ -46,21 +43,44 @@ const ROUTE_PREFIX: Record<AdventureCategory, string> = {
   kids: "/kids",
 };
 
+function normalizeDifficultyLabel(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/\s+/g, " ");
+  if (!cleaned) return null;
+  const lower = cleaned.toLowerCase();
+  if (lower === "difficulty" || lower === "n/a" || lower === "na" || lower === "-") {
+    return null;
+  }
+  if (lower === "easy") return "Easy";
+  if (lower === "moderate") return "Moderate";
+  if (lower === "difficult" || lower === "hard") return "Difficult";
+  if (/(?:moderate\s*(?:-|–|—|to)\s*difficult|difficult\s*(?:-|–|—|to)\s*moderate)/i.test(cleaned)) {
+    return "Moderate–Difficult";
+  }
+  if (/(?:easy\s*(?:-|–|—|to)\s*moderate)/i.test(cleaned)) {
+    return "Easy–Moderate";
+  }
+  if (/beginner/i.test(cleaned)) return "Beginner Friendly";
+  return cleaned
+    .toLowerCase()
+    .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+}
+
 const TRAIL_ASSURANCES = [
   {
     icon: ShieldCheck,
     title: "Guided & Safety-Checked",
-    detail: "Certified local leaders, permits, and first-aid support on every departure.",
+    detail: "Certified local leaders, forest permits, and first-aid on every departure.",
+  },
+  {
+    icon: BadgeCheck,
+    title: `${BOOKING_ADVANCE_PERCENT}% Advance to Confirm`,
+    detail: "Reserve online quickly and pay the remaining balance at pickup.",
   },
   {
     icon: Compass,
-    title: "Transparent Inclusions",
-    detail: "Clear day-wise itineraries, fitness notes, and stay details upfront.",
-  },
-  {
-    icon: Users,
     title: "Custom Group Batches",
-    detail: "Available for families, friend circles, schools, and corporate teams.",
+    detail: "Private dates available for families, friend circles, schools, and teams.",
   },
 ];
 
@@ -96,7 +116,8 @@ export function AdventureDirectory({
   const difficulties = useMemo(() => {
     const set = new Set<string>();
     for (const item of adventures) {
-      if (item.difficulty) set.add(item.difficulty);
+      const label = normalizeDifficultyLabel(item.difficulty);
+      if (label) set.add(label);
     }
     return Array.from(set);
   }, [adventures]);
@@ -104,8 +125,9 @@ export function AdventureDirectory({
   const filtered = useMemo(() => {
     const q = search.trim();
     return adventures.filter((item) => {
+      const itemDiff = normalizeDifficultyLabel(item.difficulty);
       const matchesDifficulty =
-        difficultyFilter === "all" || item.difficulty === difficultyFilter;
+        difficultyFilter === "all" || itemDiff === difficultyFilter;
       const matchesQuery =
         !q ||
         matchesFuzzyQuery(q, [
@@ -130,35 +152,32 @@ export function AdventureDirectory({
 
   const generalWhatsappHref = buildWhatsAppEnquiryUrl({ whatsappNumber });
 
-  // When no permanent package cards are published yet, surface upcoming scheduled events for this category
+  // No permanent packages yet — show upcoming scheduled departures cleanly
   if (adventures.length === 0) {
     if (upcomingEvents.length > 0) {
       return (
         <div className="space-y-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] px-5 py-4">
-            <div className="flex items-center gap-2.5">
-              <Calendar className="h-4 w-4 text-[#b8431d]" aria-hidden="true" />
-              <p className="text-sm font-medium text-[#0f291e]">
-                Showing <span className="font-semibold">{upcomingEvents.length}</span> upcoming scheduled{" "}
-                {upcomingEvents.length === 1 ? "departure" : "departures"} open for booking.
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F6F7F6] border border-black/[0.06] px-5 py-3.5">
+            <p className="text-sm font-semibold text-[#0B2219]">
+              {upcomingEvents.length} upcoming{" "}
+              {upcomingEvents.length === 1 ? "departure" : "departures"} open for booking
+            </p>
             <Link
               href="/events"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#0f291e] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#0B2219] hover:text-[#E04F16]"
             >
               Full Calendar <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
           <div
-            className={
+            className={`grid grid-cols-1 gap-6 ${
               upcomingEvents.length === 1
-                ? "space-y-8"
-                : `grid grid-cols-1 gap-7 ${
-                    upcomingEvents.length === 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"
-                  }`
-            }
+                ? "lg:grid-cols-1"
+                : upcomingEvents.length === 2
+                ? "md:grid-cols-2"
+                : "md:grid-cols-2 lg:grid-cols-3"
+            }`}
           >
             {upcomingEvents.map((ev) => {
               const details = resolveEventBookingDetails(ev);
@@ -170,20 +189,21 @@ export function AdventureDirectory({
                 eventName: ev.title,
                 eventDate: dateLabel,
               });
-              const isFeaturedSingle = upcomingEvents.length === 1;
+              const isSingle = upcomingEvents.length === 1;
 
               return (
                 <article
                   key={ev.id}
-                  className={`group overflow-hidden rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] transition-all hover:shadow-[0_12px_32px_-12px_rgba(23,23,23,0.14)] ${
-                    isFeaturedSingle ? "grid grid-cols-1 lg:grid-cols-12" : "flex flex-col"
+                  className={`group overflow-hidden rounded-2xl bg-[#FFFFFF] border border-black/[0.07] shadow-[0_8px_28px_-14px_rgba(11,34,25,0.14)] hover:shadow-[0_18px_40px_-14px_rgba(11,34,25,0.2)] transition-all ${
+                    isSingle ? "grid grid-cols-1 lg:grid-cols-12" : "flex flex-col"
                   }`}
                 >
-                  <div
-                    className={`relative bg-[#E3E6E2]/60 overflow-hidden ${
-                      isFeaturedSingle
-                        ? "lg:col-span-5 aspect-[4/3] lg:aspect-auto lg:min-h-[300px]"
-                        : "aspect-[4/3]"
+                  <Link
+                    href={eventHref}
+                    className={`relative block overflow-hidden bg-[#E5E8E6] ${
+                      isSingle
+                        ? "lg:col-span-5 aspect-[16/10] lg:aspect-auto lg:min-h-[280px]"
+                        : "aspect-[16/10]"
                     }`}
                   >
                     <SafeImage
@@ -193,103 +213,91 @@ export function AdventureDirectory({
                       fill
                       loading="eager"
                       sizes={
-                        isFeaturedSingle
+                        isSingle
                           ? "(max-width: 1024px) 100vw, 42vw"
-                          : "(max-width: 768px) 100vw, 50vw"
+                          : "(max-width: 768px) 100vw, 33vw"
                       }
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"
+                    />
                     {details.difficulty && (
-                      <span className="absolute top-3 left-3 rounded-full bg-[#0f291e]/90 backdrop-blur-sm px-3 py-1 text-[11px] font-semibold text-[#FFFFFF]">
+                      <span className="absolute top-3 left-3 rounded-full bg-[#0B2219]/85 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-bold text-white">
                         {details.difficulty}
                       </span>
                     )}
                     {seats.label && (
                       <span
-                        className={`absolute top-3 right-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-sm ${
+                        className={`absolute top-3 right-3 inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-xs ${
                           seats.isFull
-                            ? "bg-[#1A241F]/90 text-[#FAF9F6]"
-                            : "bg-[#FFFFFF]/95 text-[#0f291e] border border-black/10"
+                            ? "bg-[#181E1B]/90 text-white"
+                            : "bg-[#FFF3EE] text-[#C6400C]"
                         }`}
                       >
-                        <Users className="h-3 w-3 text-[#0f291e]" aria-hidden="true" />
                         {seats.label}
                       </span>
                     )}
-                  </div>
+                    <span className="absolute bottom-2.5 left-3 text-xs font-semibold tracking-wide text-white">
+                      {dateLabel}
+                    </span>
+                  </Link>
+
                   <div
-                    className={`flex flex-1 flex-col justify-between p-6 space-y-4 ${
-                      isFeaturedSingle ? "lg:col-span-7 sm:p-8" : ""
+                    className={`flex flex-1 flex-col justify-between p-5 space-y-4 ${
+                      isSingle ? "lg:col-span-7 sm:p-7" : ""
                     }`}
                   >
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#0f291e] font-medium">
-                        <span className="inline-flex items-center gap-1 text-[#0f291e] font-semibold">
-                          <Calendar className="h-3.5 w-3.5 text-[#b8431d]" aria-hidden="true" />
-                          {dateLabel}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {ev.location.replace(/,([^\s])/g, ", $1")}
-                        </span>
-                        {details.duration && (
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            {details.duration}
-                          </span>
-                        )}
-                      </div>
-                      <h2 className="font-editorial text-2xl font-semibold text-[#0f291e]">
-                        <Link href={eventHref} className="hover:text-[#0f291e] transition-colors">
+                    <div className="space-y-2">
+                      <h2 className="font-editorial text-lg sm:text-xl font-bold text-[#0B2219] leading-snug">
+                        <Link href={eventHref} className="hover:text-[#E04F16] transition-colors">
                           {ev.title}
                         </Link>
                       </h2>
-                      <p className="text-sm text-[#526058] leading-relaxed">
-                        {ev.short_description}
+                      <p className="text-xs text-[#55615B]">
+                        {ev.location.replace(/,([^\s])/g, ", $1")}
+                        {details.duration ? ` · ${details.duration}` : ""}
                       </p>
-                      <TripSpecsAccordion
-                        fitnessRequirements={details.fitnessRequirements || details.ageRequirement}
-                        inclusions={details.inclusions}
-                        exclusions={details.exclusions}
-                        itinerary={details.itinerary}
-                        bookHref={ev.status === "published" ? `${eventHref}#register` : eventHref}
-                        bookLabel={ev.status === "published" ? "Book Adventure" : "View Details"}
-                        quickBookTarget={eventToQuickBookTarget(ev)}
-                      />
+                      {ev.short_description && (
+                        <p className="text-sm text-[#55615B] line-clamp-2 leading-relaxed">
+                          {ev.short_description}
+                        </p>
+                      )}
                     </div>
 
-                    <div className="pt-4 border-t border-black/5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="pt-3.5 border-t border-black/[0.06] flex items-center justify-between gap-2 mt-auto">
                       <div>
-                        <span className="text-lg font-bold text-[#0f291e]">
-                          {formatINR(ev.price)}
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#55615B]">
+                          From
                         </span>
-                        {ev.price !== null && ev.price > 0 && (
-                          <span className="text-xs text-[#526058] ml-1">/ person</span>
-                        )}
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-lg font-extrabold tracking-tight text-[#0B2219]">
+                            {formatINR(ev.price)}
+                          </span>
+                          {ev.price !== null && ev.price > 0 && (
+                            <span className="text-[11px] text-[#55615B]">/ person</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <InstagramHighlightsLink
-                          url={details.instagramHighlightsUrl}
-                          title={ev.title}
-                          variant="compact"
-                        />
+                      <div className="flex items-center gap-1.5">
                         {whatsappHref && (
                           <a
                             href={whatsappHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full border border-[#0f291e]/30 bg-[#0f291e]/5 px-4 py-2.5 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
+                            aria-label={`Enquire about ${ev.title} on WhatsApp`}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#F6F7F6] text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
                           >
-                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                            WhatsApp
+                            <MessageCircle className="h-4 w-4" aria-hidden="true" />
                           </a>
                         )}
                         <QuickBookButton
                           target={eventToQuickBookTarget(ev)}
                           fallbackHref={eventHref}
                           label="Book Now"
-                          fallbackLabel="View Details"
-                          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full bg-[#b8431d] px-5 py-2.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
+                          fallbackLabel="Details"
+                          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E04F16] px-4 text-xs font-bold text-white hover:bg-[#C6400C] transition-colors whitespace-nowrap"
                         />
                       </div>
                     </div>
@@ -307,8 +315,8 @@ export function AdventureDirectory({
 
     return (
       <div className="space-y-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)]">
-          <div className="lg:col-span-5 relative aspect-[4/3] lg:aspect-auto lg:min-h-[300px] bg-[#E3E6E2]/60">
+        <div className="grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl bg-[#FFFFFF] border border-black/[0.07] shadow-[0_8px_28px_-14px_rgba(11,34,25,0.14)]">
+          <div className="lg:col-span-5 relative aspect-[16/10] lg:aspect-auto lg:min-h-[260px] bg-[#E5E8E6]">
             <SafeImage
               src={DEFAULT_FALLBACK_IMAGES[category]}
               fallbackSrc="/images/hero-western-ghats.jpg"
@@ -319,35 +327,34 @@ export function AdventureDirectory({
               className="object-cover"
             />
           </div>
-          <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-between gap-6">
-            <div className="space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0f291e]/10 px-3 py-1 text-xs font-semibold text-[#0f291e]">
-                <Mountain className="h-3.5 w-3.5" aria-hidden="true" />
-                Custom & Seasonal Departures
+          <div className="lg:col-span-7 p-6 sm:p-9 flex flex-col justify-between gap-5">
+            <div className="space-y-2.5">
+              <span className="inline-flex items-center rounded-full bg-[#ECF4F0] px-3 py-1 text-[11px] font-bold text-[#0B2219]">
+                Custom &amp; Seasonal Departures
               </span>
-              <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0f291e]">
+              <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#0B2219]">
                 {emptyTitle}
               </h2>
-              <p className="text-sm sm:text-base text-[#526058] leading-relaxed">
+              <p className="text-sm sm:text-base text-[#55615B] leading-relaxed">
                 {emptyDescription}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/contact"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#b8431d] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E04F16] px-6 text-sm font-bold text-white hover:bg-[#C6400C] transition-colors"
               >
-                Enquire With Us <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                Enquire Now <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               {generalWhatsappHref && (
                 <a
                   href={generalWhatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0f291e]/30 bg-[#0f291e]/5 px-6 py-2.5 text-sm font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-black/12 bg-[#F6F7F6] px-5 text-sm font-semibold text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
                 >
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  Chat on WhatsApp
+                  WhatsApp Us
                 </a>
               )}
             </div>
@@ -360,75 +367,84 @@ export function AdventureDirectory({
   }
 
   return (
-    <div className="space-y-8">
-      {/* Search & Filters */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="relative w-full sm:max-w-sm">
+    <div className="space-y-6 sm:space-y-8">
+      {/* Modern Compact Search & Filter Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-2xl bg-[#F6F7F6] border border-black/[0.06] p-3">
+        <div className="relative w-full md:max-w-xs shrink-0">
           <Search
-            className="h-4 w-4 text-[#0f291e] absolute left-4 top-1/2 -translate-y-1/2"
+            className="h-4 w-4 text-[#55615B] absolute left-3.5 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name or location..."
+            placeholder="Search trek or location..."
             aria-label="Search adventures"
-            className="w-full min-h-[44px] rounded-full border border-black/10 bg-[#FFFFFF] pl-11 pr-4 py-2.5 text-base sm:text-sm text-[#1A241F] placeholder:text-[#526058]/75 focus:border-[#0f291e] focus:outline-none shadow-xs"
+            className="w-full h-11 rounded-xl border border-black/[0.08] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#181E1B] placeholder:text-[#55615B]/75 focus:border-[#0B2219] focus:outline-none"
           />
         </div>
 
-        {difficulties.length > 0 && (
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label="Filter by difficulty"
-          >
-            <button
-              type="button"
-              onClick={() => setDifficultyFilter("all")}
-              className={`whitespace-nowrap min-h-[44px] sm:min-h-[36px] rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold transition-all ${
-                difficultyFilter === "all"
-                  ? "bg-[#0f291e] text-[#FFFFFF] shadow-sm"
-                  : "bg-[#FFFFFF] text-[#1A241F] border border-black/10 hover:border-[#0f291e]/40 hover:bg-[#1A241F]/5"
-              }`}
-            >
-              All Levels
-            </button>
-            {difficulties.map((diff) => (
-              <button
-                key={diff}
-                type="button"
-                onClick={() => setDifficultyFilter(diff)}
-                className={`whitespace-nowrap min-h-[44px] sm:min-h-[36px] rounded-full px-4 py-2 sm:py-1.5 text-xs font-semibold transition-all ${
-                  difficultyFilter === diff
-                    ? "bg-[#0f291e] text-[#FFFFFF] shadow-sm"
-                    : "bg-[#FFFFFF] text-[#1A241F] border border-black/10 hover:border-[#0f291e]/40 hover:bg-[#1A241F]/5"
-                }`}
+        <div className="flex items-center justify-between md:justify-end gap-2 min-w-0 flex-1">
+          {difficulties.length > 0 && (
+            <div className="relative min-w-0 flex-1 md:flex-initial">
+              <div
+                className="flex overflow-x-auto md:flex-wrap no-scrollbar items-center md:justify-end gap-1.5 pr-4 md:pr-0"
+                role="group"
+                aria-label="Filter by difficulty"
               >
-                {diff}
-              </button>
-            ))}
-          </div>
-        )}
+                <button
+                  type="button"
+                  onClick={() => setDifficultyFilter("all")}
+                  className={`shrink-0 whitespace-nowrap h-9 rounded-full px-3.5 text-xs font-semibold transition-all ${
+                    difficultyFilter === "all"
+                      ? "bg-[#0B2219] text-white shadow-xs"
+                      : "bg-[#FFFFFF] text-[#181E1B] border border-black/[0.08] hover:border-[#0B2219]/30"
+                  }`}
+                >
+                  All Levels
+                </button>
+                {difficulties.map((diff) => (
+                  <button
+                    key={diff}
+                    type="button"
+                    onClick={() => setDifficultyFilter(diff)}
+                    className={`shrink-0 whitespace-nowrap h-9 rounded-full px-3.5 text-xs font-semibold transition-all ${
+                      difficultyFilter === diff
+                        ? "bg-[#0B2219] text-white shadow-xs"
+                        : "bg-[#FFFFFF] text-[#181E1B] border border-black/[0.08] hover:border-[#0B2219]/30"
+                    }`}
+                  >
+                    {diff}
+                  </button>
+                ))}
+              </div>
+              <div
+                aria-hidden="true"
+                className="md:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#F6F7F6] to-transparent"
+              />
+            </div>
+          )}
+          <span className="hidden md:inline-block shrink-0 pl-2 text-xs font-semibold text-[#55615B] whitespace-nowrap">
+            {filtered.length} {filtered.length === 1 ? "result" : "results"}
+          </span>
+        </div>
       </div>
 
       {/* Results */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-8 text-center space-y-4">
-          <p className="text-sm text-[#526058]">
+        <div className="rounded-2xl bg-[#F6F7F6] border border-black/[0.06] p-8 text-center space-y-4">
+          <p className="text-sm text-[#55615B]">
             No matching experiences found. Try clearing your search or filter.
           </p>
           {fallbackSuggestions.length > 0 && (
-            <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
-              <span className="text-xs font-medium text-[#526058]">
-                Did you mean:
-              </span>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="text-xs font-medium text-[#55615B]">Did you mean:</span>
               {fallbackSuggestions.map((item) => (
                 <Link
                   key={item.id}
                   href={`${ROUTE_PREFIX[category]}/${item.slug}`}
-                  className="inline-flex min-h-[36px] items-center rounded-full border border-[#b8431d]/30 bg-[#b8431d]/[0.05] px-3.5 py-1 text-xs font-semibold text-[#b8431d] hover:bg-[#b8431d] hover:text-[#FFFFFF] transition-colors"
+                  className="inline-flex h-9 items-center rounded-full bg-[#FFF3EE] px-3.5 text-xs font-bold text-[#C6400C] hover:bg-[#E04F16] hover:text-white transition-colors"
                 >
                   {item.title}
                 </Link>
@@ -441,204 +457,23 @@ export function AdventureDirectory({
               setSearch("");
               setDifficultyFilter("all");
             }}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#0f291e]/30 px-5 py-2 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
+            className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B2219] px-5 text-xs font-bold text-white"
           >
             Reset Filters
           </button>
         </div>
-      ) : filtered.length === 1 ? (
-        <div className="space-y-8">
-          {filtered.map((item) => {
-            const nextEvent = nextEventByAdventureId.get(item.id) ?? null;
-            const seats = nextEvent ? getEventSeatAvailability(nextEvent) : null;
-            const dateLabel = nextEvent
-              ? formatEventDate(nextEvent.start_date, nextEvent.end_date)
-              : null;
-            const displayPrice = nextEvent?.price ?? item.price;
-            const bookingHref =
-              nextEvent && nextEvent.status === "published"
-                ? `${nextEvent.category === "volunteer" ? "/volunteers" : "/events"}/${nextEvent.slug}#register`
-                : `${ROUTE_PREFIX[category]}/${item.slug}`;
-            const whatsappHref = buildWhatsAppEnquiryUrl({
-              whatsappNumber,
-              eventName: item.title,
-              eventDate: dateLabel || undefined,
-            });
-            const fitnessInfo =
-              item.fitness_requirements || item.age_requirement || null;
-
-            return (
-              <article
-                key={item.id}
-                className="group grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] transition-all hover:shadow-[0_12px_32px_-12px_rgba(23,23,23,0.14)]"
-              >
-                <div className="lg:col-span-5 relative aspect-[4/3] lg:aspect-auto lg:min-h-[340px] bg-[#E3E6E2]/60 overflow-hidden">
-                  <SafeImage
-                    src={item.cover_image_url}
-                    fallbackSrc={DEFAULT_FALLBACK_IMAGES[category]}
-                    alt={item.cover_image_alt || item.title}
-                    fill
-                    loading="eager"
-                    sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  {item.difficulty && (
-                    <span className="absolute top-3 left-3 rounded-full bg-[#0f291e]/90 backdrop-blur-sm px-3 py-1 text-[11px] font-semibold text-[#FFFFFF]">
-                      {item.difficulty}
-                    </span>
-                  )}
-                  {seats?.label && (
-                    <span
-                      className={`absolute top-3 right-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-sm ${
-                        seats.isFull
-                          ? "bg-[#1A241F]/90 text-[#FAF9F6]"
-                          : "bg-[#FFFFFF]/95 text-[#0f291e] border border-black/10"
-                      }`}
-                    >
-                      <Users className="h-3 w-3 text-[#0f291e]" aria-hidden="true" />
-                      {seats.label}
-                    </span>
-                  )}
-                </div>
-
-                <div className="lg:col-span-7 flex flex-col justify-between p-6 sm:p-8 space-y-5">
-                  <div className="space-y-3.5">
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#0f291e] font-medium">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        {item.location.replace(/,([^\s])/g, ", $1")}
-                      </span>
-                      {item.duration && (
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {item.duration}
-                        </span>
-                      )}
-                      {item.elevation && (
-                        <span className="inline-flex items-center gap-1">
-                          <Mountain className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {item.elevation}
-                        </span>
-                      )}
-                      {dateLabel && (
-                        <span className="inline-flex items-center gap-1 text-[#0f291e] font-semibold">
-                          <Calendar className="h-3.5 w-3.5 shrink-0 text-[#b8431d]" aria-hidden="true" />
-                          {dateLabel}
-                        </span>
-                      )}
-                    </div>
-
-                    <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#0f291e]">
-                      <Link
-                        href={`${ROUTE_PREFIX[category]}/${item.slug}`}
-                        className="hover:text-[#0f291e] transition-colors"
-                      >
-                        {item.title}
-                      </Link>
-                    </h2>
-
-                    <p className="text-sm sm:text-base text-[#526058] leading-relaxed">
-                      {item.short_description}
-                    </p>
-
-                    {item.highlights && item.highlights.length > 0 && (
-                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        {item.highlights.slice(0, 4).map((hl, idx) => (
-                          <li
-                            key={idx}
-                            className="flex items-start gap-2 text-xs text-[#1A241F]/85"
-                          >
-                            <CheckCircle2
-                              className="h-3.5 w-3.5 text-[#0f291e] shrink-0 mt-0.5"
-                              aria-hidden="true"
-                            />
-                            <span>{hl}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <TripSpecsAccordion
-                      fitnessRequirements={fitnessInfo}
-                      inclusions={item.inclusions}
-                      exclusions={item.exclusions}
-                      itinerary={item.itinerary}
-                      bookHref={bookingHref}
-                      bookLabel="Book Adventure"
-                      quickBookTarget={
-                        nextEvent && nextEvent.status === "published"
-                          ? eventToQuickBookTarget(nextEvent)
-                          : undefined
-                      }
-                    />
-                  </div>
-
-                  <div className="pt-4 border-t border-black/5 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                      <span className="text-xl font-bold text-[#0f291e]">
-                        {formatINR(displayPrice)}
-                      </span>
-                      {displayPrice !== null && displayPrice > 0 && (
-                        <span className="text-xs text-[#526058] ml-1">/ person</span>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <Link
-                        href={`${ROUTE_PREFIX[category]}/${item.slug}`}
-                        className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1 rounded-full border border-black/10 bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-[#0f291e] hover:border-[#0f291e]/40 transition-colors"
-                      >
-                        Full Details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
-                      <InstagramHighlightsLink
-                        url={item.instagram_highlights_url}
-                        title={item.title}
-                        variant="compact"
-                      />
-                      {whatsappHref && (
-                        <a
-                          href={whatsappHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Enquire about ${item.title} on WhatsApp`}
-                          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#0f291e]/30 bg-[#0f291e]/5 px-4 py-2.5 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>WhatsApp</span>
-                        </a>
-                      )}
-                      {nextEvent && nextEvent.status === "published" ? (
-                        <QuickBookButton
-                          target={eventToQuickBookTarget(nextEvent)}
-                          fallbackHref={bookingHref}
-                          label="Book Now"
-                          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#b8431d] px-5 py-2.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
-                        />
-                      ) : (
-                        <Link
-                          href={bookingHref}
-                          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#b8431d] px-5 py-2.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
-                        >
-                          View & Enquire
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-
-          <AssuranceStrip />
-          <DecathlonGearCallout compact />
-        </div>
       ) : (
         <div className="space-y-8">
           <div
-            className={`grid grid-cols-1 gap-7 ${
-              filtered.length === 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"
-            }`}
+            className={
+              filtered.length === 1
+                ? "space-y-6"
+                : `grid grid-cols-1 gap-6 ${
+                    filtered.length === 2
+                      ? "md:grid-cols-2"
+                      : "md:grid-cols-2 lg:grid-cols-3"
+                  }`
+            }
           >
             {filtered.map((item) => {
               const nextEvent = nextEventByAdventureId.get(item.id) ?? null;
@@ -647,151 +482,157 @@ export function AdventureDirectory({
                 ? formatEventDate(nextEvent.start_date, nextEvent.end_date)
                 : null;
               const displayPrice = nextEvent?.price ?? item.price;
+              const detailHref = `${ROUTE_PREFIX[category]}/${item.slug}`;
               const bookingHref =
                 nextEvent && nextEvent.status === "published"
                   ? `${nextEvent.category === "volunteer" ? "/volunteers" : "/events"}/${nextEvent.slug}#register`
-                  : `${ROUTE_PREFIX[category]}/${item.slug}`;
+                  : detailHref;
               const whatsappHref = buildWhatsAppEnquiryUrl({
                 whatsappNumber,
                 eventName: item.title,
                 eventDate: dateLabel || undefined,
               });
-              const fitnessInfo =
-                item.fitness_requirements || item.age_requirement || null;
+              const isSingle = filtered.length === 1;
 
               return (
                 <article
                   key={item.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] transition-all hover:shadow-[0_12px_32px_-12px_rgba(23,23,23,0.14)]"
+                  className={`group overflow-hidden rounded-2xl bg-[#FFFFFF] border border-black/[0.07] shadow-[0_8px_28px_-14px_rgba(11,34,25,0.14)] hover:shadow-[0_18px_40px_-14px_rgba(11,34,25,0.2)] hover:-translate-y-0.5 transition-all ${
+                    isSingle ? "grid grid-cols-1 lg:grid-cols-12" : "flex flex-col"
+                  }`}
                 >
-                  <div className="relative aspect-[4/3] bg-[#E3E6E2]/60 overflow-hidden">
+                  <Link
+                    href={detailHref}
+                    className={`relative block overflow-hidden bg-[#E5E8E6] shrink-0 ${
+                      isSingle
+                        ? "lg:col-span-5 aspect-[16/10] lg:aspect-auto lg:min-h-[300px]"
+                        : "aspect-[16/10] w-full"
+                    }`}
+                  >
                     <SafeImage
                       src={item.cover_image_url}
                       fallbackSrc={DEFAULT_FALLBACK_IMAGES[category]}
                       alt={item.cover_image_alt || item.title}
                       fill
                       loading="eager"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      sizes={
+                        isSingle
+                          ? "(max-width: 1024px) 100vw, 42vw"
+                          : "(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      }
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                    {item.difficulty && (
-                      <span className="absolute top-3 left-3 rounded-full bg-[#0f291e]/90 backdrop-blur-sm px-3 py-1 text-[11px] font-semibold text-[#FFFFFF]">
-                        {item.difficulty}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15"
+                    />
+                    {normalizeDifficultyLabel(item.difficulty) && (
+                      <span className="absolute top-3 left-3 rounded-full bg-[#0B2219]/85 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-bold text-white">
+                        {normalizeDifficultyLabel(item.difficulty)}
                       </span>
                     )}
                     {seats?.label && (
                       <span
-                        className={`absolute top-3 right-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-sm ${
+                        className={`absolute top-3 right-3 inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-xs ${
                           seats.isFull
-                            ? "bg-[#1A241F]/90 text-[#FAF9F6]"
-                            : "bg-[#FFFFFF]/95 text-[#0f291e] border border-black/10"
+                            ? "bg-[#181E1B]/90 text-white"
+                            : "bg-[#FFF3EE] text-[#C6400C]"
                         }`}
                       >
-                        <Users className="h-3 w-3 text-[#0f291e]" aria-hidden="true" />
                         {seats.label}
                       </span>
                     )}
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between p-6 space-y-4">
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#0f291e] font-medium">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {item.location.replace(/,([^\s])/g, ", $1")}
-                        </span>
-                        {item.duration && (
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            {item.duration}
-                          </span>
-                        )}
-                        {dateLabel && (
-                          <span className="inline-flex items-center gap-1 text-[#0f291e] font-medium">
-                            <Calendar className="h-3.5 w-3.5 shrink-0 text-[#b8431d]" aria-hidden="true" />
-                            {dateLabel}
-                          </span>
-                        )}
-                      </div>
-                      <h2 className="font-editorial text-xl font-semibold text-[#0f291e]">
-                        <Link
-                          href={`${ROUTE_PREFIX[category]}/${item.slug}`}
-                          className="hover:text-[#0f291e] transition-colors"
-                        >
+                    {dateLabel && (
+                      <span className="absolute bottom-2.5 left-3 text-xs font-semibold tracking-wide text-white">
+                        Next: {dateLabel}
+                      </span>
+                    )}
+                  </Link>
+
+                  <div
+                    className={`flex flex-1 flex-col justify-between p-5 space-y-4 ${
+                      isSingle ? "lg:col-span-7 sm:p-7" : ""
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <h2
+                        className={`font-editorial font-bold text-[#0B2219] leading-snug ${
+                          isSingle ? "text-2xl sm:text-3xl" : "text-[17px] sm:text-lg"
+                        }`}
+                      >
+                        <Link href={detailHref} className="hover:text-[#E04F16] transition-colors">
                           {item.title}
                         </Link>
                       </h2>
-                      <p className="text-sm text-[#526058] line-clamp-3">
-                        {item.short_description}
+
+                      <p className="text-xs text-[#55615B]">
+                        {item.location.replace(/,([^\s])/g, ", $1")}
+                        {item.duration ? ` · ${item.duration}` : ""}
+                        {item.elevation && isSingle ? ` · ${item.elevation}` : ""}
                       </p>
 
-                      <TripSpecsAccordion
-                        fitnessRequirements={fitnessInfo}
-                        inclusions={item.inclusions}
-                        exclusions={item.exclusions}
-                        itinerary={item.itinerary}
-                        bookHref={bookingHref}
-                        bookLabel="Book Adventure"
-                        quickBookTarget={
-                          nextEvent && nextEvent.status === "published"
-                            ? eventToQuickBookTarget(nextEvent)
-                            : undefined
-                        }
-                      />
+                      {item.short_description && (
+                        <p className="text-sm text-[#55615B] leading-relaxed line-clamp-2">
+                          {item.short_description}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {item.distance && (
+                          <span className="rounded-full bg-[#F6F7F6] px-2.5 py-0.5 text-[11px] font-medium text-[#55615B]">
+                            {item.distance}
+                          </span>
+                        )}
+                        {item.age_requirement && (
+                          <span className="rounded-full bg-[#F6F7F6] px-2.5 py-0.5 text-[11px] font-medium text-[#55615B]">
+                            Ages {item.age_requirement}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    <div className="pt-4 border-t border-black/5 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-baseline gap-1 min-w-0">
-                          <span className="text-base font-bold text-[#0f291e]">
+                    <div className="pt-3.5 border-t border-black/[0.06] flex items-center justify-between gap-2 mt-auto">
+                      <div>
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#55615B]">
+                          From
+                        </span>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-lg font-extrabold tracking-tight text-[#0B2219]">
                             {formatINR(displayPrice)}
                           </span>
                           {displayPrice !== null && displayPrice > 0 && (
-                            <span className="text-xs text-[#526058]">/ person</span>
+                            <span className="text-[11px] text-[#55615B]">/ person</span>
                           )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <InstagramHighlightsLink
-                            url={item.instagram_highlights_url}
-                            title={item.title}
-                            variant="compact"
-                          />
-                          <Link
-                            href={`${ROUTE_PREFIX[category]}/${item.slug}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0f291e] hover:underline"
-                          >
-                            Full Details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        {nextEvent && nextEvent.status === "published" ? (
-                          <QuickBookButton
-                            target={eventToQuickBookTarget(nextEvent)}
-                            fallbackHref={bookingHref}
-                            label="Book Now"
-                            className="flex-1 inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#b8431d] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
-                          />
-                        ) : (
-                          <Link
-                            href={bookingHref}
-                            className="flex-1 inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#b8431d] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#963414] transition-colors shadow-xs"
-                          >
-                            View & Enquire
-                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
-                        )}
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {whatsappHref && (
                           <a
                             href={whatsappHref}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Enquire about ${item.title} on WhatsApp`}
-                            className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#0f291e]/30 bg-[#0f291e]/5 px-3.5 py-2.5 text-xs font-semibold text-[#0f291e] hover:bg-[#1A241F] hover:text-[#FFFFFF] transition-colors shrink-0"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-[#F6F7F6] text-[#0B2219] hover:bg-[#0B2219] hover:text-white transition-colors"
                           >
-                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>WhatsApp</span>
+                            <MessageCircle className="h-4 w-4" aria-hidden="true" />
                           </a>
+                        )}
+                        {nextEvent && nextEvent.status === "published" ? (
+                          <QuickBookButton
+                            target={eventToQuickBookTarget(nextEvent)}
+                            fallbackHref={bookingHref}
+                            label="Book Now"
+                            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E04F16] px-4 text-xs font-bold text-white hover:bg-[#C6400C] active:scale-[0.98] transition-all whitespace-nowrap"
+                          />
+                        ) : (
+                          <Link
+                            href={detailHref}
+                            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0B2219] px-4 text-xs font-bold text-white hover:bg-[#143326] transition-colors whitespace-nowrap"
+                          >
+                            View Details
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
                         )}
                       </div>
                     </div>
@@ -800,6 +641,8 @@ export function AdventureDirectory({
               );
             })}
           </div>
+
+          <AssuranceStrip />
           <DecathlonGearCallout compact />
         </div>
       )}
@@ -809,22 +652,22 @@ export function AdventureDirectory({
 
 function AssuranceStrip() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {TRAIL_ASSURANCES.map((item) => {
         const Icon = item.icon;
         return (
           <div
             key={item.title}
-            className="rounded-2xl bg-[#FFFFFF] border border-black/5 shadow-[0_6px_24px_-8px_rgba(23,23,23,0.08)] p-5 flex items-start gap-3.5"
+            className="rounded-2xl bg-[#F6F7F6] border border-black/[0.06] p-4 sm:p-5 flex items-start gap-3"
           >
-            <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0f291e]/10 text-[#0f291e]">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#E04F16] shadow-2xs">
               <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
-            <div className="space-y-1">
-              <h3 className="font-editorial text-base font-semibold text-[#0f291e]">
+            <div className="space-y-0.5">
+              <h3 className="font-editorial text-sm font-bold text-[#0B2219]">
                 {item.title}
               </h3>
-              <p className="text-xs text-[#526058] leading-relaxed">
+              <p className="text-xs text-[#55615B] leading-relaxed">
                 {item.detail}
               </p>
             </div>
