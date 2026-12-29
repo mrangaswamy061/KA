@@ -296,46 +296,56 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgJsonLd) }}
       />
 
-      {/* SECTION 01 — HERO (Unobstructed native-ratio photo + crisp editorial copy) */}
+      {/* SECTION 01 — FULL-WIDTH HERO IMAGE + COMPACT EDITORIAL STRIP */}
       <section
         data-home-hero="true"
-        className="mt-[60px] sm:mt-[72px] bg-[#0B2219] text-[#FFFFFF] pb-9 sm:pb-10"
+        className="mt-[60px] sm:mt-[72px] bg-[#0B2219] text-[#FFFFFF]"
       >
-        <div className="mx-auto max-w-[1280px] lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-8 lg:items-center">
-            {/* Hero Image — shown first on mobile, right column on desktop, zero text overlay */}
-            <div className="order-1 lg:order-2 lg:col-span-7 lg:py-6">
-              <div className="relative aspect-[16/9] sm:aspect-[2/1] lg:aspect-[1.9/1] w-full overflow-hidden lg:rounded-3xl bg-[#143326] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)] lg:ring-1 lg:ring-white/10">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={settings.hero_image_url?.trim() || "/images/hero-western-ghats.jpg"}
-                  alt="Trekkers overlooking lush green Western Ghats mountain ridges"
-                  loading="eager"
-                  decoding="sync"
-                  fetchPriority="high"
-                  className="h-full w-full object-cover object-[58%_50%]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B2219]/40 to-transparent lg:hidden"
-                />
-              </div>
-            </div>
+        {/* Full-bleed edge-to-edge hero image with zero text overlay */}
+        <div className="relative w-full aspect-[16/9] sm:aspect-[2/1] lg:aspect-auto lg:h-[min(60vh,540px)] overflow-hidden bg-[#143326]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={settings.hero_image_url?.trim() || "/images/hero-western-ghats.jpg"}
+            alt="Trekkers overlooking lush green Western Ghats mountain ridges"
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[50%_55%]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B2219]/60 to-transparent"
+          />
+        </div>
 
-            {/* Hero Copy — crisp dark-pine surface with maximum legibility */}
-            <div className="order-2 lg:order-1 lg:col-span-5 px-4 sm:px-6 lg:px-0 pt-5 sm:pt-6 lg:py-6 space-y-3.5">
-              <p className="inline-flex max-w-full items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F2855A]">
-                <span className="truncate">
-                  {settings.office_location.replace(/,([^\s])/g, ", $1")}
-                </span>
-              </p>
-              <h1 className="font-editorial text-[clamp(2.15rem,4.8vw,3.5rem)] font-extrabold tracking-[-0.03em] leading-[1.06] text-[#FFFFFF]">
+        {/* Compact deep-pine headline band below the full image */}
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-9 sm:pb-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 lg:gap-8">
+            <div className="space-y-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <p className="inline-flex max-w-full items-center rounded-full border border-white/20 bg-white/10 px-3 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F2855A]">
+                  <span className="truncate">
+                    {settings.office_location.replace(/,([^\s])/g, ", $1")}
+                  </span>
+                </p>
+                <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-medium text-white/75">
+                  <span>Guided &amp; Safe</span>
+                  <span aria-hidden="true" className="text-white/35">•</span>
+                  <span>{BOOKING_ADVANCE_PERCENT}% Advance Only</span>
+                  <span aria-hidden="true" className="text-white/35">•</span>
+                  <span>Small Curated Groups</span>
+                </div>
+              </div>
+              <h1 className="font-editorial text-[clamp(1.95rem,4vw,2.9rem)] font-extrabold tracking-[-0.03em] leading-[1.06] text-[#FFFFFF]">
                 {settings.hero_title}
               </h1>
-              <p className="text-sm sm:text-base text-white/85 max-w-xl leading-relaxed">
+            </div>
+
+            <div className="lg:max-w-lg space-y-2 lg:text-right">
+              <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
                 {settings.hero_subtitle}
               </p>
-              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-1 text-xs font-medium text-white/80">
+              <div className="flex sm:hidden flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-white/75">
                 <span>Guided &amp; Safe</span>
                 <span aria-hidden="true" className="text-white/35">•</span>
                 <span>{BOOKING_ADVANCE_PERCENT}% Advance Only</span>
