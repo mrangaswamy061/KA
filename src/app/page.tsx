@@ -296,63 +296,63 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgJsonLd) }}
       />
 
-      {/* SECTION 01 — FULL-WIDTH HERO IMAGE + COMPACT EDITORIAL STRIP */}
+      {/* SECTION 01 — FULL-WIDTH HERO IMAGE WITH BOTTOM-ANCHORED COPY */}
       <section
         data-home-hero="true"
-        className="mt-[60px] sm:mt-[72px] bg-[#0B2219] text-[#FFFFFF]"
+        className="relative isolate mt-[60px] sm:mt-[72px] w-full min-h-[380px] sm:min-h-[460px] lg:h-[min(68vh,600px)] flex items-end overflow-hidden bg-[#0B2219]"
       >
-        {/* Full-bleed edge-to-edge hero image with zero text overlay */}
-        <div className="relative w-full aspect-[16/9] sm:aspect-[2/1] lg:aspect-auto lg:h-[min(60vh,540px)] overflow-hidden bg-[#143326]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={settings.hero_image_url?.trim() || "/images/hero-western-ghats.jpg"}
-            alt="Trekkers overlooking lush green Western Ghats mountain ridges"
-            loading="eager"
-            decoding="sync"
-            fetchPriority="high"
-            className="h-full w-full object-cover object-[50%_55%]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B2219]/60 to-transparent"
-          />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={settings.hero_image_url?.trim() || "/images/hero-western-ghats.jpg"}
+          alt="Trekkers overlooking lush green Western Ghats mountain ridges"
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+          className="absolute inset-0 z-0 h-full w-full object-cover object-[42%_26%] sm:object-[50%_38%] lg:object-[50%_58%]"
+        />
+        {/* Bottom-only scrim: stronger on compact mobile to protect text over the bright shirt; crystal-clear upper sky on desktop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] sm:hidden"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(11, 34, 25, 0.0) 0%, rgba(11, 34, 25, 0.28) 38%, rgba(11, 34, 25, 0.76) 66%, rgba(11, 34, 25, 0.94) 100%)",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden sm:block absolute inset-0 z-[1]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(11, 34, 25, 0.0) 0%, rgba(11, 34, 25, 0.04) 44%, rgba(11, 34, 25, 0.62) 72%, rgba(11, 34, 25, 0.92) 100%)",
+          }}
+        />
 
-        {/* Compact deep-pine headline band below the full image */}
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-5 pb-9 sm:pb-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 lg:gap-8">
+        <div className="relative z-10 mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-11 sm:pb-14">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-2.5 lg:gap-8 text-[#FFFFFF]">
             <div className="space-y-2 min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <p className="inline-flex max-w-full items-center rounded-full border border-white/20 bg-white/10 px-3 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F2855A]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <p className="inline-flex max-w-full items-center rounded-full border border-white/25 bg-[#0B2219]/55 backdrop-blur-md px-3 py-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FFFFFF]">
                   <span className="truncate">
                     {settings.office_location.replace(/,([^\s])/g, ", $1")}
                   </span>
                 </p>
-                <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-medium text-white/75">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-full bg-[#0B2219]/45 px-2.5 py-0.5 sm:rounded-none sm:bg-transparent sm:p-0 text-[11px] font-medium text-white/95 sm:text-white/90 drop-shadow-xs">
                   <span>Guided &amp; Safe</span>
-                  <span aria-hidden="true" className="text-white/35">•</span>
+                  <span aria-hidden="true" className="text-white/50">•</span>
                   <span>{BOOKING_ADVANCE_PERCENT}% Advance Only</span>
-                  <span aria-hidden="true" className="text-white/35">•</span>
+                  <span aria-hidden="true" className="text-white/50">•</span>
                   <span>Small Curated Groups</span>
                 </div>
               </div>
-              <h1 className="font-editorial text-[clamp(1.95rem,4vw,2.9rem)] font-extrabold tracking-[-0.03em] leading-[1.06] text-[#FFFFFF]">
+              <h1 className="font-editorial text-[clamp(1.85rem,4.2vw,3.1rem)] font-extrabold tracking-[-0.03em] leading-[1.04] text-[#FFFFFF] drop-shadow-xs">
                 {settings.hero_title}
               </h1>
             </div>
 
-            <div className="lg:max-w-lg space-y-2 lg:text-right">
-              <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-                {settings.hero_subtitle}
-              </p>
-              <div className="flex sm:hidden flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-white/75">
-                <span>Guided &amp; Safe</span>
-                <span aria-hidden="true" className="text-white/35">•</span>
-                <span>{BOOKING_ADVANCE_PERCENT}% Advance Only</span>
-                <span aria-hidden="true" className="text-white/35">•</span>
-                <span>Small Curated Groups</span>
-              </div>
-            </div>
+            <p className="text-xs sm:text-sm text-white/90 lg:max-w-md lg:text-right leading-relaxed drop-shadow-xs">
+              {settings.hero_subtitle}
+            </p>
           </div>
         </div>
       </section>
