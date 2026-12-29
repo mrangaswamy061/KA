@@ -152,9 +152,9 @@ export function ConservationCommitmentsPanel({
 }) {
   return (
     <aside
-      className={`w-full rounded-2xl ${surfaceClass} border border-black/[0.07] p-5 sm:p-6 flex flex-col justify-between gap-5`}
+      className={`w-full rounded-2xl ${surfaceClass} border border-black/[0.07] p-4 sm:p-5 flex flex-col justify-between gap-4`}
     >
-      <div className="space-y-4">
+      <div className="space-y-3">
         <div className="space-y-0.5">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#E04F16]">
             How We Give Back
@@ -163,7 +163,7 @@ export function ConservationCommitmentsPanel({
             Conservation in Action
           </h3>
         </div>
-        <ul className="space-y-3.5">
+        <ul className="space-y-2.5">
           {CONSERVATION_PILLARS.map((item) => {
             const Icon = item.icon;
             return (
@@ -221,7 +221,7 @@ export function TrekLeaderCard({
       <div
         className={`relative bg-[#E5E8E6] overflow-hidden ${
           isHorizontal
-            ? "sm:col-span-5 aspect-[16/10] sm:aspect-auto sm:min-h-[240px]"
+            ? "sm:col-span-5 aspect-[16/10] sm:aspect-auto sm:min-h-[210px]"
             : "aspect-[4/3]"
         }`}
       >
@@ -292,8 +292,8 @@ export function TrekLeaderCard({
 
 export function GuideStandardsPanel() {
   return (
-    <aside className="w-full rounded-2xl bg-[#FFFFFF] border border-black/[0.07] p-5 sm:p-6 flex flex-col justify-between gap-5">
-      <div className="space-y-4">
+    <aside className="w-full rounded-2xl bg-[#FFFFFF] border border-black/[0.07] p-4 sm:p-5 flex flex-col justify-between gap-4">
+      <div className="space-y-3">
         <div className="space-y-0.5">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#E04F16]">
             Safety &amp; Standards
@@ -302,7 +302,7 @@ export function GuideStandardsPanel() {
             Every Batch Led With Care
           </h3>
         </div>
-        <ul className="space-y-3.5">
+        <ul className="space-y-2.5">
           {GUIDE_STANDARDS.map((std) => {
             const Icon = std.icon;
             return (

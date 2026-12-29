@@ -299,13 +299,13 @@ export default async function HomePage() {
       {/* SECTION 01 — HERO (Unobstructed native-ratio photo + crisp editorial copy) */}
       <section
         data-home-hero="true"
-        className="mt-[60px] sm:mt-[72px] bg-[#0B2219] text-[#FFFFFF] pb-12 sm:pb-14"
+        className="mt-[60px] sm:mt-[72px] bg-[#0B2219] text-[#FFFFFF] pb-9 sm:pb-10"
       >
         <div className="mx-auto max-w-[1280px] lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-10 lg:items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-8 lg:items-center">
             {/* Hero Image — shown first on mobile, right column on desktop, zero text overlay */}
-            <div className="order-1 lg:order-2 lg:col-span-7 lg:py-8">
-              <div className="relative aspect-[16/9] sm:aspect-[2/1] lg:aspect-[1.85/1] w-full overflow-hidden lg:rounded-3xl bg-[#143326] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)] lg:ring-1 lg:ring-white/10">
+            <div className="order-1 lg:order-2 lg:col-span-7 lg:py-6">
+              <div className="relative aspect-[16/9] sm:aspect-[2/1] lg:aspect-[1.9/1] w-full overflow-hidden lg:rounded-3xl bg-[#143326] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.55)] lg:ring-1 lg:ring-white/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={settings.hero_image_url?.trim() || "/images/hero-western-ghats.jpg"}
@@ -317,13 +317,13 @@ export default async function HomePage() {
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0B2219]/45 to-transparent lg:hidden"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B2219]/40 to-transparent lg:hidden"
                 />
               </div>
             </div>
 
             {/* Hero Copy — crisp dark-pine surface with maximum legibility */}
-            <div className="order-2 lg:order-1 lg:col-span-5 px-4 sm:px-6 lg:px-0 pt-6 sm:pt-7 lg:py-10 space-y-4">
+            <div className="order-2 lg:order-1 lg:col-span-5 px-4 sm:px-6 lg:px-0 pt-5 sm:pt-6 lg:py-6 space-y-3.5">
               <p className="inline-flex max-w-full items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F2855A]">
                 <span className="truncate">
                   {settings.office_location.replace(/,([^\s])/g, ", $1")}
@@ -348,7 +348,7 @@ export default async function HomePage() {
       </section>
 
       {/* CLEAN FLOATING CATEGORY BAR */}
-      <div className="relative z-20 -mt-8 sm:-mt-9 px-4 sm:px-6 lg:px-8">
+      <div className="relative z-20 -mt-6 sm:-mt-7 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1040px] rounded-2xl bg-[#FFFFFF] border border-black/[0.08] shadow-[0_18px_48px_-14px_rgba(11,34,25,0.18)] p-2 sm:p-2.5">
           <div className="flex flex-col md:flex-row md:items-center gap-2">
             <div className="relative flex-1 min-w-0">
@@ -385,8 +385,8 @@ export default async function HomePage() {
       </div>
 
       {/* SECTION 02 — UPCOMING 3 EVENTS & FEATURED EXPERIENCES */}
-      <section className="pt-10 sm:pt-14 pb-10 sm:pb-14 bg-[#FFFFFF]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+      <section className="pt-7 sm:pt-9 pb-7 sm:pb-9 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
           <div className="flex items-end justify-between gap-4">
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
@@ -727,7 +727,7 @@ export default async function HomePage() {
 
       {/* SECTION 03 — TRUST STRIP */}
       <section aria-label="Why book with Kaggadu Adventures" className="bg-[#F6F7F6] border-y border-black/[0.05]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-6 sm:py-7">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {TRUST_HIGHLIGHTS.map((item) => {
               const Icon = item.icon;
@@ -752,8 +752,8 @@ export default async function HomePage() {
       </section>
 
       {/* SECTION 04 — BROWSE BY CATEGORY */}
-      <section id="adventure-categories" className="py-10 sm:py-14 bg-[#FFFFFF]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+      <section id="adventure-categories" className="py-7 sm:py-9 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
           <div className="flex items-end justify-between gap-4">
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
@@ -811,8 +811,8 @@ export default async function HomePage() {
       </section>
 
       {/* SECTION 05 — INTERACTIVE CALENDAR */}
-      <section id="upcoming-calendar" className="py-12 sm:py-16 bg-[#F6F7F6] border-y border-black/[0.05]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+      <section id="upcoming-calendar" className="py-8 sm:py-10 bg-[#F6F7F6] border-y border-black/[0.05]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
@@ -838,8 +838,8 @@ export default async function HomePage() {
       </section>
 
       {/* SECTION 06 — VOLUNTEERS */}
-      <section className="py-12 sm:py-16 bg-[#FFFFFF]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6">
+      <section className="py-8 sm:py-10 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-1 max-w-xl">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
@@ -859,7 +859,7 @@ export default async function HomePage() {
 
           {volunteerEvents.length === 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch rounded-2xl bg-[#F6F7F6] border border-black/[0.06] overflow-hidden">
-              <div className="lg:col-span-5 relative aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[240px]">
+              <div className="lg:col-span-5 relative aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[190px]">
                 <SafeImage
                   src="/images/volunteer-cleanup.jpg"
                   fallbackSrc="/images/volunteer-cleanup.jpg"
@@ -870,7 +870,7 @@ export default async function HomePage() {
                   className="object-cover"
                 />
               </div>
-              <div className="lg:col-span-7 p-6 sm:p-8 space-y-3">
+              <div className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-center space-y-3">
                 <h3 className="font-editorial text-xl sm:text-2xl font-bold text-[#0B2219]">
                   Upcoming Trail Cleanups &amp; Plantation Drives
                 </h3>
@@ -917,8 +917,8 @@ export default async function HomePage() {
       </section>
 
       {/* SECTION 07 — TREK LEADERS */}
-      <section className="py-12 sm:py-16 bg-[#F6F7F6] border-y border-black/[0.05]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6">
+      <section className="py-8 sm:py-10 bg-[#F6F7F6] border-y border-black/[0.05]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
@@ -977,8 +977,8 @@ export default async function HomePage() {
       </section>
 
       {/* SECTION 08 — COMPACT BILINGUAL TREKKING BENEFITS */}
-      <section className="py-12 sm:py-16 bg-[#FFFFFF]">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6">
+      <section className="py-8 sm:py-10 bg-[#FFFFFF]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
@@ -996,9 +996,9 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="rounded-2xl border border-black/[0.07] bg-[#F6F7F6] p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-black/[0.07]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-black/[0.07] bg-[#F6F7F6] p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.07]">
                 <h3 className="font-kannada text-base sm:text-lg font-bold text-[#0B2219]">
                   ಚಾರಣದ ಪ್ರಯೋಜನಗಳು
                 </h3>
@@ -1006,7 +1006,7 @@ export default async function HomePage() {
                   ಕನ್ನಡ
                 </span>
               </div>
-              <ol className="font-kannada space-y-3">
+              <ol className="font-kannada space-y-2.5">
                 {KANNADA_TREKKING_POINTS.map((pt) => (
                   <li key={pt.num} className="flex items-start gap-3">
                     <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0B2219] text-[12px] font-bold leading-none text-white pt-[1px]">
@@ -1021,8 +1021,8 @@ export default async function HomePage() {
               </ol>
             </div>
 
-            <div className="rounded-2xl border border-black/[0.07] bg-[#F6F7F6] p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-black/[0.07]">
+            <div className="rounded-2xl border border-black/[0.07] bg-[#F6F7F6] p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-black/[0.07]">
                 <h3 className="font-editorial text-base sm:text-lg font-bold text-[#0B2219]">
                   Trekking Benefits
                 </h3>
@@ -1030,7 +1030,7 @@ export default async function HomePage() {
                   English
                 </span>
               </div>
-              <ol className="space-y-3">
+              <ol className="space-y-2.5">
                 {ENGLISH_TREKKING_POINTS.map((pt) => (
                   <li key={pt.num} className="flex items-start gap-3">
                     <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E04F16] text-[12px] font-bold leading-none text-white">
@@ -1052,9 +1052,9 @@ export default async function HomePage() {
       <DecathlonGearSection />
 
       {/* SECTION 10 — FINAL CTA CARD */}
-      <section className="py-10 sm:py-14 bg-[#FFFFFF]">
+      <section className="py-7 sm:py-9 bg-[#FFFFFF]">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="rounded-3xl bg-[#0B2219] text-white px-6 py-10 sm:px-12 sm:py-14 text-center space-y-5 shadow-[0_24px_56px_-20px_rgba(11,34,25,0.4)]">
+          <div className="rounded-3xl bg-[#0B2219] text-white px-5 py-8 sm:px-10 sm:py-10 text-center space-y-4 shadow-[0_24px_56px_-20px_rgba(11,34,25,0.4)]">
             <p className="inline-flex items-center rounded-full bg-white/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F2855A]">
               Ready for the Western Ghats?
             </p>

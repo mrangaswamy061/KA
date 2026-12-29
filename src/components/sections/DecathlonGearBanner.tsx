@@ -21,11 +21,11 @@ export function DecathlonGearSection() {
   return (
     <section
       aria-label="Buy Decathlon Trekking and Outdoor Gear"
-      className="py-10 sm:py-12 bg-[#F6F7F6] border-y border-black/[0.05]"
+      className="py-7 sm:py-9 bg-[#F6F7F6] border-y border-black/[0.05]"
     >
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl bg-[#FFFFFF] border border-black/[0.07] shadow-[0_10px_30px_-14px_rgba(11,34,25,0.12)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-5 relative aspect-[16/10] lg:aspect-auto lg:min-h-[240px] bg-[#EBF3FA]">
+          <div className="lg:col-span-5 relative aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[200px] bg-[#EBF3FA]">
             <SafeImage
               src="/images/trekking-gear.jpg"
               fallbackSrc="/images/category-treks.jpg"
@@ -48,7 +48,7 @@ export function DecathlonGearSection() {
             </span>
           </div>
 
-          <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
+          <div className="lg:col-span-7 p-5 sm:p-6 space-y-3">
             <div className="space-y-1.5">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0066B8]">
                 Official Partner Store · Decathlon India

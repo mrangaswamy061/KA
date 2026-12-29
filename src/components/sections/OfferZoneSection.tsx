@@ -49,7 +49,7 @@ export function OfferZoneSection({
     <section
       id="offer-zone"
       aria-labelledby="offer-zone-heading"
-      className={compact ? "py-2" : "py-10 sm:py-14 bg-[#F6F7F6] border-y border-black/[0.05]"}
+      className={compact ? "py-1" : "py-7 sm:py-9 bg-[#F6F7F6] border-y border-black/[0.05]"}
     >
       <div className={compact ? "space-y-4" : "mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6"}>
         <div className="flex items-end justify-between gap-4">

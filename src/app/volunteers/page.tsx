@@ -27,8 +27,8 @@ export default async function VolunteersPage() {
   const past = volunteerEvents.filter((e) => e.start_date < today);
 
   return (
-    <div className="pt-20 sm:pt-24 pb-24 md:pb-20 bg-[#FFFFFF]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+    <div className="pt-[72px] sm:pt-[88px] pb-20 md:pb-12 bg-[#FFFFFF]">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-7 sm:space-y-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-2">
           <div className="lg:col-span-7 space-y-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">

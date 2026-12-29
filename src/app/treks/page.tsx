@@ -26,9 +26,9 @@ export default async function TreksPage() {
   ]);
 
   return (
-    <div className="pt-20 sm:pt-24 pb-24 md:pb-20 bg-[#FFFFFF]">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        <div className="max-w-2xl space-y-2 pt-2">
+    <div className="pt-[72px] sm:pt-[88px] pb-20 md:pb-12 bg-[#FFFFFF]">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+        <div className="max-w-2xl space-y-1.5 pt-2">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E04F16]">
             Mountain Trails &amp; Peaks
           </p>

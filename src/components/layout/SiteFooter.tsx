@@ -22,7 +22,7 @@ export function SiteFooter({ settings }: { settings: WebsiteSettings }) {
 
   return (
     <footer className="bg-[#0B2219] text-[#F6F7F6] border-t border-white/10">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-12 sm:pt-14 pb-28 md:pb-16">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-9 sm:pt-10 pb-24 md:pb-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-0 md:gap-8 lg:gap-10">
           {/* Brand */}
           <div className="space-y-4 pb-6 md:pb-0 border-b border-white/10 md:border-b-0">
@@ -221,7 +221,7 @@ export function SiteFooter({ settings }: { settings: WebsiteSettings }) {
           </CollapsibleFooterGroup>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-white/10 space-y-3 md:pr-44">
+        <div className="mt-6 pt-5 border-t border-white/10 space-y-2.5 md:pr-44">
           <p className="text-[11px] sm:text-xs text-white/55 leading-relaxed">
             <strong className="text-white/80 font-semibold">Affiliate Disclosure:</strong>{" "}
             Some outdoor store links on this site (including Decathlon India) are affiliate links. Purchases help support Kaggadu Adventures at no extra cost to you.

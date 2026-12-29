@@ -131,7 +131,7 @@ export function EventCalendar({
   }, [selectedDateKey, eventsByDate, currentMonth, filteredEvents]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Scrollable Category Pills */}
       <div className="relative">
         <div
@@ -177,11 +177,11 @@ export function EventCalendar({
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Monthly Calendar Grid */}
         <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-3">
-          <div className="rounded-2xl bg-[#FFFFFF] border border-black/[0.07] p-4 sm:p-5 shadow-[0_8px_28px_-14px_rgba(11,34,25,0.12)]">
-            <div className="flex items-center justify-between mb-4">
+          <div className="rounded-2xl bg-[#FFFFFF] border border-black/[0.07] p-3.5 sm:p-4 shadow-[0_8px_28px_-14px_rgba(11,34,25,0.12)]">
+            <div className="flex items-center justify-between mb-3">
               <h3 className="font-editorial text-lg sm:text-xl font-bold text-[#0B2219]">
                 {monthLabel}
               </h3>
@@ -221,7 +221,7 @@ export function EventCalendar({
 
             <div className="grid grid-cols-7 gap-1">
               {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-                <div key={`empty-${i}`} className="h-10 sm:h-11" aria-hidden="true" />
+                <div key={`empty-${i}`} className="h-9 sm:h-10" aria-hidden="true" />
               ))}
               {Array.from({ length: daysInMonth }).map((_, idx) => {
                 const dayNum = idx + 1;
@@ -240,7 +240,7 @@ export function EventCalendar({
                     aria-label={`${dayNum} ${monthLabel}${
                       hasEvents ? `, ${dayEvents.length} event(s)` : ""
                     }`}
-                    className={`relative flex flex-col items-center justify-center h-10 sm:h-11 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                    className={`relative flex flex-col items-center justify-center h-9 sm:h-10 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                       isSelected
                         ? "bg-[#0B2219] text-white shadow-sm"
                         : hasEvents
@@ -262,7 +262,7 @@ export function EventCalendar({
               })}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-[#55615B]">
+            <div className="mt-3 pt-2.5 border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-[#55615B]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#E04F16]" aria-hidden="true" />
                 Departure date
@@ -417,6 +417,37 @@ export function EventCalendar({
                   </article>
                 );
               })}
+
+              {sidebarEvents.length < 3 && (
+                <div className="rounded-2xl bg-[#FFFFFF] border border-black/[0.07] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#E04F16]">
+                      Private &amp; Group Departures
+                    </p>
+                    <h4 className="font-editorial text-base sm:text-lg font-bold text-[#0B2219]">
+                      Don&apos;t see your preferred weekend?
+                    </h4>
+                    <p className="text-xs text-[#55615B] leading-relaxed">
+                      Request a custom trek, coastal escape, or forest camp date for friends, family, or teams.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <Link
+                      href="/treks"
+                      className="inline-flex h-9 items-center rounded-full border border-black/12 bg-[#F6F7F6] px-3.5 text-xs font-semibold text-[#0B2219] hover:border-[#0B2219]/30 transition-colors whitespace-nowrap"
+                    >
+                      All Trails
+                    </Link>
+                    <Link
+                      href="/contact"
+                      className="inline-flex h-9 items-center gap-1 rounded-full bg-[#0B2219] px-4 text-xs font-bold text-white hover:bg-[#143326] transition-colors whitespace-nowrap"
+                    >
+                      Request Date
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
